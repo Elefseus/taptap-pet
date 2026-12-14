@@ -441,8 +441,12 @@
   ];
 
   /* ---------------- 版本更新日志 ---------------- */
-  var GAME_VERSION = 'v1.9';
+  var GAME_VERSION = 'v1.9.1';
   var VERSION_LOG = [
+    { version: 'v1.9.1', date: '2026-12-15', title: '成就奖励校正', changes: [
+      '成就领取奖励恢复为字面数值，只受正常收益倍率影响，不再额外叠加 60 秒当前产量。',
+      '修复领取成就可以一次性获得大量金币、经验和小鱼干，明显缩短游戏进程的问题。'
+    ] },
     { version: 'v1.9', date: '2026-12-15', title: '版本日志上线', changes: [
       '设置页新增「版本更新日志」入口，可随时查看 v1.0 到 v1.9 的全部更新内容。',
       '游戏内版本号升级为 v1.9，与版本日志保持同步。',
@@ -2576,9 +2580,9 @@
     var a = achById(id);
     if (!a || S.achievements[id] || !a.test(S)) return;
     S.achievements[id] = 1;
-    var c = a.coins ? grantCoins(a.coins, 60) : 0;
-    var e = a.exp ? grantExp(a.exp, 60) : 0;
-    var f = a.fish ? grantFish(a.fish, 30) : 0;
+    var c = a.coins ? gainCoins(a.coins) : 0;
+    var e = a.exp ? addExp(a.exp) : 0;
+    var f = a.fish ? gainFish(a.fish) : 0;
     toast('🏆 成就达成：' + a.name + '  金币 +' + c + (e ? ' 经验 +' + e : '') + (f ? ' 小鱼干 +' + f : ''));
     burst('spark', 14);
     save(); refreshCurrent();
@@ -4504,7 +4508,7 @@
       checkExpedEvent: checkExpedEvent, checkExped: checkExped, finishExped: finishExped,
       levelNeed: levelNeed, levelInfo: levelInfo, newExpForLevel: newExpForLevel,
       normalizeSave: normalizeSave, slotSummary: slotSummary, readSlot: readSlot,
-      claimTask: claimTask, claimWeekly: claimWeekly, claimRunGoal: claimRunGoal, claimOnline: claimOnline,
+      claimTask: claimTask, claimWeekly: claimWeekly, claimRunGoal: claimRunGoal, claimOnline: claimOnline, claimAch: claimAch,
       signIn: signIn, openSignSheet: openSignSheet, renderTasks: renderTasks, renderRebirth: renderRebirth,
       renderCats: renderCats, gearPanelHtml: gearPanelHtml, showOfflineReport: showOfflineReport,
       makeGear: makeGear, acquireGear: acquireGear, equipGearFromBag: equipGearFromBag, shatterGearFromBag: shatterGearFromBag, reforgeGear: reforgeGear,
