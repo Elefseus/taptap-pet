@@ -109,9 +109,10 @@
     { key: 'shop',    lv: 3, name: '喵喵商店', tab: true, tip: '商店里有一次性升级和可重复使用的照料道具。' },
     { key: 'cats',    lv: 4, name: '猫咪图鉴', tab: true, tip: '图鉴里可以切换陪伴猫、查看性格与专属技能、管理装备。' },
     { key: 'fun',     lv: 5, name: '喵喵工坊', tab: true, tip: '安排店长猫、开启自动升级；专精与转生都在工坊里。' },
-    { key: 'games',   lv: 6, name: '幸运乐园', tip: '乐园里有转盘、扭蛋和魔法猫爪矿洞，免费券会随时间恢复。' }
+    { key: 'games',   lv: 6, name: '幸运乐园', tip: '乐园里有转盘、扭蛋和魔法猫爪矿洞，免费券会随时间恢复。' },
+    { key: 'challenge', lv: 10, name: '猫猫挑战', tab: true, tip: '和越来越强的怪物连续战斗；战力来自工坊产出、等级、转生与装备等所有加成。' }
   ];
-  var TAB_UNLOCK = { explore: 'explore', shop: 'shop', cats: 'cats', fun: 'fun' };
+  var TAB_UNLOCK = { explore: 'explore', shop: 'shop', cats: 'cats', fun: 'fun', challenge: 'challenge' };
 
   var UPGRADES = [
     { id: 'catnip', name: '猫薄荷',    ico: '🌿', price: 25,   cur: 'coins', repeat: true, desc: '立即恢复 20 精力（可重复购买）' },
@@ -265,7 +266,11 @@
     { id: 'relic3',   name: '旅记收藏家', desc: '收集 3 件地区遗物',         coins: 400, exp: 120, test: function (s) { return (s.relics && s.relics.length >= 3); } },
     { id: 'relic9',   name: '猫猫旅记',   desc: '集齐全部 9 件地区遗物',     coins: 3000, exp: 800, fish: 20, test: function (s) { return (s.relics && s.relics.length >= 9); } },
     { id: 'weekly3',  name: '周常达人',   desc: '累计完成 3 次周常委托',     coins: 800, exp: 200, fish: 5, test: function (s) { return (s.weeklyDone || 0) >= 3; } },
-    { id: 'set1',     name: '套装收藏',   desc: '同时装备 3 件史诗及以上装备', coins: 600, exp: 150, test: function (s) { var g = s.gear || {}; var a = ['collar', 'hat', 'bell']; for (var i = 0; i < a.length; i++) { var it = g[a[i]]; if (!it || it.rarity < 4) return false; } return true; } }
+    { id: 'set1',     name: '套装收藏',   desc: '同时装备 3 件史诗及以上装备', coins: 600, exp: 150, test: function (s) { var g = s.gear || {}; var a = ['collar', 'hat', 'bell']; for (var i = 0; i < a.length; i++) { var it = g[a[i]]; if (!it || it.rarity < 4) return false; } return true; } },
+    { id: 'ch10',  name: '挑战新星', desc: '猫猫挑战最高通过第 10 层', coins: 300, exp: 100, fish: 2, test: function (s) { return !!(s.challenge && s.challenge.best >= 10); } },
+    { id: 'ch30',  name: '挑战达人', desc: '猫猫挑战最高通过第 30 层', coins: 1500, exp: 400, fish: 6, test: function (s) { return !!(s.challenge && s.challenge.best >= 30); } },
+    { id: 'ch60',  name: '挑战大师', desc: '猫猫挑战最高通过第 60 层', coins: 6000, exp: 1200, fish: 15, test: function (s) { return !!(s.challenge && s.challenge.best >= 60); } },
+    { id: 'ch100', name: '百层传说', desc: '猫猫挑战最高通过第 100 层', coins: 20000, exp: 3000, fish: 40, test: function (s) { return !!(s.challenge && s.challenge.best >= 100); } }
   ];
 
   var QUESTS = [
@@ -489,8 +494,14 @@
   ];
 
   /* ---------------- 版本更新日志 ---------------- */
-  var GAME_VERSION = 'v1.10';
+  var GAME_VERSION = 'v1.11';
   var VERSION_LOG = [
+    { version: 'v1.11', date: '2026-12-15', title: '数值再平衡与猫猫挑战', changes: [
+      '领取类奖励取消「按当前产量额外加成」：每日任务、本轮目标、周常、签到、转盘、在线礼盒、成长目标、小游戏与矿洞恢复为字面奖励（仍受正常收益倍率影响）。',
+      '工坊每 10 级产量加成从翻倍 / +60% 调整为 +50%，中后期产出增长明显放缓。',
+      '新增「⚔️ 猫猫挑战」标签页（Lv.10 解锁）：猫猫自动攻击越来越强的怪物，最高层数永久记录；战力来自工坊产出、等级、转生、专精、装备与遗物等全部加成。',
+      '每击败 1 层奖励随机设施精通 XP，每 10 层掉落一件装备；新增挑战成就（10 / 30 / 60 / 100 层）。'
+    ] },
     { version: 'v1.10', date: '2026-12-15', title: '装饰互动与成就优化', changes: [
       '转生界面只保留一个转生按钮，选择血统后在原处即可确认转生。',
       '可领取的成就自动置顶，并在「成就」标签上显示小红点提示。',
@@ -682,6 +693,7 @@
       runCount: 0,
       runStats: {},
       runGoalsClaimed: [],
+      challenge: { stage: 1, best: 0, enemyHp: 0, active: false, kills: 0 },
       masteryXp: {},
       lineage: '',
       nextLineage: '',
@@ -855,6 +867,13 @@
         if (it.affix && (typeof it.affix !== 'object' || !GEAR_AFFIXES.some(function (a) { return a.id === it.affix.id; }))) it.affix = null;
       });
     }
+    if (!o.challenge || typeof o.challenge !== 'object') o.challenge = { stage: 1, best: 0, enemyHp: 0, active: false, kills: 0 };
+    o.challenge.stage = Math.max(1, Math.floor(num(o.challenge.stage, 1)));
+    o.challenge.best = Math.max(0, Math.floor(num(o.challenge.best, 0)));
+    o.challenge.kills = Math.max(0, Math.floor(num(o.challenge.kills, 0)));
+    o.challenge.enemyHp = Math.max(0, num(o.challenge.enemyHp, 0));
+    o.challenge.active = !!o.challenge.active;
+    if (!(o.challenge.enemyHp > 0)) o.challenge.enemyHp = challengeMaxHp(o.challenge.stage);
     var lvNow = levelInfo(o.exp || 0).lv;
     for (var ui = 0; ui < UNLOCK_DEFS.length; ui++) {
       if (lvNow >= UNLOCK_DEFS[ui].lv) o.unlocked[UNLOCK_DEFS[ui].key] = true;
@@ -935,7 +954,8 @@
       auto100: [(s.autoBuy && s.autoBuy.count) || 0, 100], event10: [s.expedEvents || 0, 10], event50: [s.expedEvents || 0, 50],
       dungeon3: [s.dungeonRuns || 0, 3], dungeon30: [s.dungeonRuns || 0, 30], quarry10: [s.totalQuarry || 0, 10], quarry50: [s.totalQuarry || 0, 50],
       quarry200: [s.bestQuarry || 0, 200], star1: [s.starReset || 0, 1], star5: [s.starReset || 0, 5], relic3: [s.relics.length, 3], relic9: [s.relics.length, 9],
-      weekly3: [s.weeklyDone || 0, 3]
+      weekly3: [s.weeklyDone || 0, 3],
+      ch10: [(s.challenge && s.challenge.best) || 0, 10], ch30: [(s.challenge && s.challenge.best) || 0, 30], ch60: [(s.challenge && s.challenge.best) || 0, 60], ch100: [(s.challenge && s.challenge.best) || 0, 100]
     };
     if (!pairs[a.id]) return '';
     var p = pairs[a.id];
@@ -1268,22 +1288,9 @@
     S.totalCoins = (S.totalCoins || 0) + n;
     return n;
   }
-  function grantCoins(base, extraSec) {
-    var b = gainCoins(base || 0);
-    var extra = extraSec ? Math.round(prodPerSec().coins * extraSec) : 0;
-    return b + addCoinsRaw(extra);
-  }
-  function grantExp(base, extraSec) {
-    var b = addExp(base || 0);
-    var extra = extraSec ? Math.round(prodPerSec().exp * extraSec) : 0;
-    return b + addExpRaw(extra);
-  }
-  function grantFish(base, extraSec) {
-    var b = gainFish(base || 0);
-    var extra = extraSec ? Math.floor(prodPerSec().fish * extraSec) : 0;
-    if (extra > 0) { S.fish += extra; b += extra; }
-    return b;
-  }
+  function grantCoins(base) { return gainCoins(base || 0); }
+  function grantExp(base) { return addExp(base || 0); }
+  function grantFish(base) { return gainFish(base || 0); }
 
   /* ---------------- 每日任务 ---------------- */
   function hashStr(s) {
@@ -1514,7 +1521,7 @@
   function producerRate(p) {
     var lv = (S.workshop && S.workshop[p.id]) || 0;
     if (lv <= 0) return 0;
-    var step = p.out === 'fish' ? Math.pow(1.6, Math.floor(lv / 10)) : Math.pow(2, Math.floor(lv / 10));
+    var step = Math.pow(1.5, Math.floor(lv / 10));
     return p.rate * lv * step * (1 + 0.02 * masteryLevelOf((S.masteryXp && S.masteryXp[p.id]) || 0)) * managerBonus(p);
   }
   function producerCost(p, lv) { return Math.floor(p.cost * Math.pow(p.growth, lv)); }
@@ -2797,6 +2804,110 @@
     list.innerHTML = html;
   }
 
+  /* ---------------- 猫猫挑战 ---------------- */
+  function challengeMob(stage) {
+    var tiers = [
+      { name: '灰尘团子', ico: '🐛' }, { name: '纸箱怪', ico: '📦' }, { name: '毛线怪', ico: '🧶' },
+      { name: '捣蛋蝙蝠', ico: '🦇' }, { name: '影子小蛇', ico: '🐍' }, { name: '沼泽鳄鱼', ico: '🐊' },
+      { name: '深海章鱼', ico: '🐙' }, { name: '迷你霸王龙', ico: '🦖' }, { name: '梦魇幼龙', ico: '🐉' }
+    ];
+    var i = Math.min(tiers.length - 1, Math.floor((Math.max(1, stage) - 1) / 5));
+    var boss = stage % 10 === 0;
+    return { name: tiers[i].name + (boss ? '·首领' : ''), ico: tiers[i].ico, boss: boss };
+  }
+  function challengeMaxHp(stage) {
+    stage = Math.max(1, Math.floor(stage || 1));
+    var hp = 140 * Math.pow(1.18, stage - 1);
+    if (stage % 10 === 0) hp *= 1.8;
+    return Math.max(50, Math.round(hp));
+  }
+  function combatPower() {
+    if (!S) return 1;
+    var ps = prodPerSec();
+    var lv = levelInfo(S.exp).lv;
+    var base = 12 + lv * 6 + totalWorkshopLv() * 2 + (S.rebirths || 0) * 25 + (S.starReset || 0) * 100 + trialCountOf(S) * 15;
+    var fromProd = ps.coins + ps.exp * 4 + ps.fish * 80;
+    return Math.max(1, Math.floor(base + fromProd));
+  }
+  function challengeWin(stage) {
+    var c = S.challenge;
+    c.best = Math.max(c.best || 0, stage);
+    c.kills = (c.kills || 0) + 1;
+    c.stage = stage + 1;
+    c.enemyHp = challengeMaxHp(c.stage);
+    addMasteryXpRandom(2 + Math.floor(stage / 5));
+    if (stage % 10 === 0) {
+      var gearMsg = acquireGear(makeGear(stage >= 50 ? 0.20 : 0.08));
+      if (!quietMode) toast('⚔️ 挑战第 ' + stage + ' 层奖励：' + gearMsg);
+    }
+  }
+  function challengeTick() {
+    if (!S || !isUnlocked('challenge')) return;
+    var c = S.challenge;
+    if (!c || !c.active) return;
+    if (S.exped || S.asleep) return;
+    if (!(c.enemyHp > 0)) c.enemyHp = challengeMaxHp(c.stage);
+    c.enemyHp -= combatPower();
+    var guard = 0;
+    while (c.enemyHp <= 0 && guard++ < 10) challengeWin(c.stage);
+    dirty = true;
+  }
+  function toggleChallenge() {
+    if (!S || !isUnlocked('challenge')) return;
+    var c = S.challenge;
+    if (!c) return;
+    c.active = !c.active;
+    if (c.active && !(c.enemyHp > 0)) c.enemyHp = challengeMaxHp(c.stage);
+    toast(c.active ? '⚔️ 开始自动挑战' : '⏸ 已暂停挑战');
+    save();
+    if (currentTab === 'challenge') renderChallenge();
+  }
+  function renderChallenge() {
+    var box = $('challengeBox');
+    if (!box) return;
+    if (!isUnlocked('challenge')) {
+      box.innerHTML = '<div class="fun-card"><div class="row-title">⚔️ 猫猫挑战</div><div class="mini-note">🔒 达到 Lv.' + unlockLv('challenge') + ' 解锁「猫猫挑战」</div></div>';
+      return;
+    }
+    if (!S.challenge || typeof S.challenge !== 'object') S.challenge = { stage: 1, best: 0, enemyHp: 0, active: false, kills: 0 };
+    var c = S.challenge;
+    if (!(c.enemyHp > 0)) c.enemyHp = challengeMaxHp(c.stage);
+    var mob = challengeMob(c.stage);
+    box.innerHTML = '<div class="fun-card"><div class="row-title">⚔️ 猫猫挑战<span class="pill">最高 ' + fmtNum(c.best || 0) + ' 层</span></div>' +
+      '<div class="mini-note">猫猫会自动攻击当前层的怪物；战力来自工坊产出、等级、转生、专精、装备与遗物等全部加成。</div>' +
+      '<div style="text-align:center;padding:12px 6px;margin-top:6px">' +
+      '<div id="chIco" style="font-size:44px;line-height:1.1">' + mob.ico + '</div>' +
+      '<div id="chMobName" style="font-weight:800;margin-top:4px">' + mob.name + '</div>' +
+      '<div class="mini-note" id="chStage">第 ' + fmtNum(c.stage) + ' 层' + (mob.boss ? ' · 首领' : '') + '</div>' +
+      '<div class="task-prog" style="height:10px;margin:8px 0"><i id="chHpFill" style="width:0%"></i></div>' +
+      '<div class="mini-note" id="chHpText"></div></div>' +
+      '<div class="work-rates" style="margin-top:8px">' +
+      '<div class="rate"><span>⚔️ 当前战力</span><b id="chPower">' + fmtNum(combatPower()) + '</b></div>' +
+      '<div class="rate"><span>🏆 最高通过</span><b id="chBest">' + fmtNum(c.best || 0) + ' 层</b></div>' +
+      '<div class="rate"><span>💥 累计击败</span><b id="chKills">' + fmtNum(c.kills || 0) + '</b></div></div>' +
+      '<div class="fun-row" style="margin-top:8px"><button class="btn primary" data-challenge="1" id="chToggle">' + (c.active ? '⏸ 暂停挑战' : '▶ 开始挑战') + '</button></div>' +
+      '<div class="mini-note" id="chNote"></div></div>';
+    updateChallengeHud();
+  }
+  function updateChallengeHud() {
+    if (!S || !S.challenge) return;
+    var c = S.challenge;
+    if (!(c.enemyHp > 0)) c.enemyHp = challengeMaxHp(c.stage);
+    var mob = challengeMob(c.stage);
+    var maxHp = challengeMaxHp(c.stage);
+    var ic = $('chIco'); if (ic) ic.textContent = mob.ico;
+    var nm = $('chMobName'); if (nm) nm.textContent = mob.name;
+    var stg = $('chStage'); if (stg) stg.textContent = '第 ' + fmtNum(c.stage) + ' 层' + (mob.boss ? ' · 首领' : '');
+    var fill = $('chHpFill'); if (fill) fill.style.width = clamp(c.enemyHp / maxHp * 100, 0, 100).toFixed(1) + '%';
+    var hpTxt = $('chHpText'); if (hpTxt) hpTxt.textContent = 'HP ' + fmtNum(Math.max(0, Math.ceil(c.enemyHp))) + ' / ' + fmtNum(maxHp);
+    var pw = $('chPower'); if (pw) pw.textContent = fmtNum(combatPower());
+    var best = $('chBest'); if (best) best.textContent = fmtNum(c.best || 0) + ' 层';
+    var kills = $('chKills'); if (kills) kills.textContent = fmtNum(c.kills || 0);
+    var btn = $('chToggle'); if (btn) btn.textContent = c.active ? '⏸ 暂停挑战' : '▶ 开始挑战';
+    var note = $('chNote');
+    if (note) note.textContent = S.exped ? '猫猫正在探险，归来后继续战斗。' : (S.asleep ? '猫猫正在睡觉，醒来后继续战斗。' : (c.active ? '正在自动战斗… 每击败 1 层：随机设施精通 XP；每 10 层：一件装备。' : '点击「开始挑战」后猫猫会自动战斗；每击败 1 层：随机设施精通 XP，每 10 层：一件装备。'));
+  }
+
   function renderTasks() {
     ensureDaily();
     var dl = $('dailyList');
@@ -2835,7 +2946,7 @@
       if (t.claimed) wkDone++;
       var btn = t.claimed ? '<span class="pill good">已领取</span>' : (done ? '<button class="btn good" data-claimweekly="' + i2 + '">领取</button>' : '<span class="task-reward">' + cur + '/' + t.target + '</span>');
       return '<div class="task-card' + (done ? ' done' : '') + (t.claimed ? ' claimed' : '') + '"><div class="task-ico">🗓️</div><div class="task-main">' +
-        '<div class="task-title">' + t.text + '</div><div class="task-desc">奖励：' + rewardText(t) + ' + 按当前产量加成的金币与经验</div>' +
+        '<div class="task-title">' + t.text + '</div><div class="task-desc">奖励：' + rewardText(t) + '</div>' +
         '<div class="task-prog"><i style="width:' + (cur / t.target * 100) + '%"></i></div></div><div class="row-side">' + btn + '</div></div>';
     }).join('');
     dl.innerHTML = qhtml + '<div class="mini-note">每日 0 点刷新 · 今日已领取 ' + doneCount + '/3</div>' + dhtml +
@@ -3216,7 +3327,7 @@
       var mlv = masteryLevelOf(mxp);
       var mnext = masteryNeed(mlv);
       html += '<div class="prod-rate">' + (lv > 0
-          ? outIco + ' ' + fmtNum(rate) + ' ' + outUnit + '/秒 <span class="mini-note">（' + (p.out === 'fish' ? '每 10 级产量 +60%' : '每 10 级产量翻倍') + '）</span>'
+          ? outIco + ' ' + fmtNum(rate) + ' ' + outUnit + '/秒 <span class="mini-note">（每 10 级产量 +50%）</span>'
           : '<span class="mini-note">尚未建造 · 建造后每秒产出' + outUnit + '</span>') + '</div>' +
         '<div class="mini-note">专精 Lv.' + mlv + ' · 精通 XP ' + Math.floor(mxp) + '/' + mnext + '（每级该设施产量 +2%）</div>' +
         '<div class="mgr-row"><span class="mini-note">店长：</span><select class="mgr-select" data-manager="' + p.id + '">' + managerOptions(p.id) + '</select></div>' +
@@ -3237,6 +3348,7 @@
     var html = '';
     html += '<div class="fun-card"><div class="row-title">🌟 转生<span class="pill">猫爪印 x' + fmtNum(S.paw || 0) + '</span></div>' +
       '<div class="mini-note">转生会重置等级、金币、小鱼干、道具、工坊与探险；保留猫咪、装饰、成就、亲密度、试炼奖励和猫爪印。</div>' +
+      '<div class="mini-note">⚔️ 转生与永久强化会提高工坊产出，从而提升「猫猫挑战」的战力，冲击更高层数。</div>' +
       '<div class="work-rates"><div class="rate"><span>当前等级</span><b>Lv.' + lv + '</b></div>' +
       '<div class="rate"><span>本轮可得</span><b>' + (lv >= 20 ? fmtNum(gain) + ' 爪印' : 'Lv.20 解锁') + '</b></div>' +
       '<div class="rate"><span>已转生</span><b>' + (S.rebirths || 0) + ' 次</b></div></div>';
@@ -3292,7 +3404,7 @@
         var done = cur >= g.target;
         var claimed = rgDone.indexOf(gi) >= 0;
         return '<div class="task-card' + (done ? ' done' : '') + (claimed ? ' claimed' : '') + '" style="margin-top:6px"><div class="task-ico">' + g.ico + '</div><div class="task-main">' +
-          '<div class="task-title">' + g.text + '</div><div class="task-desc">奖励：◉' + g.coins + ' · ✨' + g.exp + (g.fish ? ' · 🐟' + g.fish : '') + '（含当前产量加成）</div>' +
+          '<div class="task-title">' + g.text + '</div><div class="task-desc">奖励：◉' + g.coins + ' · ✨' + g.exp + (g.fish ? ' · 🐟' + g.fish : '') + '（受收益倍率影响）</div>' +
           '<div class="task-prog"><i style="width:' + (cur / g.target * 100) + '%"></i></div></div><div class="row-side">' +
           (claimed ? '<span class="pill good">已领取</span>' : (done ? '<button class="btn good" data-claimrun="' + gi + '">领取</button>' : '<span class="task-reward">' + cur + '/' + g.target + '</span>')) + '</div></div>';
       }).join('') + '</div>';
@@ -3590,6 +3702,7 @@
     });
     if (name === 'fun') renderFunTab();
     else if (name === 'explore') renderExplore();
+    else if (name === 'challenge') renderChallenge();
     else if (name === 'tasks') renderTasks();
     else if (name === 'shop') renderShop();
     else if (name === 'cats') renderCats();
@@ -3599,6 +3712,7 @@
     paint();
     if (currentTab === 'fun') renderFunTab();
     else if (currentTab === 'explore') renderExplore();
+    else if (currentTab === 'challenge') renderChallenge();
     else if (currentTab === 'tasks') renderTasks();
     else if (currentTab === 'shop') renderShop();
     else if (currentTab === 'cats') renderCats();
@@ -3638,6 +3752,8 @@
     tickEvent(now);
     checkTrial();
     autoTick(now);
+    challengeTick();
+    if (currentTab === 'challenge') updateChallengeHud();
     paint();
     if (didCatchup) refreshCurrent();
     if (currentTab === 'fun' && activeFunSeg !== 'games' && now - (tick.lastFun || 0) > 15000) {
@@ -4432,6 +4548,11 @@
       save(); renderWork();
     });
 
+    var chBoxEl = $('challengeBox');
+    if (chBoxEl) chBoxEl.addEventListener('click', function (e) {
+      var cb = e.target.closest ? e.target.closest('[data-challenge]') : null;
+      if (cb) toggleChallenge();
+    });
     var quarryStartBtn = $('quarryStart');
     if (quarryStartBtn) quarryStartBtn.addEventListener('click', startQuarry);
     var quarryCloseBtn = $('quarryClose');
@@ -4604,6 +4725,8 @@
       levelNeed: levelNeed, levelInfo: levelInfo, newExpForLevel: newExpForLevel,
       normalizeSave: normalizeSave, slotSummary: slotSummary, readSlot: readSlot,
       claimTask: claimTask, claimWeekly: claimWeekly, claimRunGoal: claimRunGoal, claimOnline: claimOnline, claimAch: claimAch,
+      grantCoins: grantCoins, grantExp: grantExp, grantFish: grantFish, producerRate: producerRate,
+      combatPower: combatPower, challengeTick: challengeTick, toggleChallenge: toggleChallenge, renderChallenge: renderChallenge,
       signIn: signIn, openSignSheet: openSignSheet, renderTasks: renderTasks, renderRebirth: renderRebirth,
       renderCats: renderCats, gearPanelHtml: gearPanelHtml, showOfflineReport: showOfflineReport,
       makeGear: makeGear, acquireGear: acquireGear, equipGearFromBag: equipGearFromBag, shatterGearFromBag: shatterGearFromBag, reforgeGear: reforgeGear,
