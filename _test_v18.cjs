@@ -80,12 +80,12 @@ const pageTests = `(async function () {
     var setBtn2 = document.getElementById('setBtn'); if (setBtn2) setBtn2.click();
     await sleep(40);
     var vlText = (document.getElementById('setBody') || {}).textContent || '';
-    ok('settings shows version log entry and v1.11', vlText.indexOf('版本更新日志') >= 0 && vlText.indexOf('v1.11') >= 0);
+    ok('settings shows version log entry and v1.11.1', vlText.indexOf('版本更新日志') >= 0 && vlText.indexOf('v1.11.1') >= 0);
     var vlBtn = document.getElementById('setVersionLog'); if (vlBtn) vlBtn.click();
     await sleep(50);
     var vsh = document.getElementById('versionSheet');
     var vtxt = vsh ? vsh.textContent : '';
-    ok('version sheet opens with all versions', !!vsh && !vsh.hidden && vsh.querySelectorAll('.fun-card').length >= 10 && vtxt.indexOf('v1.0') >= 0 && vtxt.indexOf('v1.11') >= 0 && vtxt.indexOf('当前') >= 0);
+    ok('version sheet opens with all versions', !!vsh && !vsh.hidden && vsh.querySelectorAll('.fun-card').length >= 10 && vtxt.indexOf('v1.0') >= 0 && vtxt.indexOf('v1.11.1') >= 0 && vtxt.indexOf('当前') >= 0);
     ok('version log contains history entries', vtxt.indexOf('首次发布') >= 0 && vtxt.indexOf('长线体验大修') >= 0 && vtxt.indexOf('金色小鱼与放置深度') >= 0);
     if (vsh) { var vc = document.getElementById('versionClose'); if (vc) vc.click(); }
     var setClose2 = document.getElementById('setClose'); if (setClose2) setClose2.click();
@@ -278,6 +278,26 @@ const pageTests = `(async function () {
     D.challengeTick();
     ch = D.getState().challenge;
     ok('challenge advances stage and best', ch.stage === stageBefore + 1 && ch.best >= stageBefore, 'stage=' + ch.stage + ' best=' + ch.best);
+
+    st = fresh(function (s) {
+      s.exp = D.newExpForLevel(12);
+      s.gear = { collar: null, hat: null, bell: null };
+      for (var gi = 0; gi < 60 && (!s.gear.collar || !s.gear.hat || !s.gear.bell); gi++) { var gg = D.makeGear(0.3); if (!s.gear[gg.slot]) s.gear[gg.slot] = gg; }
+      s.gearBag = [D.makeGear(0.2), D.makeGear(0.1)];
+      s.relics = ['r_yard'];
+    });
+    var catsTab = document.querySelector('.tab[data-tab="cats"]'); if (catsTab) catsTab.click();
+    await sleep(30);
+    var cListEl = document.getElementById('catList'), ePaneEl = document.getElementById('equipPane'), bPaneEl = document.getElementById('bagPane');
+    ok('dex defaults to cats pane', !!cListEl && !cListEl.hidden && !!ePaneEl && ePaneEl.hidden && !!bPaneEl && bPaneEl.hidden);
+    var eqBtn = document.querySelector('#catSeg [data-catseg="equip"]'); if (eqBtn) eqBtn.click();
+    var gPanelEl = document.getElementById('gearPanel');
+    ok('equip sub-tab shows gear and relics', !!ePaneEl && !ePaneEl.hidden && !!cListEl && cListEl.hidden && /地区遗物/.test(gPanelEl.textContent) && /装备粉尘/.test(gPanelEl.textContent));
+    var bagBtn = document.querySelector('#catSeg [data-catseg="bag"]'); if (bagBtn) bagBtn.click();
+    var bPanelEl = document.getElementById('bagPanel');
+    ok('bag sub-tab shows bag items only', !!bPaneEl && !bPaneEl.hidden && /装备背包/.test(bPanelEl.textContent) && bPanelEl.querySelectorAll('.gear-bag-row').length === 2 && !/地区遗物/.test(bPanelEl.textContent));
+    var tabEls = Array.from(document.querySelectorAll('.tab'));
+    ok('all seven tabs stay on one row', tabEls.length === 7 && tabEls.every(function (t) { return Math.abs(t.getBoundingClientRect().top - tabEls[0].getBoundingClientRect().top) < 2; }));
 
     st = fresh();
     D.tick();

@@ -68,12 +68,12 @@
     { id: 'bell', name: '铃铛', ico: '🔔', stat: 'fish', label: '小鱼干收益' }
   ];
   var GEAR_RARITIES = [
-    { id: 1, name: '普通', color: '#9aa0a6', weight: 56, value: 0.02 },
-    { id: 2, name: '精良', color: '#5aa9e6', weight: 25, value: 0.04 },
-    { id: 3, name: '稀有', color: '#7b6cf6', weight: 12, value: 0.07 },
-    { id: 4, name: '史诗', color: '#d56bd8', weight: 5, value: 0.11 },
-    { id: 5, name: '传说', color: '#f0a020', weight: 1.7, value: 0.16 },
-    { id: 6, name: '神话', color: '#e85d75', weight: 0.3, value: 0.24 }
+    { id: 1, name: '普通', color: '#77808a', weight: 56, value: 0.02 },
+    { id: 2, name: '精良', color: '#3f86c6', weight: 25, value: 0.04 },
+    { id: 3, name: '稀有', color: '#6c5ce7', weight: 12, value: 0.07 },
+    { id: 4, name: '史诗', color: '#b94fc0', weight: 5, value: 0.11 },
+    { id: 5, name: '传说', color: '#c07a00', weight: 1.7, value: 0.16 },
+    { id: 6, name: '神话', color: '#d94f68', weight: 0.3, value: 0.24 }
   ];
   var LINEAGES = [
     { id: 'merchant', name: '商猫血统', ico: '💰', desc: '金币收益 +25%', coins: 0.25 },
@@ -494,8 +494,14 @@
   ];
 
   /* ---------------- 版本更新日志 ---------------- */
-  var GAME_VERSION = 'v1.11';
+  var GAME_VERSION = 'v1.11.1';
   var VERSION_LOG = [
+    { version: 'v1.11.1', date: '2026-12-15', title: '图鉴与装备界面拆分', changes: [
+      '图鉴页拆分为「猫咪 / 装备 / 背包」三个子页，装备和背包不再把猫猫列表挤出屏幕。',
+      '修复 7 个底部标签在窄屏下换行、装备栏和重铸按钮横向溢出的问题。',
+      '装备栏改为自适应三列，重铸按钮与属性文字自动换行；地区遗物改为两列卡片；提高稀有度文字对比度。',
+      '背包为空时增加空状态提示；装备与背包子页会显示已装备数量、粉尘、遗物与背包容量。'
+    ] },
     { version: 'v1.11', date: '2026-12-15', title: '数值再平衡与猫猫挑战', changes: [
       '领取类奖励取消「按当前产量额外加成」：每日任务、本轮目标、周常、签到、转盘、在线礼盒、成长目标、小游戏与矿洞恢复为字面奖励（仍受正常收益倍率影响）。',
       '工坊每 10 级产量加成从翻倍 / +60% 调整为 +50%，中后期产出增长明显放缓。',
@@ -3005,9 +3011,9 @@
     }).join('');
   }
 
-  function gearPanelHtml() {
+  function equipPanelHtml() {
     var gb = gearBonus();
-    var html = '<div class="gear-head"><b>🎒 猫猫装备</b><span class="mini-note">主属性 + 铭文词条 · 3 件套有套装加成</span></div><div class="gear-grid">';
+    var html = '<div class="gear-head"><b>⚔️ 猫猫装备</b><span class="mini-note">主属性 + 铭文词条 · 3 件套有套装加成</span></div><div class="gear-grid">';
     GEAR_SLOTS.forEach(function (gs) {
       var it = S.gear && S.gear[gs.id];
       var rar = it ? GEAR_RARITIES[it.rarity - 1] : null;
@@ -3015,34 +3021,60 @@
       html += '<div class="gear-slot' + (it ? '' : ' empty') + '"><div class="gear-slot-name">' + gs.ico + ' ' + gs.name + '</div>' +
         (it ? '<div class="gear-item" style="color:' + (rar ? rar.color : '#9aa0a6') + '">' + it.name + '</div><div class="gear-stat">' + gs.label + ' +' + it.value + '%</div>' +
           (it.affix ? '<div class="gear-stat">' + gearAffixLabel(it) + '</div>' : '') +
-          '<button class="btn ghost small" data-reforge="' + gs.id + '">🔨 重铸（粉尘 ' + cost + '）</button>' :
+          '<button class="btn ghost small gear-reforge" data-reforge="' + gs.id + '">🔨 重铸（' + cost + '尘）</button>' :
           '<div class="gear-empty">空</div>') + '</div>';
     });
     html += '</div><div class="mini-note">装备粉尘：' + fmtNum(S.gearDust || 0) + ' · 套装加成：' + (gb.setBonus ? '+' + (gb.setBonus * 100).toFixed(0) + '% 金币/经验/鱼干' : '无（3 件稀有度均 ≥ 史诗触发）') + '</div>';
     html += '<div class="mini-note">已寻获 ' + (S.gearFound || 0) + ' 件装备' + (S.gearBest ? ' · 最高稀有度：' + (GEAR_RARITIES[S.gearBest - 1] || {}).name : '') + '</div>';
-    if (Array.isArray(S.gearBag) && S.gearBag.length) {
-      html += '<div class="gear-head" style="margin-top:8px"><b>🎒 装备背包</b><span class="mini-note">' + S.gearBag.length + '/18 · 可装备或分解换粉尘</span></div>';
-      S.gearBag.forEach(function (it, i) {
-        var rar2 = GEAR_RARITIES[it.rarity - 1] || GEAR_RARITIES[0];
-        var gs0 = GEAR_SLOTS.filter(function (gs) { return gs.id === it.slot; })[0] || { ico: '🎒' };
-        html += '<div class="row-card" style="margin-top:4px"><div class="row-ico">' + gs0.ico + '</div><div class="row-main">' +
-          '<div class="row-title" style="color:' + rar2.color + '">' + it.name + ' +' + it.value + '%</div>' +
-          '<div class="row-desc">' + (it.affix ? gearAffixLabel(it) : '无铭文') + '</div></div><div class="row-side">' +
-          '<button class="btn primary small" data-equipgear="' + i + '">装备</button> <button class="btn ghost small" data-shattergear="' + i + '">分解</button></div></div>';
-      });
-    }
     var ownedRelics = Array.isArray(S.relics) ? S.relics : [];
-    html += '<div class="gear-head" style="margin-top:8px"><b>🏺 地区遗物</b><span class="mini-note">' + ownedRelics.length + '/' + RELICS.length + ' · 探险低概率发现</span></div><div class="mini-note">' +
-      RELICS.map(function (r) { return (ownedRelics.indexOf(r.id) >= 0 ? r.ico + ' ' + r.name + '（' + r.desc + '）' : '❔ ' + r.name); }).join(' · ') + '</div>';
+    html += '<div class="gear-head" style="margin-top:8px"><b>🏺 地区遗物</b><span class="mini-note">' + ownedRelics.length + '/' + RELICS.length + ' · 探险低概率发现</span></div><div class="relic-grid">' +
+      RELICS.map(function (r) {
+        var own = ownedRelics.indexOf(r.id) >= 0;
+        return '<div class="relic-chip' + (own ? ' owned' : '') + '"><b>' + (own ? r.ico : '❔') + ' ' + r.name + '</b>' + (own ? '<small>' + r.desc + '</small>' : '') + '</div>';
+      }).join('') + '</div>';
     return html;
+  }
+  function bagPanelHtml() {
+    var bag = Array.isArray(S.gearBag) ? S.gearBag : [];
+    var html = '<div class="gear-head"><b>🎒 装备背包</b><span class="mini-note">' + bag.length + '/18 · 可装备或分解换粉尘</span></div>';
+    if (!bag.length) {
+      return html + '<div class="gear-empty-state">🎒<br>背包空空的<br><span class="mini-note">探险和地牢会掉落装备；更强的会自动装备</span></div>';
+    }
+    bag.forEach(function (it, i) {
+      var rar2 = GEAR_RARITIES[it.rarity - 1] || GEAR_RARITIES[0];
+      var gs0 = GEAR_SLOTS.filter(function (gs) { return gs.id === it.slot; })[0] || { ico: '🎒' };
+      html += '<div class="row-card gear-bag-row"><div class="row-ico">' + gs0.ico + '</div><div class="row-main">' +
+        '<div class="row-title" style="color:' + rar2.color + '">' + it.name + ' +' + it.value + '%</div>' +
+        '<div class="row-desc">' + (it.affix ? gearAffixLabel(it) : '无铭文') + '</div></div><div class="row-side">' +
+        '<button class="btn primary small" data-equipgear="' + i + '">装备</button> <button class="btn ghost small" data-shattergear="' + i + '">分解</button></div></div>';
+    });
+    return html;
+  }
+  function gearPanelHtml() { return equipPanelHtml() + bagPanelHtml(); }
+  function activeCatSeg() {
+    var b = document.querySelector('#catSeg .seg-btn.active');
+    return b ? b.getAttribute('data-catseg') : 'cats';
+  }
+  function syncCatSeg() {
+    var seg = activeCatSeg();
+    var cl = $('catList'), ep = $('equipPane'), bp = $('bagPane'), sub = $('catSub');
+    if (cl) cl.hidden = seg !== 'cats';
+    if (ep) ep.hidden = seg !== 'equip';
+    if (bp) bp.hidden = seg !== 'bag';
+    if (sub) {
+      if (seg === 'equip') sub.textContent = '已装备 ' + GEAR_SLOTS.filter(function (s) { return S.gear && S.gear[s.id]; }).length + '/3 · 粉尘 ' + fmtNum(S.gearDust || 0) + ' · 地区遗物 ' + ((S.relics && S.relics.length) || 0) + '/' + RELICS.length;
+      else if (seg === 'bag') sub.textContent = '背包 ' + ((S.gearBag && S.gearBag.length) || 0) + '/18 · 可装备或分解换粉尘';
+      else sub.textContent = '已收集 ' + S.cats.length + '/' + CATS.length + ' · 每多收集一只，金币与经验 +2% · 性格会影响互动与探险';
+    }
   }
   function renderCats() {
     var cl = $('catList');
     if (!cl) return;
     var gp = $('gearPanel');
-    if (gp) gp.innerHTML = gearPanelHtml();
-    var sub = $('catSub');
-    if (sub) sub.textContent = '已收集 ' + S.cats.length + '/' + CATS.length + ' · 每多收集一只，金币与经验 +2% · 性格会影响互动与探险';
+    if (gp) gp.innerHTML = equipPanelHtml();
+    var bp = $('bagPanel');
+    if (bp) bp.innerHTML = bagPanelHtml();
+    syncCatSeg();
     cl.innerHTML = CATS.map(function (c) {
       var has = S.cats.indexOf(c.id) >= 0;
       var active = S.activeCat === c.id;
@@ -4475,6 +4507,13 @@
       taskSeg.querySelectorAll('.seg-btn').forEach(function (x) { x.classList.toggle('active', x === b); });
       $('dailyList').hidden = seg !== 'daily';
       $('achList').hidden = seg !== 'ach';
+    });
+    var catSeg = $('catSeg');
+    if (catSeg) catSeg.addEventListener('click', function (e) {
+      var b = e.target.closest('.seg-btn');
+      if (!b || !b.getAttribute('data-catseg')) return;
+      catSeg.querySelectorAll('.seg-btn').forEach(function (x) { x.classList.toggle('active', x === b); });
+      syncCatSeg();
     });
     var shopSeg = $('shopSeg');
     if (shopSeg) shopSeg.addEventListener('click', function (e) {

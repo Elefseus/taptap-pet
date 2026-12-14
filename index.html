@@ -243,11 +243,17 @@
     <!-- 图鉴 -->
     <section class="view" id="view-cats">
       <div class="panel-head">
-        <h2>🐾 猫咪图鉴</h2>
+        <h2>🐾 图鉴与装备</h2>
         <p id="catSub">收集猫咪解锁永久加成，点选「陪伴」切换主猫</p>
       </div>
-      <div id="gearPanel" class="gear-panel"></div>
+      <div class="seg" id="catSeg">
+        <button class="seg-btn active" data-catseg="cats">🐾 猫咪</button>
+        <button class="seg-btn" data-catseg="equip">⚔️ 装备</button>
+        <button class="seg-btn" data-catseg="bag">🎒 背包</button>
+      </div>
       <div id="catList" class="card-list"></div>
+      <div id="equipPane" class="card-list" hidden><div id="gearPanel" class="gear-panel"></div></div>
+      <div id="bagPane" class="card-list" hidden><div id="bagPanel" class="gear-panel"></div></div>
     </section>
 
   </div>
