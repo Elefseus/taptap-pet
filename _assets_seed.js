@@ -1,0 +1,36 @@
+/* 素材截图用展示存档 */
+var SEED_SAVE = {
+  v: 4, name: '咪咪', born: Date.now() - 86400000 * 12, t: Date.now(),
+  exp: 6100, coins: 48250, fish: 64,
+  sat: 84, mood: 90, clean: 88, energy: 76, health: 94, asleep: false,
+  streak: 6, lastSign: '', pets: 860,
+  totalFeeds: 132, totalPlays: 98, totalBaths: 41, totalExplores: 38, totalCoins: 126800, totalGames: 14, totalMeds: 14,
+  goldFish: 27, expedEvents: 22, dungeonRuns: 9, gearFound: 14, gearBest: 5, totalQuarry: 18, bestQuarry: 168, quarryAt: 0,
+  cats: ['orange', 'cream', 'charcoal', 'snow', 'calico', 'siamese', 'ragdoll', 'blue', 'gold', 'shorthair', 'starry'],
+  activeCat: 'gold',
+  personalities: { orange: 'clingy', cream: 'glutton', charcoal: 'aloof', snow: 'lazy', calico: 'curious', siamese: 'aloof', ragdoll: 'clingy', blue: 'lazy', gold: 'curious', shorthair: 'glutton', starry: 'curious' },
+  affinity: { orange: 520, cream: 180, charcoal: 90, snow: 140, calico: 360, siamese: 60, ragdoll: 120, blue: 45, gold: 30, shorthair: 60, starry: 15 },
+  upgrades: { bowl: 1, wand: 1, yarn: 1, washer: 1, bed: 1, bell: 1, pack: 1, tree: 1, pond: 1, gacha: 1, magpick: 1 },
+  deco: ['plant2', 'lamp', 'fishbowl', 'books', 'star', 'bed', 'tree', 'cake', 'ufo', 'castle'],
+  daily: { date: '', counters: {}, tasks: [] },
+  achievements: { sign1: 1, pet100: 1, feed50: 1, play50: 1, bath30: 1, explore10: 1, cats3: 1, cats6: 1, lv10: 1, lv30: 1, deco5: 1, coin10000: 1, rebirth1: 1, work50: 1, gold20: 1, gear3: 1, dungeon3: 1, event10: 1, mastery10: 1, mgr1: 1, mgr4: 1, quarry10: 1, star1: 1 },
+  exped: null, bestGame: 64,
+  log: [
+    { t: Date.now() - 3600000, text: '月光森林 金币+286 经验+168 小鱼干+4' },
+    { t: Date.now() - 7200000, text: '河边码头 金币+152 经验+96 小鱼干+2' }
+  ],
+  questIdx: 9,
+  gachaPulls: 12, gachaTokens: 1, gachaAt: Date.now() + 3600000,
+  spinTokens: 2, spinAt: Date.now() + 3600000, totalSpins: 5, totalGacha: 12,
+  workshop: { scratch: 42, fishshop: 28, cafe: 22, garden: 5, orb: 12, tower: 8, hourglass: 0 },
+  ticks: 7, paw: 186, totalPaw: 352, rebirths: 2,
+  rebirthUp: { prod: 3, coins: 3, exp: 2, offline: 2, start: 2, aff: 2 },
+  trials: { ascetic: 1 }, trial: null,
+  prodAcc: { coins: 0, exp: 0, fish: 0 },
+  managers: { scratch: 'gold', fishshop: 'cream', cafe: 'calico' },
+  autoBuy: { on: true, mode: 'balanced', count: 37 },
+  gear: { collar: { slot: 'collar', rarity: 4, value: 13.2, name: '史诗·项圈' }, hat: { slot: 'hat', rarity: 3, value: 7.4, name: '稀有·帽子' }, bell: { slot: 'bell', rarity: 5, value: 15.8, name: '传说·铃铛' } },
+  masteryXp: { scratch: 26000, fishshop: 12000, cafe: 8000, garden: 3000, orb: 1500, tower: 800, hourglass: 200 },
+  lineage: 'explorer', nextLineage: 'explorer', stardust: 34, stardustUp: { prod: 2, coins: 1, exp: 1, explore: 1, offline: 1 }, starReset: 1,
+  tutorial: { done: true, step: 0 }
+};

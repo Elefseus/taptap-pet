@@ -1,0 +1,31 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;padding:0;overflow:hidden;background:#fdf6ec}iframe{position:absolute;left:0;top:0;width:360px;height:640px;border:0}</style>
+<script src="/_assets_seed.js"></script>
+<script>
+try {
+  SEED_SAVE.t = Date.now();
+  SEED_SAVE.energy = 80;
+  SEED_SAVE.quarryAt = 0;
+  localStorage.setItem('meow_house_save_v1', JSON.stringify(SEED_SAVE));
+  localStorage.setItem('meow_house_active_slot', '0');
+  localStorage.setItem('meow_house_settings', JSON.stringify({ bgm: false, bgmVol: 45, sfx: false, sfxVol: 70, theme: 'warm', anim: 'full' }));
+} catch (e) {}
+function onGameFrame(f) {
+  var d = f.contentDocument;
+  function run(ms, fn) { setTimeout(function () { try { fn(d); } catch (e) {} }, ms); }
+  run(140, function (d) { var b = d.querySelector('#entrySlots [data-enterslot="0"]'); if (b) b.click(); });
+  run(420, function (d) { var s = d.getElementById('tutSkip'); if (s && !d.getElementById('tutorial').hidden) s.click(); });
+  run(650, function (d) { var b = d.querySelector('.tab[data-tab="fun"]'); if (b) b.click(); });
+  run(800, function (d) { var b = d.querySelector('#funSeg [data-funseg="games"]'); if (b) b.click(); });
+  run(950, function (d) { var b = d.querySelector('[data-quarry="1"]'); if (b) b.click(); });
+  run(1150, function (d) { var b = d.getElementById('quarryStart'); if (b) b.click(); });
+  for (var i = 0; i < 14; i++) {
+    (function (n) {
+      run(1350 + n * 130, function (d) {
+        var cs = d.querySelectorAll('#quarryGrid .ore-cell:not(.empty)');
+        if (cs.length) cs[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      });
+    })(i);
+  }
+}
+</script></head><body><iframe id="f" src="/index.html" onload="onGameFrame(this)"></iframe></body></html>

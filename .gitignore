@@ -1,0 +1,22 @@
+# 签名密钥（绝不提交）
+android/keystore/
+*.jks
+*.keystore
+*.pk8
+*.pem
+
+# 构建产物
+android/build/
+android/dist/
+android/assets/www/
+
+# 临时脚本、截图与浏览器缓存
+.chrometmp/
+_*
+!_assets*
+!_test_v18.cjs
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+*.log

@@ -1,0 +1,74 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><link rel="stylesheet" href="/style.css"><style>
+html,body{margin:0;padding:0;width:1280px;height:720px;overflow:hidden;font-family:"Microsoft YaHei","PingFang SC",sans-serif}
+.bg{position:absolute;inset:0;background:radial-gradient(circle at 80% 16%,#fff7e0 0%,rgba(255,247,224,0) 44%),radial-gradient(circle at 10% 90%,#ffead3 0%,rgba(255,234,211,0) 46%),linear-gradient(135deg,#fffaf3 0%,#ffe9d2 46%,#ffd6ae 100%)}
+.window{position:absolute;left:58px;top:40px;width:218px;height:160px;border-radius:22px;background:linear-gradient(180deg,#a9ddf7,#e6f5fc);box-shadow:0 0 0 12px #fff7ec,0 0 0 15px rgba(205,150,105,.28),0 18px 34px rgba(150,90,50,.18);overflow:hidden;transform:rotate(-2deg)}
+.window:before,.window:after{content:"";position:absolute;background:#fff7ec}
+.window:before{left:50%;top:-4px;width:8px;height:110%;margin-left:-4px}
+.window:after{top:50%;left:-4px;height:8px;width:110%;margin-top:-4px}
+.sun{position:absolute;right:26px;top:18px;width:40px;height:40px;border-radius:50%;background:#ffe08a;box-shadow:0 0 26px 10px rgba(255,224,138,.65)}
+.cloud{position:absolute;border-radius:99px;background:rgba(255,255,255,.92)}
+.cl1{width:62px;height:20px;left:16px;top:48px}.cl2{width:44px;height:15px;left:116px;top:96px}
+.floor{position:absolute;left:-140px;right:-140px;bottom:-300px;height:560px;border-radius:50%;background:linear-gradient(180deg,#f4c99f,#e8b07f)}
+.floor2{position:absolute;left:-240px;right:-240px;bottom:-370px;height:560px;border-radius:50%;background:rgba(255,241,224,.5)}
+.halo{position:absolute;right:52px;bottom:30px;width:530px;height:530px;border-radius:50%;background:radial-gradient(circle,rgba(255,251,240,.95) 0%,rgba(255,247,232,.55) 46%,rgba(255,247,232,0) 72%)}
+.spark{position:absolute;color:#ffd66e;text-shadow:0 0 18px rgba(255,214,110,.95);font-size:34px;line-height:1;opacity:.95}
+.pawprint{position:absolute;font-size:44px;opacity:.12;line-height:1;transform:rotate(var(--r,0deg))}
+.title{position:absolute;left:70px;top:236px;display:flex;align-items:flex-end;gap:2px;transform:rotate(-2deg);z-index:6}
+.title .ch{position:relative;display:inline-block;font-size:152px;font-weight:900;line-height:1;
+  background:linear-gradient(180deg,#ffcb72 0%,#ff9d55 42%,#ff704d 78%,#e84e3d 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  -webkit-text-stroke:12px #fffaf1;
+  filter:drop-shadow(0 8px 0 rgba(203,104,60,.24)) drop-shadow(0 20px 26px rgba(150,70,35,.26))}
+.title .ch:nth-child(2){transform:translateY(12px) rotate(3deg)}
+.title .ch:nth-child(3){transform:translateY(-6px) rotate(-3deg)}
+.title .ch:nth-child(4){transform:translateY(8px) rotate(2deg)}
+.title .paw{position:absolute;right:-70px;top:-28px;width:88px;height:88px;border-radius:50%;background:linear-gradient(135deg,#fff,#ffe7c9);display:flex;align-items:center;justify-content:center;font-size:44px;transform:rotate(16deg);box-shadow:0 10px 22px rgba(170,90,50,.22);color:#ff8a5b;text-shadow:none}
+.title .ts{position:absolute;font-size:42px;color:#ffd66e;text-shadow:0 0 18px rgba(255,214,110,.9);-webkit-text-stroke:0}
+.cat{position:absolute;right:20px;bottom:-26px;width:600px;z-index:3}
+.cat .pet{width:100%;height:auto;display:block;overflow:visible;animation:none;filter:drop-shadow(0 20px 30px rgba(150,90,50,.22));cursor:default}
+.props span{position:absolute;line-height:1;filter:drop-shadow(0 8px 12px rgba(150,90,50,.2));z-index:4}
+.plant{left:30px;bottom:22px;font-size:80px}
+.bowl{left:548px;bottom:38px;font-size:66px}
+.yarn{left:430px;bottom:104px;font-size:44px}
+.star1{right:118px;top:52px;font-size:36px}
+.star2{left:486px;top:86px;font-size:30px}
+.leaf{right:24px;top:180px;font-size:44px;transform:rotate(18deg)}
+.heart{left:640px;top:180px;font-size:38px;opacity:.85}
+</style></head><body>
+<div class="bg"></div>
+<div class="window"><div class="sun"></div><div class="cloud cl1"></div><div class="cloud cl2"></div></div>
+<div class="floor"></div><div class="floor2"></div>
+<span class="pawprint" style="left:360px;top:580px;--r:-18deg">🐾</span>
+<span class="pawprint" style="left:418px;top:626px;--r:12deg">🐾</span>
+<span class="pawprint" style="left:300px;top:646px;--r:-8deg">🐾</span>
+<span class="pawprint" style="left:1130px;top:54px;--r:24deg;opacity:.16">🐾</span>
+<span class="spark" style="left:60px;top:210px;font-size:28px">✦</span>
+<span class="spark" style="left:760px;top:110px;font-size:24px">✦</span>
+<span class="spark" style="right:52px;top:250px;font-size:30px">✦</span>
+<div class="halo"></div>
+<div class="title">
+  <span class="ch">咪</span><span class="ch">咪</span><span class="ch">小</span><span class="ch">屋</span>
+  <span class="paw">🐾</span>
+  <span class="ts" style="left:-34px;top:-26px">✦</span>
+  <span class="ts" style="left:286px;top:-52px;font-size:26px">✦</span>
+</div>
+<div class="props"><span class="star1">✨</span><span class="star2">⭐</span><span class="heart">💛</span></div>
+<div class="cat"><svg class="pet" viewBox="0 0 200 200" data-mood="happy" aria-label="猫咪" style="--fur:#f2c98c;--fur-2:#e6b06e;--fur-3:#fff2df">
+<g class="tail-group"><path class="tail" d="M148 150 C182 148 186 112 168 100" /></g>
+<ellipse class="body" cx="100" cy="143" rx="54" ry="43" /><ellipse class="belly" cx="100" cy="152" rx="34" ry="28" />
+<g class="paws"><ellipse class="paw paw-l" cx="72" cy="180" rx="16" ry="10" /><ellipse class="paw paw-r" cx="128" cy="180" rx="16" ry="10" /></g>
+<g class="ear-group"><path class="ear ear-l" d="M62 66 L52 24 L92 48 Z" /><path class="ear ear-r" d="M138 66 L148 24 L108 48 Z" /><path class="ear-in ear-in-l" d="M66 62 L61 38 L86 51 Z" /><path class="ear-in ear-in-r" d="M134 62 L139 38 L114 51 Z" /></g>
+<circle class="head" cx="100" cy="86" r="45" />
+<g class="face">
+<path class="brow" d="M74 68 q8 -6 16 -2" /><path class="brow" d="M126 68 q-8 -6 -16 -2" />
+<g class="eyes"><ellipse class="eye eye-l" cx="82" cy="86" rx="8.5" ry="10" /><ellipse class="eye eye-r" cx="118" cy="86" rx="8.5" ry="10" /><circle class="glint glint-l" cx="85" cy="82" r="3" /><circle class="glint glint-r" cx="121" cy="82" r="3" /></g>
+<path class="eye-arc" d="M74 86 q8 -9 16 0" /><path class="eye-arc" d="M110 86 q8 -9 16 0" />
+<ellipse class="cheek cheek-l" cx="62" cy="97" rx="8" ry="5" /><ellipse class="cheek cheek-r" cx="138" cy="97" rx="8" ry="5" />
+<path class="nose" d="M100 96 l-5 -4 h10 z" /><path class="mouth mouth-1" d="M100 97 q-7 8 -13 3" /><path class="mouth mouth-2" d="M100 97 q7 8 13 3" />
+<g class="whiskers"><path d="M56 92 h-20" /><path d="M56 100 h-20" /><path d="M144 92 h20" /><path d="M144 100 h20" /></g>
+</g>
+<g class="dirt-group"><ellipse class="dirt d1" cx="76" cy="140" rx="7" ry="5" /><ellipse class="dirt d2" cx="124" cy="158" rx="5" ry="4" /><ellipse class="dirt d3" cx="112" cy="66" rx="6" ry="4" /></g>
+<g class="zzz"><text x="150" y="60" class="z z1">z</text><text x="162" y="44" class="z z2">z</text><text x="174" y="30" class="z z3">z</text></g>
+<g class="heart-group"><text class="h h1" x="150" y="70">♥</text><text class="h h2" x="166" y="56">♥</text></g>
+</svg></div>
+</body></html>

@@ -1,0 +1,42 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;width:1440px;height:1440px;overflow:hidden;font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:#fff5e7}
+.stage{position:relative;width:1440px;height:1440px;background:
+  radial-gradient(900px 700px at 86% 12%,rgba(255,255,255,.9),rgba(255,255,255,0) 70%),
+  radial-gradient(900px 800px at 10% 30%,rgba(255,236,205,.95),rgba(255,236,205,0) 70%),
+  linear-gradient(160deg,#fff9ef 0%,#ffefd9 48%,#ffe0ba 100%);}
+.glow{position:absolute;left:50%;top:760px;width:1050px;height:1050px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.92) 0%,rgba(255,248,236,.55) 55%,rgba(255,255,255,0) 72%)}
+.floor{position:absolute;left:-20%;right:-20%;bottom:-240px;height:720px;border-radius:50%;background:linear-gradient(180deg,#f8d3a5,#efb67c);opacity:.55}
+.floor2{position:absolute;left:-20%;right:-20%;bottom:-330px;height:700px;border-radius:50%;background:linear-gradient(180deg,#f3c28d,#e8a768);opacity:.35}
+.win{position:absolute;left:108px;top:96px;width:230px;height:210px;border-radius:34px;border:12px solid rgba(255,255,255,.9);background:linear-gradient(160deg,#bfe8ff 0%,#dff4ff 60%,#f2fbff 100%);box-shadow:0 18px 35px rgba(160,110,60,.18), inset 0 2px 8px rgba(160,200,230,.25);overflow:hidden}
+.win:before{content:"";position:absolute;left:50%;top:0;bottom:0;width:10px;margin-left:-5px;background:rgba(255,255,255,.9)}
+.win:after{content:"";position:absolute;top:50%;left:0;right:0;height:10px;margin-top:-5px;background:rgba(255,255,255,.9)}
+.sun{position:absolute;right:28px;top:24px;width:62px;height:62px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe884,#ffd24a 65%,#f7bd38);box-shadow:0 0 26px rgba(255,219,102,.85)}
+.cloud{position:absolute;left:28px;bottom:38px;width:62px;height:15px;border-radius:9px;background:rgba(255,255,255,.9)}
+.title{position:absolute;left:0;right:0;top:315px;text-align:center;line-height:1;z-index:3}
+.title span{display:inline-block;font-weight:900;font-size:194px;letter-spacing:10px;white-space:nowrap}
+.title .stroke{position:absolute;left:50%;top:26px;transform:translateX(-50%);color:rgba(255,255,255,0);-webkit-text-stroke:26px #fffaf0;filter:drop-shadow(0 16px 0 rgba(241,196,139,.6)) drop-shadow(0 26px 26px rgba(140,80,30,.25))}
+.title .fill{position:relative;color:#ff8a48;background:linear-gradient(180deg,#ffc58c 0%,#ff9a58 42%,#ff6f3f 78%,#ff5e34 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.badge{position:absolute;left:50%;top:745px;transform:translateX(-50%);width:690px;height:690px;border-radius:50%;background:#fff8ec;border:20px solid rgba(255,255,255,.95);box-shadow:0 40px 70px rgba(160,95,45,.28),0 10px 0 rgba(255,255,255,.45);overflow:hidden;z-index:2}
+.badge img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.08)}
+.paw{position:absolute;font-size:76px;line-height:1;opacity:.38;filter:saturate(.75);z-index:1}
+.paw.a{left:170px;top:700px;transform:rotate(-22deg);font-size:88px;opacity:.32}
+.paw.b{right:190px;top:800px;transform:rotate(18deg);font-size:80px;opacity:.26}
+.paw.c{left:255px;top:1120px;transform:rotate(12deg);font-size:66px;opacity:.25}
+.paw.d{right:260px;top:560px;transform:rotate(-16deg);font-size:60px;opacity:.22}
+.star{position:absolute;color:#ffd24a;text-shadow:0 3px 0 rgba(255,255,255,.7);font-size:72px;z-index:1}
+.star.a{left:340px;top:250px;font-size:60px;transform:rotate(14deg)}
+.star.b{right:330px;top:270px;font-size:50px;transform:rotate(-12deg)}
+.heart{position:absolute;right:255px;top:740px;font-size:78px;transform:rotate(12deg);opacity:.9;z-index:1}
+.deco-line{position:absolute;left:160px;right:160px;top:250px;height:6px;border-radius:6px;background:linear-gradient(90deg,rgba(255,198,132,0),rgba(255,180,110,.55),rgba(255,198,132,0));z-index:0}
+</style></head><body><div class="stage">
+  <div class="glow"></div>
+  <div class="floor"></div><div class="floor2"></div>
+  <div class="win"><div class="sun"></div><div class="cloud"></div></div>
+  <div class="deco-line"></div>
+  <div class="star a">✦</div><div class="star b">✦</div>
+  <div class="paw a">🐾</div><div class="paw b">🐾</div><div class="paw c">🐾</div><div class="paw d">🐾</div>
+  <div class="heart">💛</div>
+  <div class="title"><span class="stroke">咪咪小屋</span><span class="fill">咪咪小屋</span></div>
+  <div class="badge"><img src="art/icon.png" alt=""></div>
+</div></body></html>

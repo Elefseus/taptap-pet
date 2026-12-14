@@ -1,0 +1,20 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;padding:0;overflow:hidden;background:#fdf6ec}iframe{position:absolute;left:0;top:0;width:360px;height:640px;border:0}</style>
+<script>
+try {
+  localStorage.removeItem('meow_house_save_v1');
+  localStorage.removeItem('meow_house_save_slot_2');
+  localStorage.removeItem('meow_house_save_slot_3');
+  localStorage.removeItem('meow_house_active_slot');
+  localStorage.setItem('meow_house_settings', JSON.stringify({ bgm: false, bgmVol: 45, sfx: false, sfxVol: 70, theme: 'warm', anim: 'full' }));
+} catch (e) {}
+function onGameFrame(f) {
+  var d = f.contentDocument;
+  setTimeout(function () {
+    try {
+      var b = d.querySelector('#entrySlots [data-enterslot="0"]');
+      if (b) b.click();
+    } catch (e) {}
+  }, 420);
+}
+</script></head><body><iframe id="f" src="/index.html" onload="onGameFrame(this)"></iframe></body></html>

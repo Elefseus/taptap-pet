@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;padding:0;overflow:hidden;background:#fdf6ec}iframe{position:absolute;left:0;top:0;width:360px;height:640px;border:0}</style>
+<script src="/_assets_seed.js"></script>
+<script>
+try {
+  SEED_SAVE.deco = SEED_SAVE.deco.filter(function (id) { return id !== 'lamp' && id !== 'castle'; });
+  localStorage.setItem('meow_house_save_v1', JSON.stringify(SEED_SAVE));
+  localStorage.setItem('meow_house_active_slot', '0');
+  localStorage.setItem('meow_house_settings', JSON.stringify({ bgm: false, bgmVol: 45, sfx: false, sfxVol: 70, theme: 'warm', anim: 'full' }));
+} catch (e) {}
+function onGameFrame(f) {
+  var d = f.contentDocument;
+  function run(ms, fn) { setTimeout(function () { try { fn(d); } catch (e) {} }, ms); }
+  run(140, function (d) { var b = d.querySelector('#entrySlots [data-enterslot="0"]'); if (b) b.click(); });
+  run(420, function (d) { var s = d.getElementById('tutSkip'); if (s && !d.getElementById('tutorial').hidden) s.click(); });
+  run(720, function(d){ var b = d.querySelector('.act[data-act="feed"]'); if (b) b.click(); });
+  run(1000, function(d){ var p = d.getElementById('pet'); if (p) p.dispatchEvent(new MouseEvent('click', {bubbles: true})); });
+}
+</script></head><body><iframe id="f" src="/index.html" onload="onGameFrame(this)"></iframe></body></html>

@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<meta name="theme-color" content="#fdf3e7" />
+<title>喵屋 · 云养一只</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div id="app">
+
+  <!-- 顶栏 -->
+  <header class="topbar">
+    <div class="who">
+      <div class="name-row">
+        <span id="petName" class="pet-name">咪咪</span>
+        <span id="stageTag" class="stage-tag">幼猫</span>
+      </div>
+      <div class="lv-row">
+        <div class="lv-bar"><i id="lvFill"></i></div>
+        <span id="lvText" class="lv-text">Lv.1</span>
+      </div>
+    </div>
+    <div class="wallet">
+      <div class="coins" id="coinBox">
+        <span class="coin-ico">◉</span><span id="coinNum">0</span>
+      </div>
+      <div class="coins fish-chip" id="fishBox">
+        <span class="coin-ico">🐟</span><span id="fishNum">0</span>
+      </div>
+    </div>
+    <button class="top-gear" id="setBtn" aria-label="设置" title="设置">⚙️</button>
+  </header>
+
+  <div class="views" id="views">
+
+    <!-- 小屋 -->
+    <section class="view active" id="view-home">
+      <main class="stage" id="stage">
+        <div class="wall-deco wall-deco-a"></div>
+        <div class="wall-deco wall-deco-b"></div>
+        <div class="window" aria-hidden="true">
+          <div class="sky"></div>
+          <div class="cloud c1"></div>
+          <div class="cloud c2"></div>
+          <div class="sun"></div>
+          <div class="cross-h"></div><div class="cross-v"></div>
+        </div>
+        <div class="shelf" aria-hidden="true">
+          <div class="pot"></div><div class="plant p1"></div><div class="plant p2"></div><div class="plant p3"></div>
+        </div>
+
+        <div class="frame" aria-hidden="true"></div>
+        <div class="rug" aria-hidden="true"></div>
+        <div class="bowl" aria-hidden="true"></div>
+        <div class="ball" aria-hidden="true"></div>
+
+        <div class="deco-layer" id="decoLayer"></div>
+
+        <div class="bubble" id="bubble" hidden><span id="bubbleText"></span></div>
+
+        <div class="pet-wrap" id="petWrap">
+          <svg id="pet" class="pet" viewBox="0 0 200 200" data-mood="normal" aria-label="宠物">
+            <g class="tail-group">
+              <path class="tail" d="M148 150 C182 148 186 112 168 100" />
+            </g>
+
+            <ellipse class="body" cx="100" cy="143" rx="54" ry="43" />
+            <ellipse class="belly" cx="100" cy="152" rx="34" ry="28" />
+
+            <g class="paws">
+              <ellipse class="paw paw-l" cx="72" cy="180" rx="16" ry="10" />
+              <ellipse class="paw paw-r" cx="128" cy="180" rx="16" ry="10" />
+            </g>
+
+            <g class="ear-group">
+              <path class="ear ear-l" d="M62 66 L52 24 L92 48 Z" />
+              <path class="ear ear-r" d="M138 66 L148 24 L108 48 Z" />
+              <path class="ear-in ear-in-l" d="M66 62 L61 38 L86 51 Z" />
+              <path class="ear-in ear-in-r" d="M134 62 L139 38 L114 51 Z" />
+            </g>
+
+            <circle class="head" cx="100" cy="86" r="45" />
+
+            <g class="face">
+              <path class="brow" d="M74 68 q8 -6 16 -2" />
+              <path class="brow" d="M126 68 q-8 -6 -16 -2" />
+
+              <g class="eyes">
+                <ellipse class="eye eye-l" cx="82" cy="86" rx="8.5" ry="10" />
+                <ellipse class="eye eye-r" cx="118" cy="86" rx="8.5" ry="10" />
+                <circle class="glint glint-l" cx="85" cy="82" r="3" />
+                <circle class="glint glint-r" cx="121" cy="82" r="3" />
+              </g>
+              <path class="eye-arc" d="M74 86 q8 -9 16 0" />
+              <path class="eye-arc" d="M110 86 q8 -9 16 0" />
+
+              <ellipse class="cheek cheek-l" cx="62" cy="97" rx="8" ry="5" />
+              <ellipse class="cheek cheek-r" cx="138" cy="97" rx="8" ry="5" />
+
+              <path class="nose" d="M100 96 l-5 -4 h10 z" />
+              <path class="mouth mouth-1" d="M100 97 q-7 8 -13 3" />
+              <path class="mouth mouth-2" d="M100 97 q7 8 13 3" />
+
+              <g class="whiskers">
+                <path d="M56 92 h-20" /><path d="M56 100 h-20" />
+                <path d="M144 92 h20" /><path d="M144 100 h20" />
+              </g>
+            </g>
+
+            <g class="dirt-group">
+              <ellipse class="dirt d1" cx="76" cy="140" rx="7" ry="5" />
+              <ellipse class="dirt d2" cx="124" cy="158" rx="5" ry="4" />
+              <ellipse class="dirt d3" cx="112" cy="66" rx="6" ry="4" />
+            </g>
+
+            <g class="zzz">
+              <text x="150" y="60" class="z z1">z</text>
+              <text x="162" y="44" class="z z2">z</text>
+              <text x="174" y="30" class="z z3">z</text>
+            </g>
+
+            <g class="heart-group">
+              <text class="h h1" x="150" y="70">♥</text>
+              <text class="h h2" x="166" y="56">♥</text>
+            </g>
+          </svg>
+          <div class="shadow"></div>
+          <div class="fx-layer" id="fxLayer"></div>
+        </div>
+
+        <div class="combo-badge" id="comboBadge" hidden>🔥 <b id="comboNum">0</b> 连击</div>
+
+        <div class="sleep-box" id="sleepBox" hidden>
+          <div class="sleep-top"><span>💤 睡觉中</span><span>精力恢复 <b id="sleepPct">0%</b></span></div>
+          <div class="sleep-bar"><i id="sleepFill"></i></div>
+          <div class="sleep-eta" id="sleepEta"></div>
+        </div>
+
+        <div class="online-badge" id="onlineBtn" role="button" tabindex="0">🎁 03:00</div>
+
+        <div class="sign-badge play-badge" id="miniBtn" role="button" tabindex="0">
+          🎮 接小鱼
+        </div>
+        <div class="sign-badge" id="signBtn" role="button" tabindex="0">
+          <span class="dot"></span>每日签到
+        </div>
+      </main>
+
+      <section class="stats" id="stats">
+        <div class="stat" data-k="sat">
+          <div class="stat-ico">🍚</div>
+          <div class="stat-body"><div class="stat-top"><b>饱食</b><span id="satNum">0%</span></div><div class="bar"><i id="satBar"></i></div></div>
+        </div>
+        <div class="stat" data-k="mood">
+          <div class="stat-ico">💛</div>
+          <div class="stat-body"><div class="stat-top"><b>心情</b><span id="moodNum">0%</span></div><div class="bar"><i id="moodBar"></i></div></div>
+        </div>
+        <div class="stat" data-k="clean">
+          <div class="stat-ico">🧼</div>
+          <div class="stat-body"><div class="stat-top"><b>清洁</b><span id="cleanNum">0%</span></div><div class="bar"><i id="cleanBar"></i></div></div>
+        </div>
+        <div class="stat" data-k="energy">
+          <div class="stat-ico">⚡</div>
+          <div class="stat-body"><div class="stat-top"><b>精力</b><span id="energyNum">0%</span></div><div class="bar"><i id="energyBar"></i></div></div>
+        </div>
+        <div class="stat" data-k="health">
+          <div class="stat-ico">❤️</div>
+          <div class="stat-body"><div class="stat-top"><b>健康</b><span id="healthNum">0%</span></div><div class="bar"><i id="healthBar"></i></div></div>
+        </div>
+      </section>
+
+      <nav class="actions">
+        <button class="act" data-act="feed"><span class="act-ico">🍖</span><span class="act-t">喂食</span><span class="act-c">−5</span></button>
+        <button class="act" data-act="play"><span class="act-ico">🎾</span><span class="act-t">玩耍</span><span class="act-c">+3</span></button>
+        <button class="act" data-act="bath"><span class="act-ico">🛁</span><span class="act-t">洗澡</span><span class="act-c">−2</span></button>
+        <button class="act" data-act="sleep"><span class="act-ico">🌙</span><span class="act-t">睡觉</span><span class="act-c">—</span></button>
+      </nav>
+
+      <p class="hint" id="hint">点一点猫咪，它会更黏你</p>
+    </section>
+
+    <!-- 工坊 / 转生 / 乐园 -->
+    <section class="view" id="view-fun">
+      <div class="panel-head">
+        <h2>⚙️ 工坊与轮回</h2>
+        <p>随等级逐步解锁更多玩法，慢慢经营属于你和猫咪的小屋</p>
+      </div>
+      <div class="seg small" id="funSeg">
+        <button class="seg-btn active" data-funseg="work">⚙️ 工坊</button>
+        <button class="seg-btn" data-funseg="rebirth">🌟 转生</button>
+        <button class="seg-btn" data-funseg="games">🎡 乐园</button>
+      </div>
+      <div id="workList" class="card-list"></div>
+      <div id="rebirthList" class="card-list" hidden></div>
+      <div id="funList" class="card-list" hidden></div>
+    </section>
+
+    <!-- 探险 -->
+    <section class="view" id="view-explore">
+      <div class="panel-head">
+        <h2>🧭 出门探险</h2>
+        <p id="exploreSub">派猫咪出门冒险，收获金币、经验与小鱼干</p>
+      </div>
+      <div id="expedBox"></div>
+      <div id="zoneList" class="card-list"></div>
+    </section>
+
+    <!-- 任务 -->
+    <section class="view" id="view-tasks">
+      <div class="seg" id="taskSeg">
+        <button class="seg-btn active" data-seg="daily">每日任务</button>
+        <button class="seg-btn" data-seg="ach">成就</button>
+      </div>
+      <div id="dailyList" class="card-list"></div>
+      <div id="achList" class="card-list" hidden></div>
+    </section>
+
+    <!-- 商店 -->
+    <section class="view" id="view-shop">
+      <div class="panel-head">
+        <h2>🛍️ 喵喵商店</h2>
+        <p>用金币和小鱼干升级小屋、添置装饰</p>
+      </div>
+      <div class="seg" id="shopSeg">
+        <button class="seg-btn active" data-seg="upgrade">道具升级</button>
+        <button class="seg-btn" data-seg="deco">房间装饰</button>
+      </div>
+      <div id="shopList" class="card-list"></div>
+      <div id="decoList" class="card-list" hidden></div>
+    </section>
+
+    <!-- 图鉴 -->
+    <section class="view" id="view-cats">
+      <div class="panel-head">
+        <h2>🐾 猫咪图鉴</h2>
+        <p id="catSub">收集猫咪解锁永久加成，点选「陪伴」切换主猫</p>
+      </div>
+      <div id="gearPanel" class="gear-panel"></div>
+      <div id="catList" class="card-list"></div>
+    </section>
+
+  </div>
+
+  <nav class="tabbar" id="tabbar">
+    <button class="tab active" data-tab="home"><span>🏠</span>小屋</button>
+    <button class="tab" data-tab="fun"><span>⚙️</span>工坊<em class="tab-dot" id="funDot" hidden></em></button>
+    <button class="tab" data-tab="explore"><span>🧭</span>探险</button>
+    <button class="tab" data-tab="tasks"><span>📋</span>任务<em class="tab-dot" id="taskDot" hidden></em></button>
+    <button class="tab" data-tab="shop"><span>🛍️</span>商店</button>
+    <button class="tab" data-tab="cats"><span>🐾</span>图鉴</button>
+  </nav>
+</div>
+
+<!-- 小游戏 -->
+<div class="overlay" id="minigame" hidden>
+  <div class="mg-panel">
+    <div class="mg-head">
+      <div><b>🎮 接小鱼</b><span class="mg-tip">移动篮子接鱼，躲开炸弹</span></div>
+      <div class="mg-hud"><span id="mgTime">20s</span><span id="mgScore">0 分</span></div>
+    </div>
+    <canvas id="mgCanvas" width="320" height="440"></canvas>
+    <div class="mg-result" id="mgResult" hidden></div>
+    <div class="mg-foot">
+      <button class="btn ghost" id="mgClose">关闭</button>
+      <button class="btn primary" id="mgRestart">开始游戏</button>
+    </div>
+  </div>
+</div>
+
+<!-- 入口界面 -->
+<div class="screen" id="entry">
+  <div class="entry-wrap">
+    <div class="entry-logo">🐱</div>
+    <h1 class="entry-title">咪咪小屋</h1>
+    <p class="entry-sub">和猫咪一起，把日子过成喜欢的样子</p>
+    <div class="entry-slots" id="entrySlots"></div>
+    <div class="entry-actions">
+      <button class="btn ghost" id="entrySettings">⚙️ 设置与存档导入</button>
+    </div>
+    <p class="entry-foot">点存档开始 · 自动保存 · 离线也在成长</p>
+  </div>
+</div>
+
+<!-- 设置 -->
+<div class="overlay sheet" id="settings" hidden>
+  <div class="sheet-panel">
+    <div class="sheet-head"><b>⚙️ 设置</b><button class="btn ghost small" id="setClose">关闭</button></div>
+    <div class="sheet-body" id="setBody"></div>
+  </div>
+</div>
+
+<!-- 存档导入导出 -->
+<div class="overlay sheet" id="ioSheet" hidden>
+  <div class="sheet-panel">
+    <div class="sheet-head"><b id="ioTitle">存档</b><button class="btn ghost small" id="ioClose">关闭</button></div>
+    <div class="sheet-body">
+      <p class="mini-note" id="ioHint"></p>
+      <textarea id="ioText" class="io-text" spellcheck="false" placeholder="在这里粘贴存档数据…"></textarea>
+      <div class="fun-row wrap">
+        <button class="btn ghost small" id="ioCopy">复制</button>
+        <button class="btn ghost small" id="ioDownload">下载文件</button>
+        <button class="btn ghost small" id="ioPick">选择文件</button>
+        <button class="btn primary small" id="ioImport">导入此存档</button>
+      </div>
+      <input type="file" id="ioFile" accept=".json,application/json,text/plain" hidden />
+    </div>
+  </div>
+</div>
+
+<!-- 选择初始猫咪 -->
+<div class="overlay sheet" id="starterPick" hidden>
+  <div class="sheet-panel">
+    <div class="sheet-head"><b>选择你的第一只猫咪</b><button class="btn ghost small" id="starterCancel">取消</button></div>
+    <div class="sheet-body">
+      <p class="mini-note">它会陪你一起开始这段小屋生活，每只猫咪还会随机获得一种性格（粘人/高冷/贪吃/好奇/懒散）。另一位之后也可以在商店领养。</p>
+      <div class="name-pick">
+        <label for="starterName">给猫咪起个名字</label>
+        <input id="starterName" class="name-input" type="text" maxlength="8" value="咪咪" placeholder="最多 8 个字" autocomplete="off" />
+      </div>
+      <div class="starter-grid" id="starterGrid">
+        <button class="starter-card orange" data-starter="orange">
+          <span class="starter-emoji">🐱</span>
+          <span class="starter-name">橘猫</span>
+          <span class="starter-pill">金币收益 +5%</span>
+          <span class="starter-desc">热情贪吃的橘座，擅长把金币攒得越来越多。</span>
+        </button>
+        <button class="starter-card shorthair" data-starter="shorthair">
+          <span class="starter-emoji">🐈</span>
+          <span class="starter-name">美短</span>
+          <span class="starter-pill">经验收益 +5%</span>
+          <span class="starter-desc">机灵好动的美短，成长速度更快，学什么都快。</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 改名 -->
+<div class="overlay sheet" id="renameSheet" hidden>
+  <div class="sheet-panel">
+    <div class="sheet-head"><b>✏️ 给猫咪改名</b><button class="btn ghost small" id="renameCancel">取消</button></div>
+    <div class="sheet-body">
+      <p class="mini-note" id="renameHint">改一次名字需要花费 100 金币，确认后立即生效。</p>
+      <input id="renameInput" class="name-input" type="text" maxlength="8" placeholder="输入新名字（最多 8 个字）" autocomplete="off" />
+      <div class="fun-row wrap">
+        <button class="btn primary" id="renameConfirm">确认改名（◉ 100）</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 存档管理 -->
+<div class="overlay sheet" id="saveSheet" hidden>
+  <div class="sheet-panel">
+    <div class="sheet-head"><b>🗂️ 存档管理</b><button class="btn ghost small" id="saveClose">返回</button></div>
+    <div class="sheet-body">
+      <div class="slot-list" id="saveSlots"></div>
+      <div class="fun-row wrap">
+        <button class="btn ghost small" id="saveExport">📤 导出当前存档</button>
+        <button class="btn ghost small" id="saveImport">📥 导入存档</button>
+        <button class="btn ghost small" id="saveBackEntry">🏠 返回主界面</button>
+      </div>
+      <div class="mini-note">切换或删除存档不会影响其他存档；导出后可备份，也能分享给朋友。</div>
+    </div>
+  </div>
+</div>
+
+<!-- 魔法猫爪矿洞 -->
+<div class="overlay sheet" id="quarry" hidden>
+  <div class="sheet-panel">
+    <div class="sheet-head"><b>⛏️ 魔法猫爪矿洞</b><button class="btn ghost small" id="quarryClose">关闭</button></div>
+    <div class="sheet-body">
+      <div class="quarry-hud"><span>⏱ <b id="quarryTime">15.0</b>s</span><span>得分 <b id="quarryScore">0</b></span><span>连击 <b id="quarryCombo">0</b></span></div>
+      <div class="quarry-grid" id="quarryGrid"></div>
+      <div class="mini-note" id="quarryTip">15 秒内敲碎矿石和宝石，连击越高得分越多；消耗 6 精力，每 3 分钟可挖一次。</div>
+      <div class="fun-row"><button class="btn primary" id="quarryStart">开始挖矿（-6 精力）</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- 新手引导 -->
+<div id="tutorial" hidden>
+  <div class="tut-spot" id="tutSpot" hidden></div>
+  <div class="tut-card">
+    <div class="tut-ico" id="tutIco">🐱</div>
+    <div class="tut-title" id="tutTitle"></div>
+    <div class="tut-text" id="tutText"></div>
+    <div class="tut-dots" id="tutDots"></div>
+    <div class="tut-btns">
+      <button class="btn ghost small" id="tutSkip">跳过指引</button>
+      <button class="btn primary" id="tutNext">下一步</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script src="game.js"></script>
+</body>
+</html>

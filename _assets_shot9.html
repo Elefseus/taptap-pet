@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;padding:0;overflow:hidden;background:#fdf6ec}iframe{position:absolute;left:0;top:0;width:360px;height:640px;border:0}</style>
+<script src="/_assets_seed.js"></script>
+<script>
+try {
+  SEED_SAVE.t = Date.now();
+  SEED_SAVE.exped = { zone: 'cellar', startAt: Date.now() - 600000, endAt: Date.now() + 480000, total: 1080000, eventTimes: [Date.now() + 900000], eventIdx: 0, pendingEvent: { id: 'chest', ico: '📦', title: '落灰的宝箱', text: '废墟里有一个上锁的旧宝箱，锁已经有些松动。', choices: [{ text: '试着撬开', key: 'open', needFish: 0, needCoins: 0 }, { text: '把整箱搬回去', key: 'carry', needFish: 0, needCoins: 0 }, { text: '记下位置继续走', key: 'leave', needFish: 0, needCoins: 0 }] } };
+  localStorage.setItem('meow_house_save_v1', JSON.stringify(SEED_SAVE));
+  localStorage.setItem('meow_house_active_slot', '0');
+  localStorage.setItem('meow_house_settings', JSON.stringify({ bgm: false, bgmVol: 45, sfx: false, sfxVol: 70, theme: 'warm', anim: 'full' }));
+} catch (e) {}
+function onGameFrame(f) {
+  var d = f.contentDocument;
+  function run(ms, fn) { setTimeout(function () { try { fn(d); } catch (e) {} }, ms); }
+  run(140, function (d) { var b = d.querySelector('#entrySlots [data-enterslot="0"]'); if (b) b.click(); });
+  run(420, function (d) { var s = d.getElementById('tutSkip'); if (s && !d.getElementById('tutorial').hidden) s.click(); });
+  run(720, function (d) { var b = d.querySelector('.tab[data-tab="explore"]'); if (b) b.click(); });
+}
+</script></head><body><iframe id="f" src="/index.html" onload="onGameFrame(this)"></iframe></body></html>

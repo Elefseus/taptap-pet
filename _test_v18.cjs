@@ -1,0 +1,357 @@
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const { spawn } = require('child_process');
+
+const ROOT = __dirname;
+const CHROME = process.env.CHROME_PATH || path.join(process.env.PROGRAMFILES || 'C:/Program Files', 'Google/Chrome/Application/chrome.exe');
+const PORT = 8765;
+const DEBUG_PORT = 9341;
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png' };
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+const server = http.createServer((req, res) => {
+  let p = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (p === '/') p = '/index.html';
+  const file = path.join(ROOT, p);
+  if (!file.startsWith(ROOT) || !fs.existsSync(file)) { res.writeHead(404); res.end('nf'); return; }
+  res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' });
+  fs.createReadStream(file).pipe(res);
+});
+
+const pageTests = `(async function () {
+  var D = window.__miaowuDebug;
+  var results = [];
+  function ok(name, cond, extra) { results.push({ name: name, pass: !!cond, extra: extra === undefined ? '' : String(extra) }); }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function fresh(mut) {
+    D.startNewRun();
+    var s = D.getState();
+    s.tutorial = { done: true, step: 0 };
+    s.t = Date.now();
+    if (mut) mut(s);
+    localStorage.setItem('meow_house_save_v1', JSON.stringify(s));
+    D.enterSlot(0);
+    return D.getState();
+  }
+  try {
+    ok('debug hook', !!D && document.querySelectorAll('.tab').length >= 6);
+    var slotBtn = document.querySelector('[data-enterslot="0"]');
+    ok('entry slot button exists', !!slotBtn);
+    if (slotBtn) slotBtn.click();
+    var starterSheet = document.getElementById('starterPick');
+    ok('starter pick opens', !!starterSheet && !starterSheet.hidden);
+    var nameInput = document.getElementById('starterName'); if (nameInput) nameInput.value = '测试猫';
+    var pickBtn = document.querySelector('[data-starter="shorthair"]'); if (pickBtn) pickBtn.click();
+    await sleep(120);
+    var s0 = D.getState();
+    ok('new game starts with chosen cat and name', !!s0 && s0.name === '测试猫' && s0.cats.length === 1 && s0.cats[0] === 'shorthair', s0 && (s0.name + ':' + s0.cats.join(',')));
+    var tut = document.getElementById('tutorial');
+    var skip = document.getElementById('tutSkip');
+    if (skip && tut && !tut.hidden) skip.click();
+    ok('tutorial skipped', !tut || tut.hidden);
+    var signBtn = document.getElementById('signBtn'); if (signBtn) signBtn.click();
+    await sleep(60);
+    var signSh0 = document.getElementById('signSheet');
+    ok('sign button opens 7-day sheet', !!signSh0 && !signSh0.hidden && signSh0.querySelectorAll('.sign-day').length === 7);
+    if (signSh0) signSh0.hidden = true;
+    ok('level cap 100', D.levelInfo(D.newExpForLevel(100)).lv === 100 && D.levelInfo(1e12).lv === 100, D.levelInfo(D.newExpForLevel(100)).lv);
+    var mig = D.normalizeSave({ v: 4, exp: 16548 });
+    ok('v4->v5 migration preserves lv60', mig && mig.v === 5 && D.levelInfo(mig.exp).lv === 60, mig && D.levelInfo(mig.exp).lv);
+    var noMig = D.normalizeSave({ v: 5, exp: 16548 });
+    ok('v5 exp is not migrated again', noMig && D.levelInfo(noMig.exp).lv < 60, noMig && D.levelInfo(noMig.exp).lv);
+
+    var st = fresh();
+    ok('fresh game enters', !!D.getState() && document.querySelectorAll('.tab').length >= 6);
+    var setBtn = document.getElementById('setBtn'); if (setBtn) setBtn.click();
+    await sleep(50);
+    var setOpen = document.getElementById('setOpenSaves'); if (setOpen) setOpen.click();
+    await sleep(50);
+    var saveImportBtn = document.getElementById('saveImport'); if (saveImportBtn) saveImportBtn.click();
+    await sleep(50);
+    var ioSel = document.getElementById('ioTargetSel');
+    ok('import target selector exists with 3 slots', !!ioSel && ioSel.options.length === 3);
+    var ioClose = document.getElementById('ioClose'); if (ioClose) ioClose.click();
+    if (setBtn) setBtn.click();
+    await sleep(30);
+    var setClose = document.getElementById('setClose'); if (setClose) setClose.click();
+    var setBtn2 = document.getElementById('setBtn'); if (setBtn2) setBtn2.click();
+    await sleep(40);
+    var vlText = (document.getElementById('setBody') || {}).textContent || '';
+    ok('settings shows version log entry and v1.11', vlText.indexOf('版本更新日志') >= 0 && vlText.indexOf('v1.11') >= 0);
+    var vlBtn = document.getElementById('setVersionLog'); if (vlBtn) vlBtn.click();
+    await sleep(50);
+    var vsh = document.getElementById('versionSheet');
+    var vtxt = vsh ? vsh.textContent : '';
+    ok('version sheet opens with all versions', !!vsh && !vsh.hidden && vsh.querySelectorAll('.fun-card').length >= 10 && vtxt.indexOf('v1.0') >= 0 && vtxt.indexOf('v1.11') >= 0 && vtxt.indexOf('当前') >= 0);
+    ok('version log contains history entries', vtxt.indexOf('首次发布') >= 0 && vtxt.indexOf('长线体验大修') >= 0 && vtxt.indexOf('金色小鱼与放置深度') >= 0);
+    if (vsh) { var vc = document.getElementById('versionClose'); if (vc) vc.click(); }
+    var setClose2 = document.getElementById('setClose'); if (setClose2) setClose2.click();
+    st.energy = 9; st.asleep = false; st.exped = null; st.t = Date.now();
+    D.advance(Date.now() + 3600000);
+    ok('auto sleep when tired', st.asleep === true, 'energy=' + st.energy);
+    st = fresh();
+    st.asleep = true; st.energy = 98; st.t = Date.now();
+    D.advance(Date.now() + 3600000);
+    ok('auto wake at full energy', st.asleep === false, 'energy=' + st.energy);
+
+    st = fresh();
+    var now = Date.now();
+    st.exped = { zone: 'yard', startAt: now - 120000, endAt: now - 1000, total: 120000, eventTimes: [now - 90000, now - 60000, now - 30000], eventIdx: 0, pendingEvent: null };
+    st.t = now;
+    D.checkExpedEvent(now);
+    ok('event generated after end', !!st.exped && !!st.exped.pendingEvent);
+    D.checkExped(now);
+    ok('expedition waits for pending event', !!st.exped);
+    st.exped.pendingEvent = null; st.exped.eventIdx = 1;
+    D.checkExpedEvent(now); D.checkExped(now);
+    ok('second queued event appears', !!st.exped && !!st.exped.pendingEvent);
+    st.exped.pendingEvent = null; st.exped.eventIdx = 2;
+    D.checkExpedEvent(now); D.checkExped(now);
+    st.exped.pendingEvent = null; st.exped.eventIdx = 3;
+    D.checkExped(now);
+    ok('expedition settles after events', st.exped === null);
+
+    D.startNewRun();
+    var s7 = D.getState();
+    s7.tutorial = { done: true, step: 0 };
+    s7.t = Date.now() - 3 * 3600000;
+    s7.sat = 10; s7.clean = 10; s7.mood = 10; s7.energy = 85; s7.coins = 500000; s7.exp = 2000;
+    s7.rebirths = 1;
+    s7.rebirthUp = { autoFeed: 1, autoPlay: 1, autoBath: 1, autoExplore: 1 };
+    s7.workshop = { scratch: 10 };
+    s7.upgrades = {};
+    localStorage.setItem('meow_house_save_v1', JSON.stringify(s7));
+    D.enterSlot(0);
+    var s8 = D.getState();
+    ok('offline auto fed', (s8.totalFeeds || 0) > 2, s8.totalFeeds);
+    ok('offline auto bathed', (s8.totalBaths || 0) > 0, s8.totalBaths);
+    ok('offline auto explored', (s8.totalExplores || 0) > 0, s8.totalExplores);
+    ok('offline production applied', s8.coins > 500000, s8.coins);
+    await sleep(1300);
+    var offSheet = document.getElementById('offlineSheet');
+    ok('offline report sheet shown', !!offSheet && !offSheet.hidden && /欢迎回来/.test(offSheet.textContent));
+    if (offSheet && !offSheet.hidden) { var oc = document.getElementById('offlineClose'); if (oc) oc.click(); }
+
+    st = fresh();
+    st.daily.onlineAt = Date.now() - 400000;
+    st.daily.onlinePending = 0; st.daily.onlineGifts = 0; st.t = Date.now();
+    D.tick();
+    ok('gift accrues offline-style by timestamp', (st.daily.onlinePending || 0) >= 1, st.daily.onlinePending);
+    var pend = st.daily.onlinePending || 0;
+    D.claimOnline();
+    ok('claim online gifts', (st.daily.onlineGifts || 0) >= 1 && st.daily.onlinePending === 0, 'pend=' + pend);
+
+    st = fresh();
+    D.ensureWeekly();
+    var wt = st.weekly.tasks[0];
+    st.weekly.counters[wt.type] = wt.target;
+    D.claimWeekly(0);
+    ok('weekly commission claim', st.weekly.tasks[0].claimed === true && (st.weeklyDone || 0) >= 1);
+
+    st = fresh();
+    D.openSignSheet();
+    var signSheet = document.getElementById('signSheet');
+    ok('7-day sign sheet', !!signSheet && !signSheet.hidden && signSheet.querySelectorAll('.sign-day').length === 7);
+    if (signSheet) signSheet.hidden = true;
+    D.signIn();
+    ok('signIn works', (st.streak || 0) >= 1 && st.lastSign && st.lastSign.length > 0, st.streak);
+
+    st = fresh(function (s) { s.gearBag = []; s.gearDust = 100; s.gear = { collar: null, hat: null, bell: null }; });
+    var g = D.makeGear(0);
+    ok('gear rolls affix', !!(g && g.affix && g.affix.id), g && g.affix && g.affix.id);
+    st.gear.collar = g; g.slot = 'collar'; g.rarity = 4; g.value = 11; st.gear.collar = g; st.gearDust = 100;
+    var dustBefore = st.gearDust;
+    D.reforgeGear('collar');
+    ok('reforge costs dust and rerolls affix', st.gearDust < dustBefore && !!st.gear.collar.affix, st.gearDust);
+    st.gearDust = 0; st.gearBag = [];
+    var g3 = D.makeGear(0);
+    var mainKey = 'meow_house_save_v1', bakKey = mainKey + '_bak';
+    st.coins = 11111; D.save();
+    st.coins = 22222; D.save();
+    ok('rolling backup created', !!localStorage.getItem(bakKey));
+    localStorage.setItem(mainKey, '{broken');
+    var rec = D.readSlot(0);
+    ok('corrupt main recovers from backup', rec.recovered === true && rec.state && rec.state.coins === 11111, rec.state && rec.state.coins);
+    D.enterSlot(0);
+    ok('entering recovered save resumes game', D.getState().coins === 11111);
+
+    st = fresh(function (s) { s.exp = 500000; s.runStats = { work: 999, explore: 999 }; s.runGoalsClaimed = []; });
+    D.renderRebirth();
+    var reb = document.getElementById('rebirthList');
+    ok('run goals rendered', !!reb && /本轮目标/.test(reb.textContent));
+    var rb = document.querySelector('[data-claimrun="0"]');
+    if (rb) rb.click();
+    ok('run goal claim', (D.getState().runGoalsClaimed || []).indexOf(0) >= 0);
+
+    st = fresh(function (s) { s.rebirths = 1; s.lineage = 'merchant'; s.trial = null; s.trials = {}; s.exp = D.newExpForLevel(20) + 10; });
+    D.startTrial('gourmetTrial');
+    ok('lineage locks trial', D.getState().trial === null);
+    D.startTrial('merchantTrial');
+    ok('trial needs confirm', D.getState().trial === null);
+    D.startTrial('merchantTrial');
+    ok('trial starts on second click', D.getState().trial === 'merchantTrial');
+
+    st = fresh(function (s) { s.rebirths = 1; s.exp = D.newExpForLevel(20) + 10; s.trial = null; s.lineage = 'merchant'; });
+    D.doRebirth();
+    ok('rebirth needs confirm', D.getState().rebirths === 1);
+    D.doRebirth();
+    ok('rebirth executes on second click', D.getState().rebirths === 2);
+
+    st = fresh();
+    D.renderTasks();
+    var achText = document.getElementById('achList').textContent || '';
+    ok('new achievements listed', /猫神降临/.test(achText) && /七试全通/.test(achText), achText.length);
+    ok('achievement progress shown', achText.indexOf('（') >= 0 && achText.indexOf('/') >= 0 && achText.indexOf('）') >= 0);
+
+    st = fresh();
+    D.renderCats();
+    var catsText = document.getElementById('catList').textContent || '';
+    ok('cat skills rendered', /技能：/.test(catsText) && /招财/.test(catsText));
+    var gearText = document.getElementById('gearPanel').textContent || '';
+    ok('relics and gear panel rendered', /地区遗物/.test(gearText) && /装备粉尘/.test(gearText));
+
+    st = fresh(function (s) { s.workshop = { scratch: 100 }; s.lastSign = '2020-01-01'; s.coins = 1000; s.exp = 0; s.fish = 0; });
+    var multBefore = 1 + D.bonus().coins;
+    var prodCoinsBefore = D.prodPerSec().coins;
+    var c0 = st.coins;
+    D.claimAch('sign1');
+    var expected = Math.round(20 * multBefore);
+    ok('achievement pays literal reward only', st.coins - c0 === expected, 'delta=' + (st.coins - c0) + ' expected=' + expected + ' prod/s=' + prodCoinsBefore);
+
+    st = fresh(function (s) { s.exp = D.newExpForLevel(20) + 10; s.trial = null; });
+    D.renderRebirth();
+    ok('rebirth screen has single rebirth button', document.querySelectorAll('#rebirthList [data-rebirth]').length === 1, document.querySelectorAll('#rebirthList [data-rebirth]').length);
+
+    st = fresh(function (s) { s.pets = 300; });
+    D.renderTasks();
+    var achSegBtn = document.querySelector('#taskSeg .seg-btn[data-seg="ach"]');
+    ok('achievement segment shows red dot when claimable', !!achSegBtn && achSegBtn.classList.contains('has-dot'));
+    var firstAchCard = document.querySelector('#achList .task-card');
+    var firstClaim = firstAchCard ? firstAchCard.querySelector('[data-claimach]') : null;
+    ok('claimable achievement sorted to top', !!firstClaim && firstClaim.getAttribute('data-claimach') === 'pet100', firstClaim && firstClaim.getAttribute('data-claimach'));
+    if (firstClaim) firstClaim.click();
+    await sleep(30);
+    D.renderTasks();
+    var achSegAfter = document.querySelector('#taskSeg .seg-btn[data-seg="ach"]');
+    ok('achievement dot clears after claiming', !!achSegAfter && !achSegAfter.classList.contains('has-dot'));
+
+    st = fresh(function (s) { s.exp = D.newExpForLevel(10); });
+    var shopTab = document.querySelector('.tab[data-tab="shop"]');
+    if (shopTab) shopTab.click();
+    ok('shop has expanded upgrades and decorations', document.querySelectorAll('#shopList .row-card').length >= 24 && document.querySelectorAll('#decoList .row-card').length >= 22, document.querySelectorAll('#shopList .row-card').length + '/' + document.querySelectorAll('#decoList .row-card').length);
+
+    st = fresh(function (s) { s.deco = ['plant2', 'ufo']; });
+    var decoItems = document.querySelectorAll('#decoLayer [data-deco]');
+    ok('decorations are clickable', decoItems.length === 2 && !!decoItems[0].getAttribute('data-deco'));
+    if (decoItems[0]) decoItems[0].click();
+    ok('decoration click gives interaction', !!decoItems[0] && (decoItems[0].classList.contains('deco-pop') || decoItems[0].classList.contains('deco-spin') || decoItems[0].classList.contains('deco-wiggle')) && document.getElementById('bubbleText').textContent.length > 0, document.getElementById('bubbleText').textContent);
+
+    st = fresh(function (s) { s.workshop = { scratch: 50 }; s.coins = 0; s.exp = 0; });
+    var prodRate = D.prodPerSec().coins;
+    var got = D.grantCoins(10);
+    ok('reward helper no production windfall', prodRate > 100 && got > 0 && got < 100 && st.coins === got, 'prod=' + prodRate + ' got=' + got + ' coins=' + st.coins);
+
+    st = fresh(function (s) { s.workshop = { scratch: 20 }; });
+    var rate20 = D.prodPerSec().coins;
+    st = fresh(function (s) { s.workshop = { scratch: 40 }; });
+    var rate40 = D.prodPerSec().coins;
+    var growth = rate40 / rate20;
+    ok('workshop growth slowed to 1.5x per 10 levels', growth > 4.0 && growth < 5.0, 'ratio=' + growth.toFixed(2));
+
+    st = fresh(function (s) { s.exp = D.newExpForLevel(12); });
+    var chTab = document.querySelector('.tab[data-tab="challenge"]');
+    ok('challenge tab unlocked at lv10', !!chTab && !chTab.classList.contains('locked'));
+    if (chTab) chTab.click();
+    await sleep(30);
+    ok('challenge view renders', /猫猫挑战/.test(document.getElementById('challengeBox').textContent) && !!document.getElementById('chToggle'));
+    var ch = D.getState().challenge;
+    var hp0 = ch.enemyHp;
+    D.toggleChallenge();
+    D.challengeTick();
+    ch = D.getState().challenge;
+    ok('challenge deals damage while active', ch.active === true && (ch.stage > 1 || ch.enemyHp < hp0), hp0 + ' -> ' + ch.enemyHp + ' stage=' + ch.stage);
+    var stageBefore = ch.stage;
+    ch.enemyHp = 1;
+    D.challengeTick();
+    ch = D.getState().challenge;
+    ok('challenge advances stage and best', ch.stage === stageBefore + 1 && ch.best >= stageBefore, 'stage=' + ch.stage + ' best=' + ch.best);
+
+    st = fresh();
+    D.tick();
+    ok('tick runs cleanly after fresh', !!D.getState());
+  } catch (e) {
+    results.push({ name: 'UNCAUGHT', pass: false, extra: String(e && e.stack || e) });
+  }
+  return results;
+})()`;
+
+async function main() {
+  await new Promise(r => server.listen(PORT, '127.0.0.1', r));
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'miaowu-test-'));
+  const chrome = spawn(CHROME, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--mute-audio', '--remote-debugging-port=' + DEBUG_PORT, '--user-data-dir=' + profile, 'about:blank'], { stdio: 'ignore' });
+  const errors = [];
+  let ws;
+  try {
+    let page = null;
+    for (let i = 0; i < 80; i++) {
+      await sleep(150);
+      try {
+        const list = await (await fetch('http://127.0.0.1:' + DEBUG_PORT + '/json/list')).json();
+        page = list.find(p => p.type === 'page');
+        if (page) break;
+      } catch (e) {}
+    }
+    if (!page) throw new Error('no chrome page');
+    ws = new WebSocket(page.webSocketDebuggerUrl);
+    await new Promise((res, rej) => { ws.addEventListener('open', res); ws.addEventListener('error', rej); });
+    let seq = 0;
+    const pending = new Map();
+    ws.addEventListener('message', ev => {
+      const m = JSON.parse(ev.data);
+      if (m.id && pending.has(m.id)) { const p = pending.get(m.id); pending.delete(m.id); if (m.error) p.rej(new Error(JSON.stringify(m.error))); else p.res(m.result); return; }
+      if (m.method === 'Runtime.exceptionThrown') {
+        const d = m.params.exceptionDetails;
+        errors.push('EX: ' + (d.exception && (d.exception.description || d.exception.value) || d.text));
+      }
+      if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') {
+        errors.push('CONSOLE: ' + m.params.args.map(a => a.value || a.description || '').join(' '));
+      }
+    });
+    const send = (method, params) => new Promise((res, rej) => { const id = ++seq; pending.set(id, { res, rej }); ws.send(JSON.stringify({ id, method, params: params || {} })); });
+    await send('Runtime.enable');
+    await send('Page.enable');
+    await send('Page.navigate', { url: 'http://127.0.0.1:' + PORT + '/index.html?debug=1' });
+    let ready = false;
+    for (let i = 0; i < 80; i++) {
+      await sleep(150);
+      try {
+        const r = await send('Runtime.evaluate', { expression: '!!(window.__miaowuDebug && document.readyState === "complete")', returnByValue: true });
+        if (r && r.result && r.result.value) { ready = true; break; }
+      } catch (e) {}
+    }
+    if (!ready) throw new Error('game did not boot');
+    await sleep(300);
+    const evalRes = await send('Runtime.evaluate', { expression: pageTests, awaitPromise: true, returnByValue: true });
+    const results = evalRes && evalRes.result && evalRes.result.value;
+    let passed = 0, failed = 0;
+    const fails = [];
+    if (Array.isArray(results)) {
+      for (const r of results) { if (r.pass) passed++; else { failed++; fails.push(r); } }
+      console.log(JSON.stringify({ passed, failed, fails, errors }, null, 2));
+    } else {
+      console.log(JSON.stringify({ error: 'no results', evalRes, errors }, null, 2));
+    }
+    process.exitCode = (failed || errors.length) ? 1 : 0;
+  } catch (e) {
+    console.log(JSON.stringify({ fatal: String(e && e.stack || e), errors }, null, 2));
+    process.exitCode = 1;
+  } finally {
+    try { if (ws) ws.close(); } catch (e) {}
+    try { chrome.kill(); } catch (e) {}
+    try { server.close(); } catch (e) {}
+  }
+}
+main();
