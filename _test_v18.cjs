@@ -80,12 +80,12 @@ const pageTests = `(async function () {
     var setBtn2 = document.getElementById('setBtn'); if (setBtn2) setBtn2.click();
     await sleep(40);
     var vlText = (document.getElementById('setBody') || {}).textContent || '';
-    ok('settings shows version log entry and v1.11.1', vlText.indexOf('版本更新日志') >= 0 && vlText.indexOf('v1.11.1') >= 0);
+    ok('settings shows version log entry and v1.12', vlText.indexOf('版本更新日志') >= 0 && vlText.indexOf('v1.12') >= 0);
     var vlBtn = document.getElementById('setVersionLog'); if (vlBtn) vlBtn.click();
     await sleep(50);
     var vsh = document.getElementById('versionSheet');
     var vtxt = vsh ? vsh.textContent : '';
-    ok('version sheet opens with all versions', !!vsh && !vsh.hidden && vsh.querySelectorAll('.fun-card').length >= 10 && vtxt.indexOf('v1.0') >= 0 && vtxt.indexOf('v1.11.1') >= 0 && vtxt.indexOf('当前') >= 0);
+    ok('version sheet opens with all versions', !!vsh && !vsh.hidden && vsh.querySelectorAll('.fun-card').length >= 10 && vtxt.indexOf('v1.0') >= 0 && vtxt.indexOf('v1.12') >= 0 && vtxt.indexOf('当前') >= 0);
     ok('version log contains history entries', vtxt.indexOf('首次发布') >= 0 && vtxt.indexOf('长线体验大修') >= 0 && vtxt.indexOf('金色小鱼与放置深度') >= 0);
     if (vsh) { var vc = document.getElementById('versionClose'); if (vc) vc.click(); }
     var setClose2 = document.getElementById('setClose'); if (setClose2) setClose2.click();
@@ -298,6 +298,16 @@ const pageTests = `(async function () {
     ok('bag sub-tab shows bag items only', !!bPaneEl && !bPaneEl.hidden && /装备背包/.test(bPanelEl.textContent) && bPanelEl.querySelectorAll('.gear-bag-row').length === 2 && !/地区遗物/.test(bPanelEl.textContent));
     var tabEls = Array.from(document.querySelectorAll('.tab'));
     ok('all seven tabs stay on one row', tabEls.length === 7 && tabEls.every(function (t) { return Math.abs(t.getBoundingClientRect().top - tabEls[0].getBoundingClientRect().top) < 2; }));
+
+    st = fresh(function (s) { s.workshop = { scratch: 50 }; s.coins = 100000000; s.exp = D.newExpForLevel(20); s.upgrades = {}; });
+    D.updatePricePeaks();
+    var uBowl = D.upgradeById('bowl');
+    var pBowl = D.upgradePrice(uBowl);
+    var cBefore = st.coins;
+    D.buyUpgrade('bowl');
+    ok('shop price scales with production and charges dynamic cost', pBowl > uBowl.price && st.coins === cBefore - pBowl && st.upgrades.bowl === 1, 'base=' + uBowl.price + ' price=' + pBowl + ' delta=' + (cBefore - st.coins));
+    ok('decoration price scales from peak income', D.decoPrice(D.decoById('plant2')) > 200, D.decoPrice(D.decoById('plant2')));
+    ok('high-value shop items exist', !!D.upgradeById('royalcrown') && !!D.upgradeById('observatory') && !!D.decoById('throne') && D.decoPrice(D.decoById('throne')) >= 320000);
 
     st = fresh();
     D.tick();

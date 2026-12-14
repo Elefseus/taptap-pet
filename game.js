@@ -138,7 +138,13 @@
     { id: 'charm',      name: '幸运御守',   ico: '🧧', price: 6500, cur: 'coins', desc: '金色小鱼出现概率 +8%，Buff 延长至 45 秒' },
     { id: 'aquarium',   name: '生态鱼缸',   ico: '🐠', price: 18,   cur: 'fish',  desc: '小鱼干收益 +20%' },
     { id: 'planetarium',name: '星空投影仪', ico: '🌌', price: 9000, cur: 'coins', desc: '离线上限 +2 小时' },
-    { id: 'vitamin',    name: '常备维生素', ico: '💊', price: 7000, cur: 'coins', desc: '健康自然恢复 +50%，健康流失 -20%' }
+    { id: 'vitamin',    name: '常备维生素', ico: '💊', price: 7000, cur: 'coins', desc: '健康自然恢复 +50%，健康流失 -20%' },
+    { id: 'vault',       name: '黄金存钱罐', ico: '🐷', price: 150000,  cur: 'coins', desc: '所有金币收益 +20%' },
+    { id: 'greenhouse',  name: '猫薄荷温室', ico: '🌱', price: 300000,  cur: 'coins', desc: '所有经验收益 +25%' },
+    { id: 'atelier',     name: '大师工坊',   ico: '🛠️', price: 120,     cur: 'fish',  desc: '设施升级花费 -15%' },
+    { id: 'observatory', name: '星空观测台', ico: '🌠', price: 600000,  cur: 'coins', desc: '所有工坊产出 +20%' },
+    { id: 'moonpond',    name: '月光鱼池',   ico: '🌙', price: 180,     cur: 'fish',  desc: '鱼干收益 +40%' },
+    { id: 'royalcrown',  name: '猫王皇冠',   ico: '👑', price: 1000000, cur: 'coins', desc: '金币与经验收益 +15%' }
   ];
 
   var DECOS = [
@@ -163,7 +169,11 @@
     { id: 'moonlamp', name: '月亮吊灯',  ico: '🌙', price: 110,   cur: 'fish',  style: { right: '10%', top: '20%' } },
     { id: 'arcade',   name: '迷你街机',  ico: '🕹️', price: 150,   cur: 'fish',  style: { left: '86%', bottom: '12%' } },
     { id: 'fountain', name: '小鱼喷泉',  ico: '⛲', price: 45,    cur: 'fish',  style: { left: '50%', top: '30%' } },
-    { id: 'stage',    name: '小舞台',    ico: '🎪', price: 260,   cur: 'fish',  style: { right: '6%', bottom: '30%' } }
+    { id: 'stage',    name: '小舞台',    ico: '🎪', price: 260,   cur: 'fish',  style: { right: '6%', bottom: '30%' } },
+    { id: 'orrery',    name: '行星仪',     ico: '🪐', price: 90000,  cur: 'coins', style: { left: '86%', top: '34%' } },
+    { id: 'sunflower', name: '向日葵花圃', ico: '🌻', price: 160000, cur: 'coins', style: { left: '2%',  bottom: '50%' } },
+    { id: 'throne',    name: '猫王宝座',   ico: '👑', price: 320000, cur: 'coins', style: { left: '46%', top: '5%' } },
+    { id: 'diamond',   name: '钻石猫窝',   ico: '💎', price: 350,    cur: 'fish',  style: { left: '60%', bottom: '12%' } }
   ];
 
   var DECO_REACTIONS = {
@@ -188,7 +198,11 @@
     moonlamp:  { line: '月亮吊灯亮了，洒下一圈柔和的月光。', cat: '晚安月亮，晚安你～', cls: 'deco-wiggle' },
     arcade:    { line: '迷你街机亮起屏幕，发出经典的滴滴声。', cat: '来一局吗？这次我肯定赢！', cls: 'deco-wiggle' },
     fountain:  { line: '小鱼喷泉喷起水花，水珠在灯光下闪闪发亮。', cat: '好多泡泡！', fx: 'bubble' },
-    stage:     { line: '小舞台亮起彩灯，像有一场演出要开始。', cat: '灯光就位，本喵要登台啦！', fx: 'spark' }
+    stage:     { line: '小舞台亮起彩灯，像有一场演出要开始。', cat: '灯光就位，本喵要登台啦！', fx: 'spark' },
+    orrery:    { line: '行星仪缓缓转了起来，九颗小行星排成一条线。', cat: '原来星星也会排队呀！', cls: 'deco-spin' },
+    sunflower: { line: '向日葵花圃齐刷刷转向了阳光。', cat: '好大一朵太阳！', fx: 'spark' },
+    throne:    { line: '猫王宝座上的软垫弹了弹，像在等一位小国王。', cat: '本喵的王座，闲猫免坐！', cls: 'deco-wiggle' },
+    diamond:   { line: '钻石猫窝折射出细碎的彩光。', cat: '今天的我，闪闪发光～', fx: 'spark' }
   };
 
   var DAILY_POOL = [
@@ -494,8 +508,14 @@
   ];
 
   /* ---------------- 版本更新日志 ---------------- */
-  var GAME_VERSION = 'v1.11.1';
+  var GAME_VERSION = 'v1.12';
   var VERSION_LOG = [
+    { version: 'v1.12', date: '2026-12-15', title: '商店定价改革与高价值物品', changes: [
+      '商店永久道具改为动态定价：价格随当前工坊产出上涨，不再在中期被一次买空。',
+      '房间装饰按历史最高产出计价，转生后也不会重新变便宜；商店底部每 5 秒刷新价格。',
+      '新增 6 种高价值道具：黄金存钱罐、猫薄荷温室、大师工坊、星空观测台、月光鱼池、猫王皇冠。',
+      '新增 4 件高价值装饰：行星仪、向日葵花圃、猫王宝座、钻石猫窝；商店增加定价说明。'
+    ] },
     { version: 'v1.11.1', date: '2026-12-15', title: '图鉴与装备界面拆分', changes: [
       '图鉴页拆分为「猫咪 / 装备 / 背包」三个子页，装备和背包不再把猫猫列表挤出屏幕。',
       '修复 7 个底部标签在窄屏下换行、装备栏和重铸按钮横向溢出的问题。',
@@ -659,6 +679,7 @@
       pets: 0,
       totalFeeds: 0, totalPlays: 0, totalBaths: 0, totalExplores: 0, totalCoins: 0, totalGames: 0, totalMeds: 0,
       goldFish: 0, expedEvents: 0, dungeonRuns: 0, gearFound: 0, gearBest: 0, totalQuarry: 0, bestQuarry: 0, quarryAt: 0,
+      pricePeakCoins: 0, pricePeakFish: 0,
       cats: ['orange'],
       activeCat: 'orange',
       affinity: { orange: 0 },
@@ -811,6 +832,8 @@
     o.totalBaths = Math.max(0, Math.floor(num(o.totalBaths, 0)));
     o.totalExplores = Math.max(0, Math.floor(num(o.totalExplores, 0)));
     o.totalCoins = Math.max(0, num(o.totalCoins, 0));
+    o.pricePeakCoins = Math.max(0, num(o.pricePeakCoins, 0));
+    o.pricePeakFish = Math.max(0, num(o.pricePeakFish, 0));
     o.totalGames = Math.max(0, Math.floor(num(o.totalGames, 0)));
     o.totalMeds = Math.max(0, Math.floor(num(o.totalMeds, 0)));
     o.goldFish = Math.max(0, Math.floor(num(o.goldFish, 0)));
@@ -1067,6 +1090,8 @@
     b.exp += al * 0.03;
     b.fish += al * 0.02;
     if (S.upgrades.gacha) b.coins += 0.10;
+    if (S.upgrades.vault) b.coins += 0.20;
+    if (S.upgrades.royalcrown) { b.coins += 0.15; b.exp += 0.15; }
     var achN = 0;
     for (var ak in S.achievements) if (S.achievements[ak]) achN++;
     b.coins += achN * 0.01;
@@ -1099,8 +1124,8 @@
     if (S.trial === 'scholarTrial') pen *= 0.6;
     return (1 + bonus().coins) * pen;
   }
-  function expMult() { return (1 + bonus().exp + (S.upgrades.tree ? 0.15 : 0)) * ((S.trial === 'silent' || S.trial === 'gourmetTrial') ? 0.5 : 1) * healthFactor(); }
-  function fishRate() { return 1 + bonus().fish + (S.upgrades.pond ? 0.30 : 0) + (S.upgrades.aquarium ? 0.20 : 0); }
+  function expMult() { return (1 + bonus().exp + (S.upgrades.tree ? 0.15 : 0) + (S.upgrades.greenhouse ? 0.25 : 0)) * ((S.trial === 'silent' || S.trial === 'gourmetTrial') ? 0.5 : 1) * healthFactor(); }
+  function fishRate() { return 1 + bonus().fish + (S.upgrades.pond ? 0.30 : 0) + (S.upgrades.aquarium ? 0.20 : 0) + (S.upgrades.moonpond ? 0.40 : 0); }
 
   function gainCoins(n) {
     var g = Math.max(0, Math.round(n * coinMult()));
@@ -1521,6 +1546,7 @@
     m *= healthFactor();
     m *= 1 + 0.15 * (((S.stardustUp && S.stardustUp.prod) || 0));
     m *= 1 + masteryProdBonus();
+    if (S.upgrades.observatory) m *= 1.20;
     if (Date.now() < goldProdUntil) m *= 2;
     return m;
   }
@@ -1530,7 +1556,7 @@
     var step = Math.pow(1.5, Math.floor(lv / 10));
     return p.rate * lv * step * (1 + 0.02 * masteryLevelOf((S.masteryXp && S.masteryXp[p.id]) || 0)) * managerBonus(p);
   }
-  function producerCost(p, lv) { return Math.floor(p.cost * Math.pow(p.growth, lv)); }
+  function producerCost(p, lv) { return Math.floor(p.cost * Math.pow(p.growth, lv) * (S.upgrades.atelier ? 0.85 : 1)); }
   function totalProdBase() {
     var t = { coins: 0, exp: 0, fish: 0 };
     for (var i = 0; i < PRODUCERS.length; i++) {
@@ -2677,9 +2703,65 @@
   }
 
   /* ---------------- 商店 / 图鉴 ---------------- */
-  function canAfford(item) {
-    return item.cur === 'fish' ? S.fish >= item.price : S.coins >= item.price;
+  function niceShopPrice(n) {
+    n = Math.max(1, Math.ceil(n));
+    if (n < 100) return n;
+    var mag = Math.pow(10, Math.floor(Math.log(n) / Math.LN10) - 1);
+    return Math.ceil(n / mag) * mag;
   }
+  function shopPriceSeconds(item) {
+    var base = item.price || 0;
+    if (item.cur === 'fish') {
+      if (base <= 10) return 30;
+      if (base <= 35) return 60;
+      if (base <= 60) return 90;
+      if (base <= 110) return 120;
+      if (base <= 150) return 180;
+      if (base <= 260) return 240;
+      if (base <= 400) return 360;
+      return 480;
+    }
+    if (base <= 700) return 30;
+    if (base <= 1500) return 45;
+    if (base <= 2600) return 75;
+    if (base <= 4500) return 120;
+    if (base <= 9000) return 180;
+    if (base <= 40000) return 240;
+    if (base <= 150000) return 300;
+    if (base <= 350000) return 420;
+    return 600;
+  }
+  function priceAnchorRate(cur) {
+    var b = totalProdBase();
+    var m = prodMult();
+    if (Date.now() < goldProdUntil) m /= 2;
+    if (cur === 'fish') return b.fish * m * fishRate();
+    if (cur === 'exp') return b.exp * m * expMult();
+    return b.coins * m * coinMult();
+  }
+  function updatePricePeaks() {
+    if (!S) return;
+    var c = priceAnchorRate('coins');
+    if (c > (S.pricePeakCoins || 0)) S.pricePeakCoins = c;
+    var f = priceAnchorRate('fish');
+    if (f > (S.pricePeakFish || 0)) S.pricePeakFish = f;
+  }
+  function upgradePrice(u) {
+    if (u.repeat) return u.price;
+    var rate = priceAnchorRate(u.cur || 'coins');
+    return niceShopPrice(Math.max(u.price, Math.ceil(rate * shopPriceSeconds(u))));
+  }
+  function decoPrice(d) {
+    var rate = priceAnchorRate(d.cur || 'coins');
+    var peak = d.cur === 'fish' ? (S.pricePeakFish || 0) : (S.pricePeakCoins || 0);
+    rate = Math.max(rate, peak);
+    return niceShopPrice(Math.max(d.price, Math.ceil(rate * shopPriceSeconds(d))));
+  }
+  function canAfford(item, price) {
+    price = price === undefined ? item.price : price;
+    return item.cur === 'fish' ? S.fish >= price : S.coins >= price;
+  }
+
   function buyUpgrade(id) {
     var u = upgradeById(id);
     if (!u) return;
@@ -2702,8 +2784,9 @@
       return;
     }
     if (S.upgrades[id]) return;
-    if (!canAfford(u)) { toast('资源不足～'); return; }
-    if (u.cur === 'fish') S.fish -= u.price; else S.coins -= u.price;
+    var price = upgradePrice(u);
+    if (!canAfford(u, price)) { toast('资源不足～'); return; }
+    if (u.cur === 'fish') S.fish -= price; else S.coins -= price;
     S.upgrades[id] = 1;
     toast('已购买：' + u.ico + ' ' + u.name);
     burst('spark', 10);
@@ -2712,8 +2795,9 @@
   function buyDeco(id) {
     var d = decoById(id);
     if (!d || S.deco.indexOf(id) >= 0) return;
-    if (!canAfford(d)) { toast('资源不足～'); return; }
-    if (d.cur === 'fish') S.fish -= d.price; else S.coins -= d.price;
+    var price = decoPrice(d);
+    if (!canAfford(d, price)) { toast('资源不足～'); return; }
+    if (d.cur === 'fish') S.fish -= price; else S.coins -= price;
     S.deco.push(id);
     decoKey = '';
     toast('已添置：' + d.ico + ' ' + d.name);
@@ -2989,10 +3073,12 @@
   function renderShop() {
     var ul = $('shopList');
     if (!ul) return;
-    ul.innerHTML = UPGRADES.map(function (u) {
+    ul.innerHTML = '<div class="mini-note">💡 永久道具的价格会随当前工坊产出上涨；「可重复购买」的补给保持固定价格。</div>' + UPGRADES.map(function (u) {
       var owned = !!S.upgrades[u.id] && !u.repeat;
+      var price = upgradePrice(u);
+      var can = canAfford(u, price);
       var btn = owned ? '<span class="pill good">已拥有</span>' :
-        '<button class="btn primary' + (canAfford(u) ? '' : ' off') + '" data-buyup="' + u.id + '"' + (canAfford(u) ? '' : ' disabled') + '>' + (u.cur === 'fish' ? '🐟 ' : '◉ ') + u.price + '</button>';
+        '<button class="btn primary' + (can ? '' : ' off') + '" data-buyup="' + u.id + '"' + (can ? '' : ' disabled') + '>' + (u.cur === 'fish' ? '🐟 ' : '◉ ') + fmtNum(price) + '</button>';
       return '<div class="row-card"><div class="row-ico">' + u.ico + '</div><div class="row-main">' +
         '<div class="row-title">' + u.name + (owned ? '<span class="pill good">已升级</span>' : '') + '</div>' +
         '<div class="row-desc">' + u.desc + '</div></div><div class="row-side">' + btn + '</div></div>';
@@ -3001,10 +3087,13 @@
     var dl = $('decoList');
     if (!dl) return;
     var ownedCount = S.deco.length;
-    dl.innerHTML = '<div class="mini-note">已拥有 ' + ownedCount + '/' + DECOS.length + ' 件装饰 · 购买后自动摆进小屋</div>' + DECOS.map(function (d) {
+    dl.innerHTML = '<div class="mini-note">💡 装饰价格按历史最高产出计价，转生后也不会重新变便宜。</div>' +
+      '<div class="mini-note">已拥有 ' + ownedCount + '/' + DECOS.length + ' 件装饰 · 购买后自动摆进小屋</div>' + DECOS.map(function (d) {
       var owned = S.deco.indexOf(d.id) >= 0;
+      var price = decoPrice(d);
+      var can = canAfford(d, price);
       var btn = owned ? '<span class="pill good">已拥有</span>' :
-        '<button class="btn primary' + (canAfford(d) ? '' : ' off') + '" data-buydeco="' + d.id + '"' + (canAfford(d) ? '' : ' disabled') + '>' + (d.cur === 'fish' ? '🐟 ' : '◉ ') + d.price + '</button>';
+        '<button class="btn primary' + (can ? '' : ' off') + '" data-buydeco="' + d.id + '"' + (can ? '' : ' disabled') + '>' + (d.cur === 'fish' ? '🐟 ' : '◉ ') + fmtNum(price) + '</button>';
       return '<div class="row-card"><div class="row-ico">' + d.ico + '</div><div class="row-main">' +
         '<div class="row-title">' + d.name + '</div><div class="row-desc">摆进小屋，点击可以互动 · 让家更温馨</div></div>' +
         '<div class="row-side">' + btn + '</div></div>';
@@ -3786,12 +3875,14 @@
     autoTick(now);
     challengeTick();
     if (currentTab === 'challenge') updateChallengeHud();
+    updatePricePeaks();
     paint();
     if (didCatchup) refreshCurrent();
     if (currentTab === 'fun' && activeFunSeg !== 'games' && now - (tick.lastFun || 0) > 15000) {
       var ae = document.activeElement;
       if (!ae || ae.tagName !== 'SELECT') { renderFunTab(); tick.lastFun = now; }
     }
+    if (currentTab === 'shop' && now - (tick.lastShop || 0) > 5000) { renderShop(); tick.lastShop = now; }
     if (now - (tick.lastSave || 0) > 5000) { save(); tick.lastSave = now; }
   }
   function ambient() {
@@ -4765,6 +4856,8 @@
       normalizeSave: normalizeSave, slotSummary: slotSummary, readSlot: readSlot,
       claimTask: claimTask, claimWeekly: claimWeekly, claimRunGoal: claimRunGoal, claimOnline: claimOnline, claimAch: claimAch,
       grantCoins: grantCoins, grantExp: grantExp, grantFish: grantFish, producerRate: producerRate,
+      priceAnchorRate: priceAnchorRate, updatePricePeaks: updatePricePeaks, upgradePrice: upgradePrice, decoPrice: decoPrice,
+      upgradeById: upgradeById, decoById: decoById, buyUpgrade: buyUpgrade, buyDeco: buyDeco,
       combatPower: combatPower, challengeTick: challengeTick, toggleChallenge: toggleChallenge, renderChallenge: renderChallenge,
       signIn: signIn, openSignSheet: openSignSheet, renderTasks: renderTasks, renderRebirth: renderRebirth,
       renderCats: renderCats, gearPanelHtml: gearPanelHtml, showOfflineReport: showOfflineReport,
