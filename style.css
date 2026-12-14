@@ -328,9 +328,11 @@ body{
 .btn.off,.btn:disabled{filter:grayscale(.5);opacity:.55;pointer-events:none}
 
 .seg{display:flex;gap:4px;padding:4px;border-radius:14px;background:rgba(120,80,50,.08)}
-.seg-btn{flex:1;border:none;border-radius:11px;padding:8px 6px;font-size:12px;font-weight:800;
+.seg-btn{position:relative;flex:1;border:none;border-radius:11px;padding:8px 6px;font-size:12px;font-weight:800;
   color:var(--ink-2);background:transparent;font-family:inherit;cursor:pointer}
 .seg-btn.active{background:#fff;color:var(--ink);box-shadow:0 3px 8px rgba(120,80,50,.12)}
+.seg-btn.has-dot::after{content:'';position:absolute;top:4px;right:8px;width:7px;height:7px;border-radius:50%;background:#ff6b5b;box-shadow:0 0 0 2px #fff;animation:dotPulse 1.6s ease-in-out infinite}
+@keyframes dotPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.25);opacity:.75}}
 
 /* 探险 */
 .exped-card{padding:12px 14px;border-radius:18px;color:#fff;
@@ -381,9 +383,16 @@ body{
 
 /* 装饰层 */
 .deco-layer{position:absolute;inset:0;pointer-events:none}
-.deco-item{position:absolute;font-size:28px;line-height:1;filter:drop-shadow(0 4px 5px rgba(120,80,50,.2));
+.deco-item{position:absolute;font-size:28px;line-height:1;filter:drop-shadow(0 4px 5px rgba(120,80,50,.2));pointer-events:auto;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;z-index:2;
   animation:decoBob 4s ease-in-out infinite}
 @keyframes decoBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.deco-item:focus-visible{outline:2px solid #f0a24d;outline-offset:2px;border-radius:8px}
+.deco-item.deco-pop{animation:decoPop .58s ease}
+.deco-item.deco-spin{animation:decoSpin .75s ease}
+.deco-item.deco-wiggle{animation:decoWiggle .58s ease}
+@keyframes decoPop{0%{transform:scale(1)}35%{transform:scale(1.35) translateY(-8px)}100%{transform:scale(1)}}
+@keyframes decoSpin{0%{transform:rotate(0) scale(1)}50%{transform:rotate(18deg) scale(1.28)}100%{transform:rotate(0) scale(1)}}
+@keyframes decoWiggle{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px) rotate(-6deg)}75%{transform:translateX(5px) rotate(6deg)}}
 .play-badge{left:12px;right:auto;background:linear-gradient(135deg,#7fc9c0,#5aa9a0);box-shadow:0 6px 16px rgba(90,169,160,.38)}
 .stage.exped .pet-wrap{opacity:.2;filter:grayscale(.5)}
 .stage.exped .pet-wrap .fx-layer{display:none}

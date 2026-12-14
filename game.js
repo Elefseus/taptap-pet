@@ -128,7 +128,16 @@
     { id: 'pack',   name: '探险背包',   ico: '🎒', price: 2200, cur: 'coins', desc: '探险耗时 -15%' },
     { id: 'tree',   name: '猫爬架',     ico: '🌳', price: 2600, cur: 'coins', desc: '所有经验获取 +15%' },
     { id: 'pond',   name: '迷你鱼塘',   ico: '🐠', price: 35,   cur: 'fish',  desc: '探险小鱼干收益 +30%' },
-    { id: 'gacha',  name: '招财猫摆件', ico: '🐈', price: 4000, cur: 'coins', desc: '所有金币收益 +10%' }
+    { id: 'gacha',  name: '招财猫摆件', ico: '🐈', price: 4000, cur: 'coins', desc: '所有金币收益 +10%' },
+    { id: 'water',      name: '循环饮水机', ico: '🚰', price: 900,  cur: 'coins', desc: '饱食下降速度 -15%' },
+    { id: 'scratch',    name: '猫抓板',     ico: '🪵', price: 1600, cur: 'coins', desc: '抚摸获得的金币 +50%' },
+    { id: 'diffuser',   name: '猫薄荷香薰', ico: '🕯️', price: 2400, cur: 'coins', desc: '心情下降速度 -15%' },
+    { id: 'robot',      name: '扫毛机器人', ico: '🤖', price: 3200, cur: 'coins', desc: '清洁下降速度 -20%' },
+    { id: 'camera',     name: '拍立得相机', ico: '📷', price: 4200, cur: 'coins', desc: '探险遇见新猫概率 +10%' },
+    { id: 'charm',      name: '幸运御守',   ico: '🧧', price: 6500, cur: 'coins', desc: '金色小鱼出现概率 +8%，Buff 延长至 45 秒' },
+    { id: 'aquarium',   name: '生态鱼缸',   ico: '🐠', price: 18,   cur: 'fish',  desc: '小鱼干收益 +20%' },
+    { id: 'planetarium',name: '星空投影仪', ico: '🌌', price: 9000, cur: 'coins', desc: '离线上限 +2 小时' },
+    { id: 'vitamin',    name: '常备维生素', ico: '💊', price: 7000, cur: 'coins', desc: '健康自然恢复 +50%，健康流失 -20%' }
   ];
 
   var DECOS = [
@@ -141,8 +150,45 @@
     { id: 'tree',     name: '猫爬树',    ico: '🎄', price: 3500, cur: 'coins', style: { left: '3%',  bottom: '9%' } },
     { id: 'cake',     name: '生日蛋糕',  ico: '🎂', price: 8,    cur: 'fish',  style: { left: '40%', bottom: '21%' } },
     { id: 'ufo',      name: '飞碟玩具',  ico: '🛸', price: 25,   cur: 'fish',  style: { right: '8%', bottom: '42%' } },
-    { id: 'castle',   name: '猫咪城堡',  ico: '🏰', price: 60,   cur: 'fish',  style: { left: '30%', bottom: '14%' } }
+    { id: 'castle',   name: '猫咪城堡',  ico: '🏰', price: 60,   cur: 'fish',  style: { left: '30%', bottom: '14%' } },
+    { id: 'sofa',     name: '懒人沙发',  ico: '🛋️', price: 4800,  cur: 'coins', style: { left: '42%', top: '14%' } },
+    { id: 'piano',    name: '小钢琴',    ico: '🎹', price: 8000,  cur: 'coins', style: { left: '60%', top: '16%' } },
+    { id: 'fireplace',name: '暖炉',      ico: '🔥', price: 12000, cur: 'coins', style: { left: '8%',  bottom: '36%' } },
+    { id: 'telescope',name: '望远镜',    ico: '🔭', price: 16000, cur: 'coins', style: { left: '74%', top: '22%' } },
+    { id: 'tent',     name: '小帐篷',    ico: '⛺', price: 20000, cur: 'coins', style: { left: '12%', bottom: '22%' } },
+    { id: 'sakura',   name: '樱花盆栽',  ico: '🌸', price: 28000, cur: 'coins', style: { left: '58%', top: '38%' } },
+    { id: 'painting', name: '猫咪挂画',  ico: '🎨', price: 36000, cur: 'coins', style: { left: '34%', top: '8%' } },
+    { id: 'carousel', name: '猫咪旋转木马', ico: '🎠', price: 55,  cur: 'fish',  style: { right: '26%', bottom: '24%' } },
+    { id: 'moonlamp', name: '月亮吊灯',  ico: '🌙', price: 110,   cur: 'fish',  style: { right: '10%', top: '20%' } },
+    { id: 'arcade',   name: '迷你街机',  ico: '🕹️', price: 150,   cur: 'fish',  style: { left: '86%', bottom: '12%' } },
+    { id: 'fountain', name: '小鱼喷泉',  ico: '⛲', price: 45,    cur: 'fish',  style: { left: '50%', top: '30%' } },
+    { id: 'stage',    name: '小舞台',    ico: '🎪', price: 260,   cur: 'fish',  style: { right: '6%', bottom: '30%' } }
   ];
+
+  var DECO_REACTIONS = {
+    plant2:    { line: '叶子沙沙响，猫咪凑过去闻了闻。', cat: '是猫薄荷的味道吗？' },
+    lamp:      { line: '暖光亮了一点，整个小屋都暖洋洋的。', cat: '好舒服的光…' },
+    fishbowl:  { line: '鱼缸里冒出一串泡泡，小鱼转了个圈。', cat: '鱼鱼在看我！', fx: 'bubble' },
+    books:     { line: '书页被风吹开，掉出一张旧书签。', cat: '今天讲什么故事？' },
+    star:      { line: '星星串灯一闪一闪，像把夜空挂进了屋里。', cat: '星星在眨眼诶～' },
+    bed:       { line: '藤编猫窝轻轻晃了晃，看起来很软。', cat: '这是我的专属宝座！' },
+    tree:      { line: '猫爬树晃了一下，顶上传来清脆的铃声。', cat: '我要爬到最高处！' },
+    cake:      { line: '蛋糕上的蜡烛闪了闪，像在等你许愿。', cat: '今天是谁的生日呀？' },
+    ufo:       { line: '飞碟玩具转了一圈，发出嗡嗡的小声音。', cat: '咻——外星猫来啦！', cls: 'deco-spin' },
+    castle:    { line: '猫咪城堡的吊桥放下了，像在邀请谁进去。', cat: '本喵要回城堡巡视了！' },
+    sofa:      { line: '懒人沙发陷下去一个猫形小坑。', cat: '这里归我了，谁也别想抢。' },
+    piano:     { line: '钢琴自己响了一个音，叮——', cat: '我来弹一首猫猫进行曲！', fx: 'spark' },
+    fireplace: { line: '暖炉噼啪响了一声，火星跳了跳。', cat: '好暖和…想在这里打盹。', fx: 'spark' },
+    telescope: { line: '望远镜镜片闪过一道光，好像能望到很远的地方。', cat: '我看到云朵上有一只猫！', fx: 'spark' },
+    tent:      { line: '小帐篷的帘子动了动，里面传来窸窣声。', cat: '这是秘密基地，要进来吗？' },
+    sakura:    { line: '樱花盆栽飘下两片花瓣，空气都变甜了。', cat: '像下了一场小花雨～', fx: 'spark' },
+    painting:  { line: '挂画里的猫咪好像眨了眨眼。', cat: '画里那只猫是谁呀？' },
+    carousel:  { line: '旋转木马转了起来，响起轻快的音乐。', cat: '我要坐那匹白色的小马！', cls: 'deco-spin' },
+    moonlamp:  { line: '月亮吊灯亮了，洒下一圈柔和的月光。', cat: '晚安月亮，晚安你～', cls: 'deco-wiggle' },
+    arcade:    { line: '迷你街机亮起屏幕，发出经典的滴滴声。', cat: '来一局吗？这次我肯定赢！', cls: 'deco-wiggle' },
+    fountain:  { line: '小鱼喷泉喷起水花，水珠在灯光下闪闪发亮。', cat: '好多泡泡！', fx: 'bubble' },
+    stage:     { line: '小舞台亮起彩灯，像有一场演出要开始。', cat: '灯光就位，本喵要登台啦！', fx: 'spark' }
+  };
 
   var DAILY_POOL = [
     { id: 'feed',  type: 'feed',    target: 3,  text: '喂食 3 次',         coins: 35, exp: 10 },
@@ -358,6 +404,7 @@
     ] }
   ];
 
+  function goldBuffMs() { return (S && S.upgrades && S.upgrades.charm) ? 45000 : 30000; }
   var GOLD_FISH = {
     ico: '🌟', name: '金色小鱼干',
     apply: function () {
@@ -367,8 +414,9 @@
       var windC = addCoinsRaw(Math.round(ps.coins * 120));
       var windE = addExpRaw(Math.round(ps.exp * 120));
       var windTxt = (windC || windE) ? ' + 当前 2 分钟产量 ◉' + fmtNum(windC) + ' ✨' + fmtNum(windE) : '';
-      if (Math.random() < 0.5) { goldProdUntil = Date.now() + 30000; return '生产狂热：工坊产出 ×2（30 秒）' + windTxt + '！'; }
-      goldPetUntil = Date.now() + 30000; return '互动狂欢：抚摸收益 ×2（30 秒）' + windTxt + '！';
+      var buffMs = goldBuffMs(), buffSec = Math.round(buffMs / 1000);
+      if (Math.random() < 0.5) { goldProdUntil = Date.now() + buffMs; return '生产狂热：工坊产出 ×2（' + buffSec + ' 秒）' + windTxt + '！'; }
+      goldPetUntil = Date.now() + buffMs; return '互动狂欢：抚摸收益 ×2（' + buffSec + ' 秒）' + windTxt + '！';
     }
   };
 
@@ -441,8 +489,14 @@
   ];
 
   /* ---------------- 版本更新日志 ---------------- */
-  var GAME_VERSION = 'v1.9.1';
+  var GAME_VERSION = 'v1.10';
   var VERSION_LOG = [
+    { version: 'v1.10', date: '2026-12-15', title: '装饰互动与成就优化', changes: [
+      '转生界面只保留一个转生按钮，选择血统后在原处即可确认转生。',
+      '可领取的成就自动置顶，并在「成就」标签上显示小红点提示。',
+      '商店新增 9 种中后期道具：循环饮水机、猫抓板、猫薄荷香薰、扫毛机器人、拍立得相机、幸运御守、生态鱼缸、星空投影仪、常备维生素。',
+      '房间新增 12 件装饰，价格覆盖中后期；所有房间装饰都可以点击互动，有专属动画、台词、粒子和猫猫反应。'
+    ] },
     { version: 'v1.9.1', date: '2026-12-15', title: '成就奖励校正', changes: [
       '成就领取奖励恢复为字面数值，只受正常收益倍率影响，不再额外叠加 60 秒当前产量。',
       '修复领取成就可以一次性获得大量金币、经验和小鱼干，明显缩短游戏进程的问题。'
@@ -916,7 +970,7 @@
   }
   function offlineCapMs() {
     var ru = (S && S.rebirthUp) || {}, su = (S && S.stardustUp) || {};
-    var extraH = 2 * (ru.offline || 0) + 1 * (su.offline || 0) + (activeSkill().offline || 0) + (gearBonus().offline || 0) + (relicBonus().offline || 0);
+    var extraH = 2 * (ru.offline || 0) + 1 * (su.offline || 0) + (activeSkill().offline || 0) + (gearBonus().offline || 0) + (relicBonus().offline || 0) + (S.upgrades.planetarium ? 2 : 0);
     return Math.max(1, 8 + extraH) * 3600000;
   }
 
@@ -1020,7 +1074,7 @@
     return (1 + bonus().coins) * pen;
   }
   function expMult() { return (1 + bonus().exp + (S.upgrades.tree ? 0.15 : 0)) * ((S.trial === 'silent' || S.trial === 'gourmetTrial') ? 0.5 : 1) * healthFactor(); }
-  function fishRate() { return 1 + bonus().fish + (S.upgrades.pond ? 0.30 : 0); }
+  function fishRate() { return 1 + bonus().fish + (S.upgrades.pond ? 0.30 : 0) + (S.upgrades.aquarium ? 0.20 : 0); }
 
   function gainCoins(n) {
     var g = Math.max(0, Math.round(n * coinMult()));
@@ -1368,8 +1422,11 @@
     var lgNow = lineageById(S.lineage);
     if (lgNow && lgNow.satDecay) satRate *= (1 - lgNow.satDecay);
     if (pId === 'glutton') satRate *= 1.25;
+    if (S.upgrades.water) satRate *= 0.85;
     if (pId === 'clingy') moodRate *= 1.12;
     if (pId === 'aloof') moodRate *= 0.88;
+    if (S.upgrades.diffuser) moodRate *= 0.85;
+    if (S.upgrades.robot) cleanRate *= 0.80;
     if (pId === 'lazy') { eRate *= 0.8; if (mode === 'sleep') eRate *= 1.25; }
     if (mode === 'sleep' && S.upgrades.bed) eRate *= 1.25;
     if (mode === 'sleep') eRate *= 1 + (activeSkill().sleep || 0);
@@ -1380,9 +1437,10 @@
     if (S.sat <= 0) S.mood = clamp(S.mood - 3 * hours, 0, 100);
     if (S.clean <= 0) S.mood = clamp(S.mood - 2 * hours, 0, 100);
     var hp = (typeof S.health === 'number') ? S.health : 100;
-    if (S.sat < 20) hp -= 4 * hours;
-    if (S.clean < 20) hp -= 3 * hours;
-    if (S.sat >= 60 && S.clean >= 50) hp += 1.5 * hours;
+    var vit = S.upgrades.vitamin ? 0.8 : 1;
+    if (S.sat < 20) hp -= 4 * vit * hours;
+    if (S.clean < 20) hp -= 3 * vit * hours;
+    if (S.sat >= 60 && S.clean >= 50) hp += (S.upgrades.vitamin ? 2.25 : 1.5) * hours;
     S.health = clamp(hp, 0, 100);
     return eRate;
   }
@@ -2031,13 +2089,30 @@
     comboHit();
     var petBuff = Date.now() < goldPetUntil ? 2 : 1;
     S.mood = clamp(S.mood + 2.2 * petBuff, 0, 100);
-    if (petCombo % 3 === 1) gainCoins(petBuff * (1 + (activeSkill().petCoin || 0)));
+    if (petCombo % 3 === 1) gainCoins(petBuff * (1 + (activeSkill().petCoin || 0)) * (S.upgrades.scratch ? 1.5 : 1));
     addAff(petBuff); bump('pet'); addExp(petBuff);
     petReact();
     if (petCombo % 5 === 0) burst('spark', 6);
     dirty = true; paint();
   }
 
+  function decoInteract(id, node) {
+    if (!S) return;
+    var d = decoById(id);
+    if (!d) return;
+    var r = DECO_REACTIONS[id] || { line: d.name + '轻轻晃了晃。', cat: '' };
+    if (node) {
+      var cls = r.cls || 'deco-pop';
+      node.classList.remove('deco-pop', 'deco-spin', 'deco-wiggle');
+      void node.offsetWidth;
+      node.classList.add(cls);
+      setTimeout(function () { node.classList.remove(cls); }, 760);
+    }
+    sfx('click');
+    burst(r.fx || 'spark', 6);
+    floatText(r.fx === 'bubble' ? '💧' : '✨', 'up');
+    if (!S.exped) say(r.cat || ('这个' + d.name + '好可爱～'), 2300);
+  }
   function signRewardIndex(streak) { return (Math.max(1, streak) - 1) % 7; }
   function signIn() {
     var today = dayKey(0);
@@ -2112,7 +2187,7 @@
     var newCat = null;
     if (!early && z.cats && z.cats.length) {
       var affLv = affLevel(S.affinity[S.activeCat] || 0);
-      var chance = (z.catChance + Math.min(0.15, (S.catPity || 0) * 0.005)) * (p.id === 'curious' ? 1.25 : 1) * (p.id === 'aloof' ? 1.5 : 1) * (1 + ((lg && lg.catChance) || 0)) * (1 + (activeSkill().catChance || 0)) * (1 + (rbx.catChance || 0)) * (1 + affLv * 0.03);
+      var chance = (z.catChance + Math.min(0.15, (S.catPity || 0) * 0.005)) * (p.id === 'curious' ? 1.25 : 1) * (p.id === 'aloof' ? 1.5 : 1) * (1 + ((lg && lg.catChance) || 0)) * (1 + (activeSkill().catChance || 0)) * (1 + (rbx.catChance || 0)) * (1 + affLv * 0.03) * (S.upgrades.camera ? 1.10 : 1);
       var unowned = z.cats.filter(function (id) { return S.cats.indexOf(id) < 0; });
       if (Math.random() < chance) {
         if (unowned.length) {
@@ -2419,7 +2494,7 @@
 
   function spawnEvent() {
     if (eventEl) return;
-    var gold = Math.random() < 0.22;
+    var gold = Math.random() < (0.22 + (S.upgrades.charm ? 0.08 : 0));
     var ev = gold ? GOLD_FISH : pick(EVENTS);
     var d = document.createElement('button');
     d.className = 'rand-event' + (gold ? ' gold' : '');
@@ -2768,17 +2843,29 @@
 
     var al = $('achList');
     if (!al) return;
-    var doneAch = 0;
-    var ahtml = ACH.map(function (a) {
+    var doneAch = 0, claimableAch = 0;
+    var achItems = ACH.map(function (a, idx) {
       var ok = !!a.test(S);
       var claimed = !!S.achievements[a.id];
       if (claimed) doneAch++;
+      if (!claimed && ok) claimableAch++;
+      return { a: a, ok: ok, claimed: claimed, idx: idx };
+    });
+    achItems.sort(function (x, y) {
+      var cx = !x.claimed && x.ok, cy = !y.claimed && y.ok;
+      if (cx !== cy) return cx ? -1 : 1;
+      return x.idx - y.idx;
+    });
+    var ahtml = achItems.map(function (it) {
+      var a = it.a, ok = it.ok, claimed = it.claimed;
       var btn = claimed ? '<span class="pill good">已达成</span>' : (ok ? '<button class="btn good" data-claimach="' + a.id + '">领取</button>' : '<span class="pill gray">未达成</span>');
       return '<div class="task-card' + (claimed ? ' claimed' : (ok ? ' done' : '')) + '"><div class="task-ico">' + (claimed ? '🏆' : (ok ? '🎉' : '🔒')) + '</div>' +
         '<div class="task-main"><div class="task-title">' + a.name + '</div><div class="task-desc">' + a.desc + achProgressText(a, S) + ' · 奖励：' + rewardText(a) + '</div></div>' +
         '<div class="row-side">' + btn + '</div></div>';
     }).join('');
-    al.innerHTML = '<div class="mini-note">已达成 ' + doneAch + '/' + ACH.length + '</div>' + ahtml;
+    al.innerHTML = '<div class="mini-note">' + (claimableAch > 0 ? '🎁 可领取 ' + claimableAch + ' 项 · 已置顶 · ' : '') + '已达成 ' + doneAch + '/' + ACH.length + '</div>' + ahtml;
+    var achSeg = document.querySelector('#taskSeg .seg-btn[data-seg="ach"]');
+    if (achSeg) achSeg.classList.toggle('has-dot', claimableAch > 0);
     updateTaskDot();
   }
 
@@ -2802,7 +2889,7 @@
       var btn = owned ? '<span class="pill good">已拥有</span>' :
         '<button class="btn primary' + (canAfford(d) ? '' : ' off') + '" data-buydeco="' + d.id + '"' + (canAfford(d) ? '' : ' disabled') + '>' + (d.cur === 'fish' ? '🐟 ' : '◉ ') + d.price + '</button>';
       return '<div class="row-card"><div class="row-ico">' + d.ico + '</div><div class="row-main">' +
-        '<div class="row-title">' + d.name + '</div><div class="row-desc">摆进小屋，让家更温馨</div></div>' +
+        '<div class="row-title">' + d.name + '</div><div class="row-desc">摆进小屋，点击可以互动 · 让家更温馨</div></div>' +
         '<div class="row-side">' + btn + '</div></div>';
     }).join('');
   }
@@ -2921,7 +3008,7 @@
         if (!d) return '';
         var stl = '';
         for (var k in d.style) stl += k + ':' + d.style[k] + ';';
-        return '<span class="deco-item" style="' + stl + '">' + d.ico + '</span>';
+        return '<span class="deco-item" data-deco="' + d.id + '" role="button" tabindex="0" style="' + stl + '">' + d.ico + '</span>';
       }).join('');
     }
 
@@ -3157,9 +3244,6 @@
       var at = trialById(S.trial);
       html += '<div class="trial-active">进行中：' + (at.ico || '🧪') + ' ' + at.name + ' · Lv.' + lv + '/' + at.target + '</div>' +
         '<button class="btn ghost" data-abandon="1">放弃试炼</button>';
-    } else {
-      html += '<button class="btn primary' + (lv < 20 ? ' off' : '') + '" data-rebirth="1"' + (lv < 20 ? ' disabled' : '') + '>' +
-        (lv >= 20 ? '🌟 转生 · 获得 ' + fmtNum(gain) + ' 猫爪印' : '🌟 转生（需达到 Lv.20）') + '</button>';
     }
     html += '</div>';
 
@@ -4239,6 +4323,17 @@
     // 事件绑定
     el.pet.addEventListener('click', pet);
     el.petWrap.addEventListener('click', function (e) { if (e.target === el.petWrap) pet(); });
+    if (el.decoLayer) {
+      el.decoLayer.addEventListener('click', function (e) {
+        var t = e.target.closest ? e.target.closest('[data-deco]') : null;
+        if (t) { e.stopPropagation(); decoInteract(t.getAttribute('data-deco'), t); }
+      });
+      el.decoLayer.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        var t = e.target.closest ? e.target.closest('[data-deco]') : null;
+        if (t) { e.preventDefault(); decoInteract(t.getAttribute('data-deco'), t); }
+      });
+    }
     el.signBtn.addEventListener('click', openSignSheet);
     el.signBtn.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSignSheet(); } });
     el.miniBtn.addEventListener('click', mgOpen);
