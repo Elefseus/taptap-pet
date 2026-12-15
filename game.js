@@ -104,13 +104,13 @@
   ];
 
   var UNLOCK_DEFS = [
-    { key: 'explore', lv: 2, name: '出门探险', tab: true, tip: '派猫出门，途中会遇到事件卡与地牢装备；离线归来的事件会补发。' },
-    { key: 'mini',    lv: 3, name: '接小鱼小游戏', tip: '在小屋里点「接小鱼」，移动篮子接鱼、躲开炸弹。' },
-    { key: 'shop',    lv: 3, name: '喵喵商店', tab: true, tip: '商店里有一次性升级和可重复使用的照料道具。' },
-    { key: 'cats',    lv: 4, name: '猫咪图鉴', tab: true, tip: '图鉴里可以切换陪伴猫、查看性格与专属技能、管理装备。' },
-    { key: 'fun',     lv: 5, name: '喵喵工坊', tab: true, tip: '安排店长猫、开启自动升级；专精与转生都在工坊里。' },
-    { key: 'games',   lv: 6, name: '幸运乐园', tip: '乐园里有转盘、扭蛋和魔法猫爪矿洞，免费券会随时间恢复。' },
-    { key: 'challenge', lv: 10, name: '猫猫挑战', tab: true, tip: '和越来越强的怪物连续战斗；战力来自工坊产出、等级、转生与装备等所有加成。' }
+    { key: 'explore', lv: 3, name: '出门探险', tab: true, tip: '派猫出门，途中会遇到事件卡与地牢装备；离线归来的事件会补发。' },
+    { key: 'mini',    lv: 4, name: '接小鱼小游戏', tip: '在小屋里点「接小鱼」，移动篮子接鱼、躲开炸弹。' },
+    { key: 'shop',    lv: 5, name: '喵喵商店', tab: true, tip: '商店里有一次性升级和可重复使用的照料道具。' },
+    { key: 'cats',    lv: 6, name: '猫咪图鉴', tab: true, tip: '图鉴里可以切换陪伴猫、查看性格与专属技能、管理装备。' },
+    { key: 'fun',     lv: 8, name: '喵喵工坊', tab: true, tip: '安排店长猫、开启自动升级；专精与转生都在工坊里。' },
+    { key: 'games',   lv: 10, name: '幸运乐园', tip: '乐园里有转盘、扭蛋和魔法猫爪矿洞，免费券会随时间恢复。' },
+    { key: 'challenge', lv: 14, name: '猫猫挑战', tab: true, tip: '和越来越强的怪物连续战斗；战力来自工坊产出、等级、转生与装备等所有加成。' }
   ];
   var TAB_UNLOCK = { explore: 'explore', shop: 'shop', cats: 'cats', fun: 'fun', challenge: 'challenge' };
 
@@ -508,8 +508,15 @@
   ];
 
   /* ---------------- 版本更新日志 ---------------- */
-  var GAME_VERSION = 'v1.12';
+  var GAME_VERSION = 'v1.13';
   var VERSION_LOG = [
+    { version: 'v1.13', date: '2026-12-15', title: '挑战策略化与节奏调整', changes: [
+      '猫猫挑战新增「强攻 / 均衡 / 坚守」战术、猫猫体力与怪物攻击；三种主动技能（猫爪猛击、呼噜疗愈、专注凝视）带冷却，可手动释放。',
+      '挑战界面显示战力构成、预计击杀时间与预计存活时间，并给出战术建议；装备现在直接提供战力增伤与减伤。',
+      '升级曲线整体放缓；等级上限改为随转生提升：首次 Lv.20，每次转生上限 +15，最高 Lv.100；不转生无法继续升级。',
+      '解锁等级整体后移：探险 Lv.3、接小鱼 Lv.4、商店 Lv.5、图鉴 Lv.6、工坊 Lv.8、乐园 Lv.10、挑战 Lv.14。',
+      '旧存档会自动保留当前等级，不会因新上限规则降级。'
+    ] },
     { version: 'v1.12', date: '2026-12-15', title: '商店定价改革与高价值物品', changes: [
       '商店永久道具改为动态定价：价格随当前工坊产出上涨，不再在中期被一次买空。',
       '房间装饰按历史最高产出计价，转生后也不会重新变便宜；商店底部每 5 秒刷新价格。',
@@ -680,6 +687,7 @@
       totalFeeds: 0, totalPlays: 0, totalBaths: 0, totalExplores: 0, totalCoins: 0, totalGames: 0, totalMeds: 0,
       goldFish: 0, expedEvents: 0, dungeonRuns: 0, gearFound: 0, gearBest: 0, totalQuarry: 0, bestQuarry: 0, quarryAt: 0,
       pricePeakCoins: 0, pricePeakFish: 0,
+      legacyLevelCap: 0,
       cats: ['orange'],
       activeCat: 'orange',
       affinity: { orange: 0 },
@@ -720,7 +728,7 @@
       runCount: 0,
       runStats: {},
       runGoalsClaimed: [],
-      challenge: { stage: 1, best: 0, enemyHp: 0, active: false, kills: 0 },
+      challenge: { stage: 1, best: 0, enemyHp: 0, active: false, kills: 0, hp: 0, stance: 'balance', defeated: false, burstAt: 0, healAt: 0, focusAt: 0, focusUntil: 0 },
       masteryXp: {},
       lineage: '',
       nextLineage: '',
@@ -896,14 +904,24 @@
         if (it.affix && (typeof it.affix !== 'object' || !GEAR_AFFIXES.some(function (a) { return a.id === it.affix.id; }))) it.affix = null;
       });
     }
-    if (!o.challenge || typeof o.challenge !== 'object') o.challenge = { stage: 1, best: 0, enemyHp: 0, active: false, kills: 0 };
+    if (!o.challenge || typeof o.challenge !== 'object') o.challenge = { stage: 1, best: 0, enemyHp: 0, active: false, kills: 0, hp: 0, stance: 'balance', defeated: false, burstAt: 0, healAt: 0, focusAt: 0, focusUntil: 0 };
     o.challenge.stage = Math.max(1, Math.floor(num(o.challenge.stage, 1)));
     o.challenge.best = Math.max(0, Math.floor(num(o.challenge.best, 0)));
     o.challenge.kills = Math.max(0, Math.floor(num(o.challenge.kills, 0)));
     o.challenge.enemyHp = Math.max(0, num(o.challenge.enemyHp, 0));
     o.challenge.active = !!o.challenge.active;
+    o.challenge.hp = Math.max(0, num(o.challenge.hp, 0));
+    o.challenge.defeated = !!o.challenge.defeated;
+    if (!CHALLENGE_STANCES[o.challenge.stance]) o.challenge.stance = 'balance';
+    o.challenge.burstAt = Math.max(0, num(o.challenge.burstAt, 0));
+    o.challenge.healAt = Math.max(0, num(o.challenge.healAt, 0));
+    o.challenge.focusAt = Math.max(0, num(o.challenge.focusAt, 0));
+    o.challenge.focusUntil = Math.max(0, num(o.challenge.focusUntil, 0));
     if (!(o.challenge.enemyHp > 0)) o.challenge.enemyHp = challengeMaxHp(o.challenge.stage);
+    o.legacyLevelCap = Math.max(0, Math.floor(num(o.legacyLevelCap, 0)));
     var lvNow = levelInfo(o.exp || 0).lv;
+    var baseCap = Math.min(LEVEL_CAP, 20 + 15 * Math.max(0, Math.floor(num(o.rebirths, 0))));
+    if (lvNow > baseCap) o.legacyLevelCap = Math.max(o.legacyLevelCap, lvNow);
     for (var ui = 0; ui < UNLOCK_DEFS.length; ui++) {
       if (lvNow >= UNLOCK_DEFS[ui].lv) o.unlocked[UNLOCK_DEFS[ui].key] = true;
     }
@@ -1053,9 +1071,14 @@
     return n;
   }
   function levelNeed(lv) {
-    var n = 12 + lv * 6;
-    if (lv > 30) n = Math.round(n * Math.pow(1.12, lv - 30));
+    var n = 24 + lv * 9;
+    if (lv > 30) n = Math.round(n * Math.pow(1.16, lv - 30));
     return n;
+  }
+  function levelCapNow() {
+    var cap = Math.min(LEVEL_CAP, 20 + 15 * Math.max(0, (S && S.rebirths) || 0));
+    var legacy = Math.min(LEVEL_CAP, Math.max(0, (S && S.legacyLevelCap) || 0));
+    return Math.max(cap, legacy);
   }
   function newExpForLevel(lv) {
     var acc = 0;
@@ -1287,9 +1310,14 @@
   function addExpRaw(n) {
     n = Math.max(0, Math.round(n));
     if (n <= 0) return 0;
+    var cap = levelCapNow();
+    var maxExp = Math.max(0, newExpForLevel(cap + 1) - 1);
     var before = levelInfo(S.exp).lv;
-    S.exp += n;
+    S.exp = Math.min(Math.max(S.exp, 0) + n, maxExp);
     var after = levelInfo(S.exp).lv;
+    if (after >= cap && before < cap && !quietMode) {
+      setTimeout(function () { toast('💡 已达到当前等级上限 Lv.' + cap + '，转生可以继续提高上限'); }, 900);
+    }
     if (after > before) {
       S.coins += 8;
       var s = stageOf(after);
@@ -1689,6 +1717,13 @@
     S.exped = null;
     S.prodAcc = { coins: 0, exp: 0, fish: 0 };
     S.trial = null;
+    if (S.challenge) {
+      S.challenge.active = false;
+      S.challenge.hp = 0;
+      S.challenge.defeated = false;
+      S.challenge.enemyHp = challengeMaxHp(S.challenge.stage);
+      if (!CHALLENGE_STANCES[S.challenge.stance]) S.challenge.stance = 'balance';
+    }
     if (eventEl && eventEl.parentNode) eventEl.parentNode.removeChild(eventEl);
     eventEl = null; eventNext = 0;
     if (el.stage) el.stage.classList.remove('night');
@@ -2895,6 +2930,17 @@
   }
 
   /* ---------------- 猫猫挑战 ---------------- */
+  /* ---------------- 猫猫挑战 ---------------- */
+  var CHALLENGE_STANCES = {
+    assault: { id: 'assault', name: '强攻', ico: '🗡️', dmg: 1.40, taken: 1.25, regen: 0, desc: '伤害 +40% · 承伤 +25%' },
+    balance: { id: 'balance', name: '均衡', ico: '⚖️', dmg: 1.00, taken: 1.00, regen: 0, desc: '攻守平衡' },
+    guard:   { id: 'guard',   name: '坚守', ico: '🛡️', dmg: 0.65, taken: 0.55, regen: 0.01, desc: '伤害 -35% · 承伤 -45% · 回血 1%/秒' }
+  };
+  var CHALLENGE_SKILLS = {
+    burst: { id: 'burst', name: '猫爪猛击', ico: '🐾', cd: 12, desc: '立即造成 4 倍战力伤害' },
+    heal:  { id: 'heal',  name: '呼噜疗愈', ico: '💤', cd: 25, desc: '恢复 35% 体力' },
+    focus: { id: 'focus', name: '专注凝视', ico: '👀', cd: 30, desc: '8 秒内伤害 +50%、承伤 -20%' }
+  };
   function challengeMob(stage) {
     var tiers = [
       { name: '灰尘团子', ico: '🐛' }, { name: '纸箱怪', ico: '📦' }, { name: '毛线怪', ico: '🧶' },
@@ -2911,46 +2957,130 @@
     if (stage % 10 === 0) hp *= 1.8;
     return Math.max(50, Math.round(hp));
   }
-  function combatPower() {
-    if (!S) return 1;
+  function challengeGearScore() {
+    var total = 0, n = 0;
+    if (S.gear) {
+      GEAR_SLOTS.forEach(function (gs) {
+        var it = S.gear[gs.id];
+        if (it) { total += it.value || 0; n++; }
+      });
+    }
+    return { atk: Math.min(1.5, total * 1.5), def: Math.min(0.45, total * 0.55 + n * 0.02) };
+  }
+  function challengeCatHp() {
+    var lv = levelInfo(S.exp).lv;
+    var gs = challengeGearScore();
+    var hp = 160 + lv * 14 + ((S.rebirths || 0) * 40) + ((S.starReset || 0) * 80) + ((typeof S.health === 'number' ? S.health : 100) * 3) + gs.def * 500;
+    return Math.max(100, Math.round(hp));
+  }
+  function challengeEnemyAtkPct(stage) {
+    stage = Math.max(1, stage || 1);
+    var p = 0.045 + Math.min(0.05, Math.floor((stage - 1) / 20) * 0.006);
+    if (stage % 10 === 0) p += 0.02;
+    return p;
+  }
+  function combatPowerParts() {
     var ps = prodPerSec();
     var lv = levelInfo(S.exp).lv;
     var base = 12 + lv * 6 + totalWorkshopLv() * 2 + (S.rebirths || 0) * 25 + (S.starReset || 0) * 100 + trialCountOf(S) * 15;
     var fromProd = ps.coins + ps.exp * 4 + ps.fish * 80;
-    return Math.max(1, Math.floor(base + fromProd));
+    var gs = challengeGearScore();
+    return { base: base, prod: fromProd, gearAtk: gs.atk, gearDef: gs.def, total: Math.max(1, Math.floor((base + fromProd) * (1 + gs.atk))) };
   }
+  function combatPower() { return combatPowerParts().total; }
   function challengeWin(stage) {
     var c = S.challenge;
     c.best = Math.max(c.best || 0, stage);
     c.kills = (c.kills || 0) + 1;
     c.stage = stage + 1;
     c.enemyHp = challengeMaxHp(c.stage);
+    var maxHp = challengeCatHp();
+    if (c.hp > 0) c.hp = Math.min(maxHp, c.hp + Math.round(maxHp * 0.10));
     addMasteryXpRandom(2 + Math.floor(stage / 5));
     if (stage % 10 === 0) {
       var gearMsg = acquireGear(makeGear(stage >= 50 ? 0.20 : 0.08));
       if (!quietMode) toast('⚔️ 挑战第 ' + stage + ' 层奖励：' + gearMsg);
     }
   }
+  function challengeCooldownLeft(kind) {
+    if (!S || !S.challenge) return 0;
+    var sk = CHALLENGE_SKILLS[kind];
+    if (!sk) return 0;
+    var c = S.challenge;
+    var last = c[kind + 'At'] || 0;
+    return Math.max(0, Math.ceil(((last + sk.cd * 1000) - Date.now()) / 1000));
+  }
   function challengeTick() {
     if (!S || !isUnlocked('challenge')) return;
     var c = S.challenge;
-    if (!c || !c.active) return;
+    if (!c || !c.active || c.defeated) return;
     if (S.exped || S.asleep) return;
+    var now = Date.now();
+    var stance = CHALLENGE_STANCES[c.stance] || CHALLENGE_STANCES.balance;
+    var maxHp = challengeCatHp();
+    if (!(c.hp > 0)) c.hp = maxHp;
     if (!(c.enemyHp > 0)) c.enemyHp = challengeMaxHp(c.stage);
-    c.enemyHp -= combatPower();
-    var guard = 0;
-    while (c.enemyHp <= 0 && guard++ < 10) challengeWin(c.stage);
+    var focus = now < (c.focusUntil || 0);
+    c.enemyHp -= combatPower() * stance.dmg * (focus ? 1.5 : 1);
+    if (c.enemyHp <= 0) { challengeWin(c.stage); dirty = true; return; }
+    var gs = challengeGearScore();
+    var taken = stance.taken * (1 - gs.def) * (focus ? 0.8 : 1);
+    var dmgTaken = Math.max(1, Math.round(maxHp * challengeEnemyAtkPct(c.stage) * taken));
+    c.hp = Math.max(0, c.hp - dmgTaken);
+    if (stance.regen) c.hp = Math.min(maxHp, c.hp + maxHp * stance.regen);
+    if (c.hp <= 0) {
+      c.hp = 0; c.defeated = true; c.active = false; c.enemyHp = challengeMaxHp(c.stage);
+      if (!quietMode) toast('😵 猫猫累倒了，敌人恢复了状态；提升战力或调整战术后再挑战');
+    }
     dirty = true;
   }
   function toggleChallenge() {
     if (!S || !isUnlocked('challenge')) return;
     var c = S.challenge;
     if (!c) return;
-    c.active = !c.active;
-    if (c.active && !(c.enemyHp > 0)) c.enemyHp = challengeMaxHp(c.stage);
-    toast(c.active ? '⚔️ 开始自动挑战' : '⏸ 已暂停挑战');
+    if (c.active) {
+      c.active = false; toast('⏸ 已暂停挑战');
+    } else {
+      if (c.defeated) { c.defeated = false; c.enemyHp = challengeMaxHp(c.stage); }
+      if (!(c.hp > 0)) c.hp = challengeCatHp();
+      if (!(c.enemyHp > 0)) c.enemyHp = challengeMaxHp(c.stage);
+      c.active = true; toast('⚔️ 开始自动挑战');
+    }
     save();
     if (currentTab === 'challenge') renderChallenge();
+  }
+  function setChallengeStance(kind) {
+    if (!S || !S.challenge || !CHALLENGE_STANCES[kind]) return;
+    S.challenge.stance = kind;
+    save();
+    if (currentTab === 'challenge') renderChallenge();
+  }
+  function useChallengeSkill(kind) {
+    if (!S || !isUnlocked('challenge')) return;
+    var sk = CHALLENGE_SKILLS[kind];
+    var c = S.challenge;
+    if (!sk || !c) return;
+    if (!c.active || c.defeated) { toast('先开始挑战再释放技能～'); return; }
+    if (challengeCooldownLeft(kind) > 0) { toast(sk.name + '还在冷却中'); return; }
+    var now = Date.now();
+    c[kind + 'At'] = now;
+    if (kind === 'burst') {
+      var stance = CHALLENGE_STANCES[c.stance] || CHALLENGE_STANCES.balance;
+      var focus = now < (c.focusUntil || 0);
+      c.enemyHp -= combatPower() * stance.dmg * (focus ? 1.5 : 1) * 4;
+      if (c.enemyHp <= 0) challengeWin(c.stage);
+      if (!quietMode) toast('🐾 猫爪猛击！');
+    } else if (kind === 'heal') {
+      var mh = challengeCatHp();
+      c.hp = Math.min(mh, (c.hp > 0 ? c.hp : mh) + Math.round(mh * 0.35));
+      if (!quietMode) toast('💤 呼噜呼噜，体力恢复了');
+    } else if (kind === 'focus') {
+      c.focusUntil = now + 8000;
+      if (!quietMode) toast('👀 专注凝视：8 秒内伤害提升');
+    }
+    dirty = true;
+    save();
+    if (currentTab === 'challenge') updateChallengeHud();
   }
   function renderChallenge() {
     var box = $('challengeBox');
@@ -2959,44 +3089,94 @@
       box.innerHTML = '<div class="fun-card"><div class="row-title">⚔️ 猫猫挑战</div><div class="mini-note">🔒 达到 Lv.' + unlockLv('challenge') + ' 解锁「猫猫挑战」</div></div>';
       return;
     }
-    if (!S.challenge || typeof S.challenge !== 'object') S.challenge = { stage: 1, best: 0, enemyHp: 0, active: false, kills: 0 };
+    if (!S.challenge || typeof S.challenge !== 'object') S.challenge = { stage: 1, best: 0, enemyHp: 0, active: false, kills: 0, hp: 0, stance: 'balance', defeated: false, burstAt: 0, healAt: 0, focusAt: 0, focusUntil: 0 };
     var c = S.challenge;
+    if (!c.stance || !CHALLENGE_STANCES[c.stance]) c.stance = 'balance';
     if (!(c.enemyHp > 0)) c.enemyHp = challengeMaxHp(c.stage);
     var mob = challengeMob(c.stage);
     box.innerHTML = '<div class="fun-card"><div class="row-title">⚔️ 猫猫挑战<span class="pill">最高 ' + fmtNum(c.best || 0) + ' 层</span></div>' +
-      '<div class="mini-note">猫猫会自动攻击当前层的怪物；战力来自工坊产出、等级、转生、专精、装备与遗物等全部加成。</div>' +
-      '<div style="text-align:center;padding:12px 6px;margin-top:6px">' +
-      '<div id="chIco" style="font-size:44px;line-height:1.1">' + mob.ico + '</div>' +
-      '<div id="chMobName" style="font-weight:800;margin-top:4px">' + mob.name + '</div>' +
-      '<div class="mini-note" id="chStage">第 ' + fmtNum(c.stage) + ' 层' + (mob.boss ? ' · 首领' : '') + '</div>' +
-      '<div class="task-prog" style="height:10px;margin:8px 0"><i id="chHpFill" style="width:0%"></i></div>' +
-      '<div class="mini-note" id="chHpText"></div></div>' +
-      '<div class="work-rates" style="margin-top:8px">' +
-      '<div class="rate"><span>⚔️ 当前战力</span><b id="chPower">' + fmtNum(combatPower()) + '</b></div>' +
-      '<div class="rate"><span>🏆 最高通过</span><b id="chBest">' + fmtNum(c.best || 0) + ' 层</b></div>' +
-      '<div class="rate"><span>💥 累计击败</span><b id="chKills">' + fmtNum(c.kills || 0) + '</b></div></div>' +
-      '<div class="fun-row" style="margin-top:8px"><button class="btn primary" data-challenge="1" id="chToggle">' + (c.active ? '⏸ 暂停挑战' : '▶ 开始挑战') + '</button></div>' +
+      '<div class="mini-note">猫猫会自动战斗；切换战术并手动释放技能。击败 1 层得随机设施精通 XP，每 10 层掉一件装备。</div>' +
+      '<div class="ch-arena">' +
+        '<div class="ch-side"><div class="ch-emoji" id="chIco">' + mob.ico + '</div><div class="ch-name" id="chMobName">' + mob.name + '</div><div class="mini-note" id="chStage">第 ' + fmtNum(c.stage) + ' 层' + (mob.boss ? ' · 首领' : '') + '</div></div>' +
+        '<div class="ch-vs">VS</div>' +
+        '<div class="ch-side"><div class="ch-emoji">🐱</div><div class="ch-name">猫猫</div><div class="mini-note" id="chCatHpText"></div><div class="task-prog ch-bar"><i id="chCatHpFill" style="width:100%"></i></div></div>' +
+      '</div>' +
+      '<div class="task-prog ch-bar ch-enemy-bar"><i id="chHpFill" style="width:100%"></i></div>' +
+      '<div class="mini-note" id="chHpText"></div>' +
+      '<div class="ch-stats">' +
+        '<div class="ch-stat"><span>⚔️ 战力</span><b id="chPower">' + fmtNum(combatPower()) + '</b></div>' +
+        '<div class="ch-stat"><span>🏆 最高通过</span><b id="chBest">' + fmtNum(c.best || 0) + ' 层</b></div>' +
+        '<div class="ch-stat"><span>💥 累计击败</span><b id="chKills">' + fmtNum(c.kills || 0) + '</b></div>' +
+      '</div>' +
+      '<div class="mini-note" id="chPowerBreak"></div>' +
+      '<div class="ch-times"><span>⏱ 预计击杀 <b id="chTimeKill">-</b></span><span>❤️ 预计存活 <b id="chTimeSurvive">-</b></span></div>' +
+      '<div class="ch-advice" id="chAdvice"></div>' +
+      '<div class="ch-stance-row">' + ['assault', 'balance', 'guard'].map(function (k) { var st = CHALLENGE_STANCES[k]; return '<button class="ch-stance-btn" data-challenge-stance="' + k + '"><b>' + st.ico + ' ' + st.name + '</b><small>' + st.desc + '</small></button>'; }).join('') + '</div>' +
+      '<div class="ch-skill-row">' + ['burst', 'heal', 'focus'].map(function (k) { var sk = CHALLENGE_SKILLS[k]; return '<button class="btn ghost small ch-skill-btn" id="chSkill-' + k + '" data-challenge-skill="' + k + '">' + sk.ico + ' ' + sk.name + '</button>'; }).join('') + '</div>' +
+      '<div class="fun-row" style="margin-top:8px"><button class="btn primary" data-challenge="1" id="chToggle">' + (c.active ? '⏸ 暂停挑战' : (c.defeated ? '▶ 重新挑战' : '▶ 开始挑战')) + '</button></div>' +
       '<div class="mini-note" id="chNote"></div></div>';
     updateChallengeHud();
   }
   function updateChallengeHud() {
     if (!S || !S.challenge) return;
     var c = S.challenge;
-    if (!(c.enemyHp > 0)) c.enemyHp = challengeMaxHp(c.stage);
+    var now = Date.now();
+    var stance = CHALLENGE_STANCES[c.stance] || CHALLENGE_STANCES.balance;
+    var parts = combatPowerParts();
+    var gs = challengeGearScore();
+    var maxHp = challengeCatHp();
+    var hp = c.defeated ? 0 : (c.hp > 0 ? Math.min(c.hp, maxHp) : maxHp);
+    var maxEnemyHp = challengeMaxHp(c.stage);
+    var enemyHp = c.enemyHp > 0 ? c.enemyHp : 0;
+    var focus = now < (c.focusUntil || 0);
     var mob = challengeMob(c.stage);
-    var maxHp = challengeMaxHp(c.stage);
-    var ic = $('chIco'); if (ic) ic.textContent = mob.ico;
-    var nm = $('chMobName'); if (nm) nm.textContent = mob.name;
-    var stg = $('chStage'); if (stg) stg.textContent = '第 ' + fmtNum(c.stage) + ' 层' + (mob.boss ? ' · 首领' : '');
-    var fill = $('chHpFill'); if (fill) fill.style.width = clamp(c.enemyHp / maxHp * 100, 0, 100).toFixed(1) + '%';
-    var hpTxt = $('chHpText'); if (hpTxt) hpTxt.textContent = 'HP ' + fmtNum(Math.max(0, Math.ceil(c.enemyHp))) + ' / ' + fmtNum(maxHp);
-    var pw = $('chPower'); if (pw) pw.textContent = fmtNum(combatPower());
-    var best = $('chBest'); if (best) best.textContent = fmtNum(c.best || 0) + ' 层';
-    var kills = $('chKills'); if (kills) kills.textContent = fmtNum(c.kills || 0);
-    var btn = $('chToggle'); if (btn) btn.textContent = c.active ? '⏸ 暂停挑战' : '▶ 开始挑战';
-    var note = $('chNote');
-    if (note) note.textContent = S.exped ? '猫猫正在探险，归来后继续战斗。' : (S.asleep ? '猫猫正在睡觉，醒来后继续战斗。' : (c.active ? '正在自动战斗… 每击败 1 层：随机设施精通 XP；每 10 层：一件装备。' : '点击「开始挑战」后猫猫会自动战斗；每击败 1 层：随机设施精通 XP，每 10 层：一件装备。'));
+    var el;
+    el = $('chIco'); if (el) el.textContent = mob.ico;
+    el = $('chMobName'); if (el) el.textContent = mob.name;
+    el = $('chStage'); if (el) el.textContent = '第 ' + fmtNum(c.stage) + ' 层' + (mob.boss ? ' · 首领' : '');
+    el = $('chHpFill'); if (el) el.style.width = clamp(enemyHp / maxEnemyHp * 100, 0, 100).toFixed(1) + '%';
+    var atkPct = challengeEnemyAtkPct(c.stage) * 100;
+    el = $('chHpText'); if (el) el.textContent = '怪物 HP ' + fmtNum(Math.max(0, Math.ceil(enemyHp))) + ' / ' + fmtNum(maxEnemyHp) + ' · 攻击 ' + atkPct.toFixed(1) + '% 体力/秒';
+    var catFill = $('chCatHpFill'); if (catFill) catFill.style.width = clamp(hp / maxHp * 100, 0, 100).toFixed(1) + '%';
+    var taken = stance.taken * (1 - gs.def) * (focus ? 0.8 : 1);
+    var dmgSec = Math.max(1, Math.round(maxHp * challengeEnemyAtkPct(c.stage) * taken));
+    var catTxt = $('chCatHpText'); if (catTxt) catTxt.textContent = c.defeated ? '体力 0 / ' + fmtNum(maxHp) + ' · 已累倒' : '体力 ' + fmtNum(Math.ceil(hp)) + ' / ' + fmtNum(maxHp) + ' · 承伤 ' + fmtNum(dmgSec) + '/秒';
+    el = $('chPower'); if (el) el.textContent = fmtNum(parts.total);
+    el = $('chPowerBreak'); if (el) el.textContent = '战力构成：养成 +' + fmtNum(parts.base) + ' · 工坊 +' + fmtNum(parts.prod) + ' · 装备增伤 +' + Math.round(parts.gearAtk * 100) + '% · 装备减伤 ' + Math.round(gs.def * 100) + '%';
+    el = $('chBest'); if (el) el.textContent = fmtNum(c.best || 0) + ' 层';
+    el = $('chKills'); if (el) el.textContent = fmtNum(c.kills || 0);
+    var dps = Math.max(1, parts.total * stance.dmg * (focus ? 1.5 : 1));
+    var killSec = Math.max(0, Math.ceil(enemyHp / dps));
+    var netDmg = Math.max(0, dmgSec - (stance.regen ? maxHp * stance.regen : 0));
+    var surviveSec = netDmg <= 0 ? 999 : Math.ceil(hp / netDmg);
+    el = $('chTimeKill'); if (el) el.textContent = killSec + ' 秒';
+    el = $('chTimeSurvive'); if (el) el.textContent = c.defeated ? '已累倒' : (surviveSec >= 999 ? '可长期站场' : surviveSec + ' 秒');
+    el = $('chAdvice');
+    if (el) {
+      if (c.defeated) el.textContent = '😵 猫猫累倒了：点击「重新挑战」，试试坚守/均衡，或用呼噜疗愈、猫爪猛击。';
+      else if (!c.active) el.textContent = '▶ 点击开始挑战：先看「预计击杀」和「预计存活」，决定用强攻抢伤害还是坚守拖时间。';
+      else if (killSec <= surviveSec) el.textContent = '⚔️ 当前战术可在 ' + killSec + ' 秒内击杀（存活约 ' + (surviveSec >= 999 ? '∞' : surviveSec + ' 秒') + '），继续推进吧！' + (focus ? ' 专注凝视生效中。' : '');
+      else if (killSec <= surviveSec * 1.25) el.textContent = '🛡️ 只差一点！用「呼噜疗愈」或「猫爪猛击」补伤害，或切换战术试试。';
+      else el.textContent = '💪 战力不足：先提升工坊产出、转生、专精和装备，再回来挑战更高层数。';
+    }
+    document.querySelectorAll('#challengeBox [data-challenge-stance]').forEach(function (b) {
+      b.classList.toggle('on', b.getAttribute('data-challenge-stance') === stance.id);
+    });
+    ['burst', 'heal', 'focus'].forEach(function (kind) {
+      var sk = CHALLENGE_SKILLS[kind];
+      var b = document.getElementById('chSkill-' + kind);
+      if (!b) return;
+      var left = challengeCooldownLeft(kind);
+      var dis = !c.active || c.defeated || left > 0;
+      b.disabled = dis;
+      b.classList.toggle('off', dis);
+      b.textContent = sk.ico + ' ' + sk.name + (left > 0 ? ' (' + left + 's)' : '');
+    });
+    var btn = $('chToggle'); if (btn) btn.textContent = c.active ? '⏸ 暂停挑战' : (c.defeated ? '▶ 重新挑战' : '▶ 开始挑战');
+    var note = $('chNote'); if (note) note.textContent = S.exped ? '猫猫正在探险，归来后继续战斗。' : (S.asleep ? '猫猫正在睡觉，醒来后继续战斗。' : (focus ? '专注凝视生效中：伤害 +50%，承伤 -20%。' : '每击败 1 层：随机设施精通 XP；每 10 层：一件装备。'));
   }
+
+
 
   function renderTasks() {
     ensureDaily();
@@ -3213,8 +3393,11 @@
     applyCatLook();
     if (el.stage) el.stage.classList.toggle('night', !!S.asleep);
 
-    el.lvText.textContent = 'Lv.' + li.lv;
-    el.lvFill.style.width = (li.cur / li.need * 100).toFixed(1) + '%';
+    var capNow = levelCapNow();
+    var atCap = li.lv >= capNow;
+    el.lvText.textContent = 'Lv.' + li.lv + (atCap ? ' MAX' : '');
+    el.lvText.title = '当前等级上限 Lv.' + capNow + '（每次转生 +15，最高 Lv.100）';
+    el.lvFill.style.width = (atCap ? 100 : (li.cur / li.need * 100)).toFixed(1) + '%';
     el.coinNum.textContent = fmtNum(S.coins);
     el.fishNum.textContent = fmtNum(S.fish || 0);
 
@@ -3470,6 +3653,7 @@
     html += '<div class="fun-card"><div class="row-title">🌟 转生<span class="pill">猫爪印 x' + fmtNum(S.paw || 0) + '</span></div>' +
       '<div class="mini-note">转生会重置等级、金币、小鱼干、道具、工坊与探险；保留猫咪、装饰、成就、亲密度、试炼奖励和猫爪印。</div>' +
       '<div class="mini-note">⚔️ 转生与永久强化会提高工坊产出，从而提升「猫猫挑战」的战力，冲击更高层数。</div>' +
+      '<div class="mini-note">当前等级上限 Lv.' + levelCapNow() + ' · 不转生最高 Lv.20，每次转生上限 +15（最高 Lv.100）。</div>' +
       '<div class="work-rates"><div class="rate"><span>当前等级</span><b>Lv.' + lv + '</b></div>' +
       '<div class="rate"><span>本轮可得</span><b>' + (lv >= 20 ? fmtNum(gain) + ' 爪印' : 'Lv.20 解锁') + '</b></div>' +
       '<div class="rate"><span>已转生</span><b>' + (S.rebirths || 0) + ' 次</b></div></div>';
@@ -3906,7 +4090,7 @@
     { ico: '🍚', title: '照顾五件事', text: '饱食、心情、清洁、精力会随时间下降；饿着或脏着会让健康下降，精力见底时猫猫会自己找地方睡觉。用下方按钮照顾它，健康低了就喂营养膏。', target: 'stats' },
     { ico: '🎁', title: '签到与礼盒', text: '每天签到可领 7 天循环奖励；小屋礼盒每 3 分钟攒 1 个（每天最多 10 个），离线也会累计，回来一键领取。', target: 'signBtn' },
     { ico: '🎮', title: '逐步解锁的玩法', text: '随着猫咪升级，探险、接小鱼、商店、图鉴和工坊会逐步开放；探险中的事件卡离线归来也会补发，地牢会掉落带铭文的装备。', target: '' },
-    { ico: '⚙️', title: '工坊与自动化', text: '工坊可以安排店长猫自动升级、积累专精；自动喂食/陪玩/洗澡/探险和轮回法阵离线也会结算（归来时弹窗汇总）。达到 Lv.20 可转生，完成 3 次转生后可开启星尘祭坛。', target: '' }
+    { ico: '⚙️', title: '工坊与自动化', text: '工坊可以安排店长猫自动升级、积累专精；自动喂食/陪玩/洗澡/探险和轮回法阵离线也会结算（归来时弹窗汇总）。达到 Lv.20 可转生；每次转生等级上限 +15（最高 Lv.100），完成 3 次转生后可开启星尘祭坛。', target: '' }
   ];
 
   function loadSettings() {
@@ -4680,8 +4864,13 @@
 
     var chBoxEl = $('challengeBox');
     if (chBoxEl) chBoxEl.addEventListener('click', function (e) {
-      var cb = e.target.closest ? e.target.closest('[data-challenge]') : null;
-      if (cb) toggleChallenge();
+      if (!e.target.closest) return;
+      var cb = e.target.closest('[data-challenge]');
+      if (cb) { toggleChallenge(); return; }
+      var sb = e.target.closest('[data-challenge-stance]');
+      if (sb) { setChallengeStance(sb.getAttribute('data-challenge-stance')); return; }
+      var kb = e.target.closest('[data-challenge-skill]');
+      if (kb) useChallengeSkill(kb.getAttribute('data-challenge-skill'));
     });
     var quarryStartBtn = $('quarryStart');
     if (quarryStartBtn) quarryStartBtn.addEventListener('click', startQuarry);
@@ -4859,6 +5048,8 @@
       priceAnchorRate: priceAnchorRate, updatePricePeaks: updatePricePeaks, upgradePrice: upgradePrice, decoPrice: decoPrice,
       upgradeById: upgradeById, decoById: decoById, buyUpgrade: buyUpgrade, buyDeco: buyDeco,
       combatPower: combatPower, challengeTick: challengeTick, toggleChallenge: toggleChallenge, renderChallenge: renderChallenge,
+      challengeCatHp: challengeCatHp, challengeGearScore: challengeGearScore, useChallengeSkill: useChallengeSkill, setChallengeStance: setChallengeStance,
+      levelCapNow: levelCapNow, levelInfo: levelInfo, addExp: addExp, challengeCooldownLeft: challengeCooldownLeft,
       signIn: signIn, openSignSheet: openSignSheet, renderTasks: renderTasks, renderRebirth: renderRebirth,
       renderCats: renderCats, gearPanelHtml: gearPanelHtml, showOfflineReport: showOfflineReport,
       makeGear: makeGear, acquireGear: acquireGear, equipGearFromBag: equipGearFromBag, shatterGearFromBag: shatterGearFromBag, reforgeGear: reforgeGear,

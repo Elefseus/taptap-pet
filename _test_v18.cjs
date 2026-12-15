@@ -80,12 +80,12 @@ const pageTests = `(async function () {
     var setBtn2 = document.getElementById('setBtn'); if (setBtn2) setBtn2.click();
     await sleep(40);
     var vlText = (document.getElementById('setBody') || {}).textContent || '';
-    ok('settings shows version log entry and v1.12', vlText.indexOf('版本更新日志') >= 0 && vlText.indexOf('v1.12') >= 0);
+    ok('settings shows version log entry and v1.13', vlText.indexOf('版本更新日志') >= 0 && vlText.indexOf('v1.13') >= 0);
     var vlBtn = document.getElementById('setVersionLog'); if (vlBtn) vlBtn.click();
     await sleep(50);
     var vsh = document.getElementById('versionSheet');
     var vtxt = vsh ? vsh.textContent : '';
-    ok('version sheet opens with all versions', !!vsh && !vsh.hidden && vsh.querySelectorAll('.fun-card').length >= 10 && vtxt.indexOf('v1.0') >= 0 && vtxt.indexOf('v1.12') >= 0 && vtxt.indexOf('当前') >= 0);
+    ok('version sheet opens with all versions', !!vsh && !vsh.hidden && vsh.querySelectorAll('.fun-card').length >= 10 && vtxt.indexOf('v1.0') >= 0 && vtxt.indexOf('v1.13') >= 0 && vtxt.indexOf('当前') >= 0);
     ok('version log contains history entries', vtxt.indexOf('首次发布') >= 0 && vtxt.indexOf('长线体验大修') >= 0 && vtxt.indexOf('金色小鱼与放置深度') >= 0);
     if (vsh) { var vc = document.getElementById('versionClose'); if (vc) vc.click(); }
     var setClose2 = document.getElementById('setClose'); if (setClose2) setClose2.click();
@@ -261,12 +261,12 @@ const pageTests = `(async function () {
     var growth = rate40 / rate20;
     ok('workshop growth slowed to 1.5x per 10 levels', growth > 4.0 && growth < 5.0, 'ratio=' + growth.toFixed(2));
 
-    st = fresh(function (s) { s.exp = D.newExpForLevel(12); });
+    st = fresh(function (s) { s.exp = D.newExpForLevel(15); });
     var chTab = document.querySelector('.tab[data-tab="challenge"]');
-    ok('challenge tab unlocked at lv10', !!chTab && !chTab.classList.contains('locked'));
+    ok('challenge tab unlocked at lv14', !!chTab && !chTab.classList.contains('locked'));
     if (chTab) chTab.click();
     await sleep(30);
-    ok('challenge view renders', /猫猫挑战/.test(document.getElementById('challengeBox').textContent) && !!document.getElementById('chToggle'));
+    ok('challenge view renders strategy controls', /猫猫挑战/.test(document.getElementById('challengeBox').textContent) && /强攻/.test(document.getElementById('challengeBox').textContent) && !!document.getElementById('chToggle') && document.querySelectorAll('#challengeBox [data-challenge-stance]').length === 3 && document.querySelectorAll('#challengeBox [data-challenge-skill]').length === 3);
     var ch = D.getState().challenge;
     var hp0 = ch.enemyHp;
     D.toggleChallenge();
@@ -278,6 +278,23 @@ const pageTests = `(async function () {
     D.challengeTick();
     ch = D.getState().challenge;
     ok('challenge advances stage and best', ch.stage === stageBefore + 1 && ch.best >= stageBefore, 'stage=' + ch.stage + ' best=' + ch.best);
+    D.setChallengeStance('guard');
+    ch = D.getState().challenge;
+    ok('challenge stance switches', ch.stance === 'guard');
+    ch.enemyHp = 1000000000; ch.hp = D.challengeCatHp();
+    var hpBeforeHit = ch.hp;
+    D.challengeTick();
+    ok('enemy attacks cat stamina', ch.hp < hpBeforeHit, hpBeforeHit + ' -> ' + ch.hp);
+    ch.hp = 10;
+    D.useChallengeSkill('heal');
+    ok('heal skill restores stamina', ch.hp > 10, ch.hp);
+    var enemyBeforeBurst = ch.enemyHp;
+    D.useChallengeSkill('burst');
+    ok('burst skill deals bonus damage', ch.enemyHp < enemyBeforeBurst);
+    var powerBeforeGear = D.combatPower();
+    st.gear = { collar: null, hat: null, bell: null };
+    st.gear.collar = { slot: 'collar', rarity: 6, value: 24, name: '神话·项圈', affix: null };
+    ok('equipment raises combat power', D.combatPower() > powerBeforeGear, powerBeforeGear + ' -> ' + D.combatPower());
 
     st = fresh(function (s) {
       s.exp = D.newExpForLevel(12);
@@ -308,6 +325,16 @@ const pageTests = `(async function () {
     ok('shop price scales with production and charges dynamic cost', pBowl > uBowl.price && st.coins === cBefore - pBowl && st.upgrades.bowl === 1, 'base=' + uBowl.price + ' price=' + pBowl + ' delta=' + (cBefore - st.coins));
     ok('decoration price scales from peak income', D.decoPrice(D.decoById('plant2')) > 200, D.decoPrice(D.decoById('plant2')));
     ok('high-value shop items exist', !!D.upgradeById('royalcrown') && !!D.upgradeById('observatory') && !!D.decoById('throne') && D.decoPrice(D.decoById('throne')) >= 320000);
+
+    st = fresh(function (s) { s.exp = D.newExpForLevel(20) - 5; s.rebirths = 0; });
+    D.addExp(99999999);
+    ok('level cap blocks progress before rebirth', D.levelInfo(st.exp).lv === 20 && D.levelCapNow() === 20, 'lv=' + D.levelInfo(st.exp).lv + ' cap=' + D.levelCapNow());
+    st.rebirths = 1;
+    D.addExp(99999999);
+    ok('rebirth raises level cap', D.levelCapNow() === 35 && D.levelInfo(st.exp).lv === 35, 'lv=' + D.levelInfo(st.exp).lv + ' cap=' + D.levelCapNow());
+
+    st = fresh(function (s) { s.exp = D.newExpForLevel(40); s.rebirths = 0; });
+    ok('legacy level above new cap is preserved', D.levelInfo(st.exp).lv === 40 && D.levelCapNow() === 40, 'lv=' + D.levelInfo(st.exp).lv + ' cap=' + D.levelCapNow());
 
     st = fresh();
     D.tick();
