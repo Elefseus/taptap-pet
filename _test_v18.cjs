@@ -80,12 +80,12 @@ const pageTests = `(async function () {
     var setBtn2 = document.getElementById('setBtn'); if (setBtn2) setBtn2.click();
     await sleep(40);
     var vlText = (document.getElementById('setBody') || {}).textContent || '';
-    ok('settings shows version log entry and v1.16', vlText.indexOf('版本更新日志') >= 0 && vlText.indexOf('v1.16') >= 0);
+    ok('settings shows version log entry and v1.17', vlText.indexOf('版本更新日志') >= 0 && vlText.indexOf('v1.17') >= 0);
     var vlBtn = document.getElementById('setVersionLog'); if (vlBtn) vlBtn.click();
     await sleep(50);
     var vsh = document.getElementById('versionSheet');
     var vtxt = vsh ? vsh.textContent : '';
-    ok('version sheet opens with all versions', !!vsh && !vsh.hidden && vsh.querySelectorAll('.fun-card').length >= 10 && vtxt.indexOf('v1.0') >= 0 && vtxt.indexOf('v1.16') >= 0 && vtxt.indexOf('当前') >= 0);
+    ok('version sheet opens with all versions', !!vsh && !vsh.hidden && vsh.querySelectorAll('.fun-card').length >= 10 && vtxt.indexOf('v1.0') >= 0 && vtxt.indexOf('v1.17') >= 0 && vtxt.indexOf('当前') >= 0);
     ok('version log contains history entries', vtxt.indexOf('首次发布') >= 0 && vtxt.indexOf('长线体验大修') >= 0 && vtxt.indexOf('金色小鱼与放置深度') >= 0);
     if (vsh) { var vc = document.getElementById('versionClose'); if (vc) vc.click(); }
     var setClose2 = document.getElementById('setClose'); if (setClose2) setClose2.click();
@@ -429,10 +429,21 @@ const pageTests = `(async function () {
     var petsBefore = st.pets, moodBefore = st.mood, coinsBefore = st.coins, expBefore = st.exp;
     D.autoPetTick(Date.now() + 7000);
     ok('auto-pet clicks cat periodically', st.pets > petsBefore && st.mood > moodBefore, 'pets=' + st.pets + ' mood=' + st.mood);
-    ok('auto-pet does not produce coins or exp', st.coins === coinsBefore && st.exp === expBefore, 'coins=' + st.coins + ' exp=' + st.exp);
-    var petsB2 = st.pets;
+    var autoClicks = st.pets - petsBefore;
+    ok('auto-pet gives fixed small coins and exp', st.coins - coinsBefore === 2 * autoClicks && st.exp - expBefore === autoClicks, 'clicks=' + autoClicks + ' coins+' + (st.coins - coinsBefore) + ' exp+' + (st.exp - expBefore));
+    var petsB2 = st.pets, coinsB2 = st.coins, expB2 = st.exp;
     D.applyAutoPets(3);
-    ok('offline auto-pet grants pet rewards', st.pets === petsB2 + 3, st.pets);
+    ok('offline auto-pet grants fixed rewards', st.pets === petsB2 + 3 && st.coins - coinsB2 === 6 && st.exp - expB2 === 3, st.pets);
+
+    ok('auto-pet levels shorten interval below 1s', D.autoPetInterval(1) === 6 && D.autoPetInterval(5) < 1 && D.autoPetInterval(10) < D.autoPetInterval(5), D.autoPetInterval(1) + ' / ' + D.autoPetInterval(5) + ' / ' + D.autoPetInterval(10));
+    st = fresh(function (s) { s.exp = D.newExpForLevel(12); s.coins = 1000000; s.upgrades = {}; });
+    for (var api = 0; api < 10; api++) D.buyUpgrade('autopet');
+    ok('auto-pet upgrades to level 10', D.autoPetLevel() === 10 && st.upgrades.autopet === 10 && st.coins === 1000000 - 5000, 'lv=' + D.autoPetLevel() + ' coins=' + st.coins);
+    D.buyUpgrade('autopet');
+    ok('auto-pet stops at max level', D.autoPetLevel() === 10 && st.coins === 1000000 - 5000, 'coins=' + st.coins);
+    var p0 = st.pets;
+    D.autoPetTick(Date.now() + 1000);
+    ok('max-level auto-pet clicks multiple times per second', st.pets >= p0 + 2, 'delta=' + (st.pets - p0));
 
     st = fresh(function (s) { s.exp = D.newExpForLevel(31); s.rebirths = 1; s.rebirthUp = { startLv: 10, autoRebirth: 1 }; s.autoToggles = {}; s.asleep = false; s.trial = null; });
     D.autoTick(Date.now());

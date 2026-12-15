@@ -138,7 +138,7 @@
     { id: 'charm',      name: '幸运御守',   ico: '🧧', price: 6500, cur: 'coins', desc: '金色小鱼出现概率 +8%，Buff 延长至 45 秒' },
     { id: 'aquarium',   name: '生态鱼缸',   ico: '🐠', price: 18,   cur: 'fish',  desc: '小鱼干收益 +20%' },
     { id: 'planetarium',name: '星空投影仪', ico: '🌌', price: 9000, cur: 'coins', desc: '离线上限 +2 小时' },
-    { id: 'autopet',    name: '自动猫爪',   ico: '🖱️', price: 500, cur: 'coins', fixed: true, desc: '前期减负：每 6 秒自动抚摸一次，只增加少量心情与亲密度（不产出金币/经验，离线也累计）' },
+    { id: 'autopet',    name: '自动猫爪',   ico: '🖱️', price: 500, cur: 'coins', fixed: true, max: 10, desc: '前期减负：每 x 秒自动抚摸一次，固定 ◉2 金币与 ✨1 经验，升级缩短间隔（离线也累计）' },
     { id: 'vitamin',    name: '常备维生素', ico: '💊', price: 7000, cur: 'coins', desc: '健康自然恢复 +50%，健康流失 -20%' },
     { id: 'vault',       name: '黄金存钱罐', ico: '🐷', price: 150000,  cur: 'coins', desc: '所有金币收益 +20%' },
     { id: 'greenhouse',  name: '猫薄荷温室', ico: '🌱', price: 300000,  cur: 'coins', desc: '所有经验收益 +25%' },
@@ -510,8 +510,13 @@
   ];
 
   /* ---------------- 版本更新日志 ---------------- */
-  var GAME_VERSION = 'v1.16';
+  var GAME_VERSION = 'v1.17';
   var VERSION_LOG = [
+    { version: 'v1.17', date: '2026-12-15', title: '自动猫爪可升级', changes: [
+      '自动猫爪可升级到 Lv.10：每级缩短自动点击间隔，从 6 秒缩短到约 0.41 秒，高等级每秒可以点击多次（间隔可低于 1 秒）。',
+      '每次自动点击固定产出 ◉2 金币、✨1 经验与少量心情/亲密度，不受收益倍率影响；金币和经验只支撑前期，中后期可忽略。',
+      '自动猫爪所有等级均为固定的 500 金币升级，不随玩家等级或工坊产出涨价；转生后重新解锁和升级。'
+    ] },
     { version: 'v1.16', date: '2026-12-15', title: '自动猫爪定位调整', changes: [
       '自动猫爪改为固定 500 金币，不再随等级或工坊产出涨价；转生后重新购买即可在新一轮前期使用。',
       '自动猫爪每 6 秒只增加少量心情与亲密度，不再提供金币、经验或连击奖励，离线同样只累计这些基础收益；越到后期存在感越低。'
@@ -1904,30 +1909,54 @@
     if (changed) { dirty = true; save(); }
   }
   function autoEnabled(id) { return !S.autoToggles || S.autoToggles[id] !== false; }
+  function autoPetMaxLevel() { return 10; }
+  function autoPetLevel() {
+    var v = S && S.upgrades ? S.upgrades.autopet : 0;
+    v = Number(v);
+    if (!isFinite(v) || v <= 0) return 0;
+    return Math.min(autoPetMaxLevel(), Math.floor(v));
+  }
+  function autoPetInterval(lv) {
+    lv = Math.max(1, Math.min(autoPetMaxLevel(), Math.floor(lv || 1)));
+    return 6 / (1 + 1.5 * (lv - 1));
+  }
+  function autoPetIntervalText(sec) {
+    var v = sec >= 1 ? Math.round(sec * 10) / 10 : Math.round(sec * 100) / 100;
+    return v + ' 秒';
+  }
   function applyAutoPets(n) {
     if (!(n > 0)) return;
+    var clicks = Math.min(300, Math.floor(n));
+    if (clicks <= 0) return;
     var aid = S.activeCat;
-    for (var i = 0; i < n; i++) {
-      S.pets++;
-      S.mood = clamp(S.mood + 1.5, 0, 100);
-      S.affinity[aid] = (S.affinity[aid] || 0) + 1;
-      bump('pet');
-    }
+    S.pets += clicks;
+    S.mood = clamp(S.mood + 1.5 * clicks, 0, 100);
+    S.affinity[aid] = (S.affinity[aid] || 0) + clicks;
+    addCoinsRaw(2 * clicks);
+    addExpRaw(clicks);
+    for (var i = 0; i < clicks; i++) bump('pet');
   }
   function autoPetOnce() {
     S.pets++;
     S.mood = clamp(S.mood + 1.5, 0, 100);
     S.affinity[S.activeCat] = (S.affinity[S.activeCat] || 0) + 1;
+    addCoinsRaw(2);
+    addExpRaw(1);
     bump('pet');
     petReact();
     dirty = true;
   }
   function autoPetTick(now) {
-    if (!S || !S.upgrades || !S.upgrades.autopet) return;
+    var lv = autoPetLevel();
+    if (!lv) return;
     if (activeAway() || S.asleep) return;
-    if (now - lastAutoPetAt < 6000) return;
-    lastAutoPetAt = now;
-    autoPetOnce();
+    var intervalMs = autoPetInterval(lv) * 1000;
+    if (!lastAutoPetAt || now - lastAutoPetAt > Math.max(3000, intervalMs * 3)) { lastAutoPetAt = now; return; }
+    var guard = 0;
+    while (now - lastAutoPetAt >= intervalMs && guard++ < 50) {
+      lastAutoPetAt += intervalMs;
+      autoPetOnce();
+    }
   }
   function autoTick(now) {
     var ru = S.rebirthUp || {};
@@ -1980,8 +2009,10 @@
         if (!acted) break;
       }
     }
-    if (S.upgrades && S.upgrades.autopet && !S.asleep && !activeAway()) {
-      var petN = Math.min(300, Math.floor(awayMs / 6000));
+    var autoPetLv = autoPetLevel();
+    if (autoPetLv && !S.asleep && !activeAway()) {
+      var petIntervalMs = autoPetInterval(autoPetLv) * 1000;
+      var petN = Math.min(300, Math.floor(awayMs / Math.max(50, petIntervalMs)));
       if (petN > 0) { applyAutoPets(petN); report.autoPets = petN; }
     }
     if (S.autoBuy && S.autoBuy.on && S.managers) {
@@ -2873,6 +2904,18 @@
   function buyUpgrade(id) {
     var u = upgradeById(id);
     if (!u) return;
+    if (id === 'autopet') {
+      var apLv = autoPetLevel();
+      if (apLv >= autoPetMaxLevel()) { toast('自动猫爪已经满级'); return; }
+      if (S.coins < 500) { toast('资源不足～'); return; }
+      S.coins -= 500;
+      S.upgrades.autopet = apLv + 1;
+      lastAutoPetAt = Date.now();
+      toast('自动猫爪升到 Lv.' + (apLv + 1) + '：每 ' + autoPetIntervalText(autoPetInterval(apLv + 1)) + ' 秒点击一次');
+      burst('spark', 10);
+      save(); refreshCurrent();
+      return;
+    }
     if (u.repeat) {
       if (!canAfford(u)) { toast('资源不足～'); return; }
       if (u.cur === 'fish') S.fish -= u.price; else S.coins -= u.price;
@@ -3698,15 +3741,16 @@
       }).join('') + '</span></div>' +
       '<div class="mini-note">店长会按策略用金币自动升级对应设施（稳健留 60% / 均衡留 35% / 激进留 15%）；已自动升级 ' + ((S.autoBuy && S.autoBuy.count) || 0) + ' 次</div>' +
       '</div>';
-    if (S.upgrades && S.upgrades.autopet) {
-      html += '<div class="fun-card"><div class="row-title">🤖 自动猫爪<span class="pill good">已启用</span></div>' +
-        '<div class="mini-note">固定 500 金币；每 6 秒自动抚摸一次，只增加少量心情与亲密度，不产出金币或经验；离线也累计。</div></div>';
+    var apLv = autoPetLevel(), apMax = autoPetMaxLevel();
+    if (apLv >= apMax) {
+      html += '<div class="fun-card"><div class="row-title">🖱️ 自动猫爪<span class="pill good">Lv.' + apLv + '/' + apMax + ' · 已满级</span></div>' +
+        '<div class="mini-note">每 ' + autoPetIntervalText(autoPetInterval(apLv)) + ' 秒自动抚摸一次；每次固定 ◉2 金币、✨1 经验与少量心情/亲密度（不受收益倍率影响）。</div></div>';
     } else {
-      var ap = upgradeById('autopet');
-      var apPrice = ap ? upgradePrice(ap) : 0;
-      html += '<div class="fun-card"><div class="row-title">🤖 自动猫爪<span class="pill">可升级</span></div>' +
-        '<div class="mini-note">' + (ap ? ap.desc : '') + '</div>' +
-        '<div class="fun-row"><button class="btn primary' + (S.coins < apPrice ? ' off' : '') + '" data-buyup="autopet">◉ ' + fmtNum(apPrice) + ' 购买</button></div></div>';
+      var apCur = apLv > 0 ? ('当前 Lv.' + apLv + '：每 ' + autoPetIntervalText(autoPetInterval(apLv)) + ' 秒点击一次；') : '';
+      html += '<div class="fun-card"><div class="row-title">🖱️ 自动猫爪<span class="pill">' + (apLv > 0 ? 'Lv.' + apLv + '/' + apMax : '可解锁') + '</span></div>' +
+        '<div class="mini-note">' + apCur + '下一级 Lv.' + (apLv + 1) + '：每 ' + autoPetIntervalText(autoPetInterval(apLv + 1)) + ' 秒点击一次（间隔可低于 1 秒）。</div>' +
+        '<div class="mini-note">每次固定 ◉2 金币、✨1 经验与少量心情/亲密度，不受收益倍率影响；升级固定 500 金币，不随玩家等级或工坊产出涨价，适合前期减负。</div>' +
+        '<div class="fun-row"><button class="btn primary' + (S.coins < 500 ? ' off' : '') + '" data-buyup="autopet">◉ 500 ' + (apLv > 0 ? '升级到 Lv.' + (apLv + 1) : '解锁') + '</button></div></div>';
     }
     PRODUCERS.forEach(function (p) {
       var lv = (S.workshop && S.workshop[p.id]) || 0;
@@ -4351,7 +4395,7 @@
     eventNext = 0;
     if (eventEl && eventEl.parentNode) eventEl.parentNode.removeChild(eventEl);
     eventEl = null;
-    onlineSec = 0; lastPetAt = 0; lastAutoPetAt = 0; petCombo = 0;
+    onlineSec = 0; lastPetAt = 0; lastAutoPetAt = Date.now(); petCombo = 0;
     activeRebSeg = 'main';
     autoT = { feed: 0, play: 0, bath: 0, explore: 0 };
   }
@@ -5182,7 +5226,7 @@
       priceAnchorRate: priceAnchorRate, updatePricePeaks: updatePricePeaks, upgradePrice: upgradePrice, decoPrice: decoPrice,
       upgradeById: upgradeById, decoById: decoById, buyUpgrade: buyUpgrade, buyDeco: buyDeco,
       combatPower: combatPower, challengeTick: challengeTick, toggleChallenge: toggleChallenge, renderChallenge: renderChallenge,
-      dispatch: dispatch, finishExped: finishExped, expedCatPick: expedCatPick, activeAway: activeAway, autoEnabled: autoEnabled, autoTick: autoTick, autoPetTick: autoPetTick, applyAutoPets: applyAutoPets,
+      dispatch: dispatch, finishExped: finishExped, expedCatPick: expedCatPick, activeAway: activeAway, autoEnabled: autoEnabled, autoTick: autoTick, autoPetTick: autoPetTick, applyAutoPets: applyAutoPets, autoPetLevel: autoPetLevel, autoPetInterval: autoPetInterval,
       challengeCatHp: challengeCatHp, challengeGearScore: challengeGearScore, challengeEnemyAtk: challengeEnemyAtk, useChallengeSkill: useChallengeSkill, setChallengeStance: setChallengeStance,
       levelCapNow: levelCapNow, levelInfo: levelInfo, addExp: addExp, challengeCooldownLeft: challengeCooldownLeft,
       signIn: signIn, openSignSheet: openSignSheet, renderTasks: renderTasks, renderRebirth: renderRebirth,
