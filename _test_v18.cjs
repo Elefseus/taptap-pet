@@ -57,7 +57,7 @@ const pageTests = `(async function () {
     var signSh0 = document.getElementById('signSheet');
     ok('sign button opens 7-day sheet', !!signSh0 && !signSh0.hidden && signSh0.querySelectorAll('.sign-day').length === 7);
     if (signSh0) signSh0.hidden = true;
-    ok('level cap 100', D.levelInfo(D.newExpForLevel(100)).lv === 100 && D.levelInfo(1e12).lv === 100, D.levelInfo(D.newExpForLevel(100)).lv);
+    ok('level has no cap', D.levelInfo(D.newExpForLevel(150)).lv === 150 && D.levelInfo(D.newExpForLevel(100)).lv === 100, D.levelInfo(D.newExpForLevel(150)).lv);
     var mig = D.normalizeSave({ v: 4, exp: 16548 });
     ok('v4->v5 migration preserves lv60', mig && mig.v === 5 && D.levelInfo(mig.exp).lv === 60, mig && D.levelInfo(mig.exp).lv);
     var noMig = D.normalizeSave({ v: 5, exp: 16548 });
@@ -80,12 +80,12 @@ const pageTests = `(async function () {
     var setBtn2 = document.getElementById('setBtn'); if (setBtn2) setBtn2.click();
     await sleep(40);
     var vlText = (document.getElementById('setBody') || {}).textContent || '';
-    ok('settings shows version log entry and v1.14', vlText.indexOf('版本更新日志') >= 0 && vlText.indexOf('v1.14') >= 0);
+    ok('settings shows version log entry and v1.15', vlText.indexOf('版本更新日志') >= 0 && vlText.indexOf('v1.15') >= 0);
     var vlBtn = document.getElementById('setVersionLog'); if (vlBtn) vlBtn.click();
     await sleep(50);
     var vsh = document.getElementById('versionSheet');
     var vtxt = vsh ? vsh.textContent : '';
-    ok('version sheet opens with all versions', !!vsh && !vsh.hidden && vsh.querySelectorAll('.fun-card').length >= 10 && vtxt.indexOf('v1.0') >= 0 && vtxt.indexOf('v1.14') >= 0 && vtxt.indexOf('当前') >= 0);
+    ok('version sheet opens with all versions', !!vsh && !vsh.hidden && vsh.querySelectorAll('.fun-card').length >= 10 && vtxt.indexOf('v1.0') >= 0 && vtxt.indexOf('v1.15') >= 0 && vtxt.indexOf('当前') >= 0);
     ok('version log contains history entries', vtxt.indexOf('首次发布') >= 0 && vtxt.indexOf('长线体验大修') >= 0 && vtxt.indexOf('金色小鱼与放置深度') >= 0);
     if (vsh) { var vc = document.getElementById('versionClose'); if (vc) vc.click(); }
     var setClose2 = document.getElementById('setClose'); if (setClose2) setClose2.click();
@@ -328,13 +328,13 @@ const pageTests = `(async function () {
 
     st = fresh(function (s) { s.exp = D.newExpForLevel(20) - 5; s.rebirths = 0; });
     D.addExp(99999999);
-    ok('level cap blocks progress before rebirth', D.levelInfo(st.exp).lv === 20 && D.levelCapNow() === 20, 'lv=' + D.levelInfo(st.exp).lv + ' cap=' + D.levelCapNow());
+    ok('level has no cap before rebirth', D.levelInfo(st.exp).lv > 20 && D.levelCapNow() === Infinity, 'lv=' + D.levelInfo(st.exp).lv);
     st.rebirths = 1;
     D.addExp(99999999);
-    ok('rebirth raises level cap', D.levelCapNow() === 35 && D.levelInfo(st.exp).lv === 35, 'lv=' + D.levelInfo(st.exp).lv + ' cap=' + D.levelCapNow());
+    ok('level has no cap after rebirth', D.levelInfo(st.exp).lv > 50, 'lv=' + D.levelInfo(st.exp).lv);
 
-    st = fresh(function (s) { s.exp = D.newExpForLevel(40); s.rebirths = 0; });
-    ok('legacy level above new cap is preserved', D.levelInfo(st.exp).lv === 40 && D.levelCapNow() === 40, 'lv=' + D.levelInfo(st.exp).lv + ' cap=' + D.levelCapNow());
+    st = fresh(function (s) { s.exp = D.newExpForLevel(120); s.rebirths = 0; });
+    ok('high level save is preserved', D.levelInfo(st.exp).lv === 120, 'lv=' + D.levelInfo(st.exp).lv);
 
     var feedCostEl = document.querySelector('.act[data-act="feed"] .act-c');
     ok('home action shows coin symbol and tooltip', !!feedCostEl && feedCostEl.textContent.indexOf('◉') >= 0 && (document.querySelector('.act[data-act="feed"]').getAttribute('title') || '').indexOf('金币') >= 0);
@@ -346,7 +346,7 @@ const pageTests = `(async function () {
     var rt = document.querySelector('#rebirthSeg [data-rebseg="trial"]'); if (rt) rt.click();
     ok('rebirth trial tab shows trials', /试炼挑战/.test(rlist.textContent));
     var ru = document.querySelector('#rebirthSeg [data-rebseg="up"]'); if (ru) ru.click();
-    ok('rebirth upgrade tab shows upgrades', /永久强化/.test(rlist.textContent));
+    ok('rebirth upgrade tab shows upgrades', /永久强化/.test(rlist.textContent) && /轮回起点/.test(rlist.textContent));
     var autoBtn = document.querySelector('[data-autotoggle="autoFeed"]');
     ok('automation toggle appears for owned upgrade', !!autoBtn && /关闭自动/.test(autoBtn.textContent));
     if (autoBtn) autoBtn.click();
@@ -385,6 +385,55 @@ const pageTests = `(async function () {
     var affOrange0 = st.affinity.orange || 0, affShort0 = st.affinity.shorthair || 0;
     D.finishExped(true, true);
     ok('expedition affinity goes to assigned cat', (st.affinity.shorthair || 0) > affShort0 && (st.affinity.orange || 0) === affOrange0, 'orange=' + st.affinity.orange + ' shorthair=' + st.affinity.shorthair);
+
+    st = fresh(function (s) { s.exp = D.newExpForLevel(20); s.rebirthUp = { startLv: 3 }; s.rebirths = 1; });
+    D.doRebirth(null, true);
+    ok('start-level upgrade sets post-rebirth level', D.levelInfo(st.exp).lv === 10, 'lv=' + D.levelInfo(st.exp).lv);
+
+    st = fresh(function (s) { s.exp = D.newExpForLevel(12); s.paw = 1000; });
+    var funTab = document.querySelector('.tab[data-tab="fun"]'); if (funTab) funTab.click();
+    await sleep(20);
+    var funRb = document.querySelector('#funSeg [data-funseg="rebirth"]'); if (funRb) funRb.click();
+    await sleep(20);
+    var rebUp2 = document.querySelector('#rebirthSeg [data-rebseg="up"]'); if (rebUp2) rebUp2.click();
+    await sleep(20);
+    var rlist2 = document.getElementById('rebirthList');
+    var maxScroll = rlist2.scrollHeight - rlist2.clientHeight;
+    if (maxScroll > 30) {
+      rlist2.scrollTop = Math.min(120, maxScroll);
+      var beforeScroll = rlist2.scrollTop;
+      D.renderRebirth();
+      ok('rebirth upgrade rerender keeps scroll position', Math.abs(rlist2.scrollTop - beforeScroll) <= 2, beforeScroll + ' -> ' + rlist2.scrollTop);
+    }
+
+    st = fresh(function (s) { s.exp = D.newExpForLevel(15); });
+    st.challenge.stage = 100; st.challenge.enemyHp = 1e9; st.challenge.active = true; st.challenge.defeated = false; st.challenge.hp = D.challengeCatHp(); st.challenge.stance = 'balance';
+    st.asleep = false; st.exped = null;
+    D.challengeTick();
+    ok('high-level monster can one-shot low-level cat', st.challenge.defeated === true && st.challenge.hp === 0, 'hp=' + st.challenge.hp);
+    ok('monster attack scales with stage', D.challengeEnemyAtk(1) < D.challengeEnemyAtk(20) && D.challengeEnemyAtk(20) < D.challengeEnemyAtk(60), D.challengeEnemyAtk(1) + ' / ' + D.challengeEnemyAtk(20) + ' / ' + D.challengeEnemyAtk(60));
+
+    st = fresh(function (s) { s.exp = D.newExpForLevel(12); s.coins = 1000000; s.upgrades = {}; s.pets = 0; s.mood = 50; s.asleep = false; });
+    D.buyUpgrade('autopet');
+    ok('auto-pet upgrade is purchasable in workshop', st.upgrades.autopet === 1, st.upgrades.autopet);
+    var funTab2 = document.querySelector('.tab[data-tab="fun"]'); if (funTab2) funTab2.click();
+    await sleep(20);
+    var funWork = document.querySelector('#funSeg [data-funseg="work"]'); if (funWork) funWork.click();
+    await sleep(20);
+    ok('workshop shows auto-pet upgrade', /自动猫爪/.test(document.getElementById('workList').textContent));
+    var petsBefore = st.pets, moodBefore = st.mood;
+    D.autoPetTick(Date.now() + 7000);
+    ok('auto-pet clicks cat periodically', st.pets > petsBefore && st.mood > moodBefore, 'pets=' + st.pets + ' mood=' + st.mood);
+    var petsB2 = st.pets;
+    D.applyAutoPets(3);
+    ok('offline auto-pet grants pet rewards', st.pets === petsB2 + 3, st.pets);
+
+    st = fresh(function (s) { s.exp = D.newExpForLevel(31); s.rebirths = 1; s.rebirthUp = { startLv: 10, autoRebirth: 1 }; s.autoToggles = {}; s.asleep = false; s.trial = null; });
+    D.autoTick(Date.now());
+    ok('auto-rebirth waits above boosted start level', st.rebirths === 1 && D.levelInfo(st.exp).lv === 31, 'rebirths=' + st.rebirths + ' lv=' + D.levelInfo(st.exp).lv);
+    st.exp = D.newExpForLevel(42);
+    D.autoTick(Date.now() + 1000);
+    ok('auto-rebirth triggers at its threshold', st.rebirths === 2 && D.levelInfo(st.exp).lv === 31, 'rebirths=' + st.rebirths + ' lv=' + D.levelInfo(st.exp).lv);
 
     st = fresh();
     D.tick();

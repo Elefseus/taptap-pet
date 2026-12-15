@@ -10,7 +10,7 @@
   var MAX_OFFLINE = 8 * 3600 * 1000;     // 离线基础上限 8 小时
   var TICK = 1000;
   var SAVE_V = 5;
-  var LEVEL_CAP = 100;
+  var LEVEL_CAP = Infinity; // 等级没有上限
   var quietMode = false;
 
   /* ---------------- 静态数据 ---------------- */
@@ -138,6 +138,7 @@
     { id: 'charm',      name: '幸运御守',   ico: '🧧', price: 6500, cur: 'coins', desc: '金色小鱼出现概率 +8%，Buff 延长至 45 秒' },
     { id: 'aquarium',   name: '生态鱼缸',   ico: '🐠', price: 18,   cur: 'fish',  desc: '小鱼干收益 +20%' },
     { id: 'planetarium',name: '星空投影仪', ico: '🌌', price: 9000, cur: 'coins', desc: '离线上限 +2 小时' },
+    { id: 'autopet',    name: '自动猫爪',   ico: '🖱️', price: 6000, cur: 'coins', desc: '自动抚摸猫猫：每 6 秒点击一次（离线也会累计）' },
     { id: 'vitamin',    name: '常备维生素', ico: '💊', price: 7000, cur: 'coins', desc: '健康自然恢复 +50%，健康流失 -20%' },
     { id: 'vault',       name: '黄金存钱罐', ico: '🐷', price: 150000,  cur: 'coins', desc: '所有金币收益 +20%' },
     { id: 'greenhouse',  name: '猫薄荷温室', ico: '🌱', price: 300000,  cur: 'coins', desc: '所有经验收益 +25%' },
@@ -327,12 +328,13 @@
     { id: 'exp',         ico: '📘', name: '智慧祝福',   max: 25, base: 2,  growth: 1.65, desc: '经验收益 +10%/级' },
     { id: 'offline',     ico: '🌙', name: '长夜守候',   max: 6,  base: 4,  growth: 2,    desc: '离线上限 +2 小时/级（基础 8 小时）' },
     { id: 'start',       ico: '🎁', name: '启程红包',   max: 15, base: 2,  growth: 1.5,  desc: '转生后初始金币 +150/级' },
+    { id: 'startLv',     ico: '🚀', name: '轮回起点',   max: 10, base: 10, growth: 1.65, desc: '转生后从 Lv.4 开始，每级 +3 起始等级（最高 Lv.31）' },
     { id: 'aff',         ico: '💞', name: '亲密羁绊',   max: 10, base: 3,  growth: 1.8,  desc: '亲密度获取 +15%/级' },
     { id: 'autoFeed',    ico: '🍚', name: '自动喂食器', max: 1,  base: 8,  growth: 1,    desc: '饱食低于 55 时自动喂食（每 20 秒）' },
     { id: 'autoPlay',    ico: '🎾', name: '自动逗猫棒', max: 1,  base: 15, growth: 1,    desc: '心情低于 70 时自动陪玩（每 25 秒）' },
     { id: 'autoBath',    ico: '🛁', name: '自动泡泡机', max: 1,  base: 25, growth: 1,    desc: '清洁低于 60 时自动洗澡（每 40 秒）' },
     { id: 'autoExplore', ico: '🧭', name: '自动探险队', max: 1,  base: 60, growth: 1,    desc: '自动派猫去当前最高级已解锁区域探险' },
-    { id: 'autoRebirth', ico: '🔄', name: '轮回法阵',   max: 1,  base: 200, growth: 1,   desc: '达到 Lv.30 时自动转生（需已转生 1 次）' }
+    { id: 'autoRebirth', ico: '🔄', name: '轮回法阵',   max: 1,  base: 200, growth: 1,   desc: '达到自动转生等级时自动转生（Lv.30 起，始终高于起始等级 10 级；需已转生 1 次）' }
   ];
 
   var TRIALS = [
@@ -508,8 +510,15 @@
   ];
 
   /* ---------------- 版本更新日志 ---------------- */
-  var GAME_VERSION = 'v1.14';
+  var GAME_VERSION = 'v1.15';
   var VERSION_LOG = [
+    { version: 'v1.15', date: '2026-12-15', title: '等级无上限、起始等级强化、怪物固定攻击与自动猫爪', changes: [
+      '等级不再有上限：取消转生等级上限与经验封顶，等级可以持续提升，旧存档等级原样保留。',
+      '新增转生强化「轮回起点」：每级让转生后的起始等级 +3（最高 Lv.31）；试炼仍从 Lv.1 开始；自动转生会等到比起始等级高 10 级（至少 Lv.30）再触发。',
+      '猫猫挑战的怪物改为按层数递增的固定攻击力，不再按猫猫体力百分比计算；高等级怪物可以一击击倒等级不足的猫猫，界面会提示秒杀风险。',
+      '工坊新增「自动猫爪」升级：每 6 秒自动抚摸猫猫一次，离线也会累计心情、亲密度与经验。',
+      '修复转生和工坊页面在点击升级后滚动位置跳回顶部的问题。'
+    ] },
     { version: 'v1.14', date: '2026-12-15', title: '探险指派、自动化开关与界面精简', changes: [
       '小屋互动按钮现在明确显示金币变化（◉−5 / ◉+3 / ◉−2），并补充了按钮说明。',
       '探险可以指派任意已拥有的猫咪；派空闲猫咪出门时，陪伴猫会留在小屋继续互动、挑战和接小鱼。',
@@ -933,8 +942,6 @@
     if (!(o.challenge.enemyHp > 0)) o.challenge.enemyHp = challengeMaxHp(o.challenge.stage);
     o.legacyLevelCap = Math.max(0, Math.floor(num(o.legacyLevelCap, 0)));
     var lvNow = levelInfo(o.exp || 0).lv;
-    var baseCap = Math.min(LEVEL_CAP, 20 + 15 * Math.max(0, Math.floor(num(o.rebirths, 0))));
-    if (lvNow > baseCap) o.legacyLevelCap = Math.max(o.legacyLevelCap, lvNow);
     for (var ui = 0; ui < UNLOCK_DEFS.length; ui++) {
       if (lvNow >= UNLOCK_DEFS[ui].lv) o.unlocked[UNLOCK_DEFS[ui].key] = true;
     }
@@ -1088,11 +1095,7 @@
     if (lv > 30) n = Math.round(n * Math.pow(1.16, lv - 30));
     return n;
   }
-  function levelCapNow() {
-    var cap = Math.min(LEVEL_CAP, 20 + 15 * Math.max(0, (S && S.rebirths) || 0));
-    var legacy = Math.min(LEVEL_CAP, Math.max(0, (S && S.legacyLevelCap) || 0));
-    return Math.max(cap, legacy);
-  }
+  function levelCapNow() { return Infinity; }
   function newExpForLevel(lv) {
     var acc = 0;
     for (var i = 1; i < lv && i < LEVEL_CAP; i++) acc += levelNeed(i);
@@ -1323,14 +1326,9 @@
   function addExpRaw(n) {
     n = Math.max(0, Math.round(n));
     if (n <= 0) return 0;
-    var cap = levelCapNow();
-    var maxExp = Math.max(0, newExpForLevel(cap + 1) - 1);
     var before = levelInfo(S.exp).lv;
-    S.exp = Math.min(Math.max(S.exp, 0) + n, maxExp);
+    S.exp = Math.max(S.exp, 0) + n;
     var after = levelInfo(S.exp).lv;
-    if (after >= cap && before < cap && !quietMode) {
-      setTimeout(function () { toast('💡 已达到当前等级上限 Lv.' + cap + '，转生可以继续提高上限'); }, 900);
-    }
     if (after > before) {
       S.coins += 8;
       var s = stageOf(after);
@@ -1714,11 +1712,18 @@
     v *= 1 + (S.rebirths || 0) * 0.10;
     return Math.max(1, Math.floor(v * 2));
   }
-  function resetRun() {
+  function rebirthStartLevel() {
+    var lv = Math.max(0, Math.min(10, (S.rebirthUp && S.rebirthUp.startLv) || 0));
+    return 1 + lv * 3;
+  }
+  function autoRebirthLevel() {
+    return Math.max(30, rebirthStartLevel() + 10);
+  }
+  function resetRun(skipStartLevel) {
     S.runCount = (S.runCount || 0) + 1;
     S.runStats = {};
     S.runGoalsClaimed = [];
-    S.exp = 0;
+    S.exp = skipStartLevel ? 0 : newExpForLevel(rebirthStartLevel());
     S.coins = 50 + 150 * (((S.rebirthUp && S.rebirthUp.start) || 0));
     S.fish = 0;
     S.sat = 72; S.mood = 76; S.clean = 84; S.energy = 80; S.health = 100;
@@ -1818,7 +1823,7 @@
       return;
     }
     pendingTrialId = ''; pendingTrialUntil = 0;
-    resetRun();
+    resetRun(true);
     S.trial = id;
     if (!S.trials) S.trials = {};
     toast('开始试炼：' + tr.ico + tr.name + ' —— 达到 Lv.' + tr.target + ' 通关');
@@ -1894,6 +1899,25 @@
     if (changed) { dirty = true; save(); }
   }
   function autoEnabled(id) { return !S.autoToggles || S.autoToggles[id] !== false; }
+  function applyAutoPets(n) {
+    if (!(n > 0)) return;
+    var petBuff = Date.now() < goldPetUntil ? 2 : 1;
+    for (var i = 0; i < n; i++) {
+      petCombo++;
+      S.pets++;
+      if (petCombo % 3 === 1) gainCoins(petBuff * (1 + (activeSkill().petCoin || 0)) * (S.upgrades.scratch ? 1.5 : 1));
+      S.mood = clamp(S.mood + 2.2 * petBuff, 0, 100);
+      addAff(petBuff);
+      bump('pet');
+      addExp(petBuff);
+    }
+  }
+  function autoPetTick(now) {
+    if (!S || !S.upgrades || !S.upgrades.autopet) return;
+    if (activeAway() || S.asleep) return;
+    if (now - lastPetAt < 6000) return;
+    pet();
+  }
   function autoTick(now) {
     var ru = S.rebirthUp || {};
     if (!ru.autoFeed && !ru.autoPlay && !ru.autoBath && !ru.autoExplore && !ru.autoRebirth) return;
@@ -1907,7 +1931,7 @@
       for (var i = 0; i < ZONES.length; i++) if (lv >= ZONES[i].minLv) pz = ZONES[i];
       if (pz && !canDispatch(pz)) { autoT.explore = now; dispatch(pz.id); did = true; }
     }
-    if (ru.autoRebirth && autoEnabled('autoRebirth') && !S.trial && (S.rebirths || 0) >= 1 && levelInfo(S.exp).lv >= 30) { doRebirth(null, true); did = true; }
+    if (ru.autoRebirth && autoEnabled('autoRebirth') && !S.trial && (S.rebirths || 0) >= 1 && levelInfo(S.exp).lv >= autoRebirthLevel()) { doRebirth(null, true); did = true; }
     if (did) save();
   }
   function offlineAutoExplore(awayMs, ru) {
@@ -1933,7 +1957,7 @@
     return cycles;
   }
   function runOfflineAuto(before, awayMs, now) {
-    var report = { care: { feed: 0, play: 0, bath: 0 }, managerBuys: 0, autoExploreRuns: 0, autoRebirth: 0, catsGained: 0, gearGained: 0, eventsPending: false };
+    var report = { care: { feed: 0, play: 0, bath: 0 }, managerBuys: 0, autoExploreRuns: 0, autoRebirth: 0, catsGained: 0, gearGained: 0, eventsPending: false, autoPets: 0 };
     var ru = S.rebirthUp || {};
     var guard = 0;
     if (!S.asleep && !activeAway()) {
@@ -1945,6 +1969,10 @@
         if (!acted) break;
       }
     }
+    if (S.upgrades && S.upgrades.autopet && !S.asleep && !activeAway()) {
+      var petN = Math.min(300, Math.floor(awayMs / 6000));
+      if (petN > 0) { applyAutoPets(petN); report.autoPets = petN; }
+    }
     if (S.autoBuy && S.autoBuy.on && S.managers) {
       var buysBefore = S.autoBuy.count || 0;
       for (var step = 0; step < 200; step++) {
@@ -1955,7 +1983,7 @@
     if (ru.autoExplore && autoEnabled('autoExplore') && !before.hadExped && !S.trial) {
       report.autoExploreRuns = offlineAutoExplore(awayMs, ru);
     }
-    if (ru.autoRebirth && autoEnabled('autoRebirth') && !S.trial && !S.exped && (S.rebirths || 0) >= 1 && levelInfo(S.exp).lv >= 30) {
+    if (ru.autoRebirth && autoEnabled('autoRebirth') && !S.trial && !S.exped && (S.rebirths || 0) >= 1 && levelInfo(S.exp).lv >= autoRebirthLevel()) {
       doRebirth(null, true);
       report.autoRebirth = 1;
     }
@@ -3019,11 +3047,11 @@
     var hp = 160 + lv * 14 + ((S.rebirths || 0) * 40) + ((S.starReset || 0) * 80) + ((typeof S.health === 'number' ? S.health : 100) * 3) + gs.def * 500;
     return Math.max(100, Math.round(hp));
   }
-  function challengeEnemyAtkPct(stage) {
+  function challengeEnemyAtk(stage) {
     stage = Math.max(1, stage || 1);
-    var p = 0.045 + Math.min(0.05, Math.floor((stage - 1) / 20) * 0.006);
-    if (stage % 10 === 0) p += 0.02;
-    return p;
+    var atk = 34 * Math.pow(1.06, stage - 1);
+    if (stage % 10 === 0) atk *= 1.35;
+    return Math.max(1, Math.round(atk));
   }
   function combatPowerParts() {
     var ps = prodPerSec();
@@ -3071,7 +3099,7 @@
     if (c.enemyHp <= 0) { challengeWin(c.stage); dirty = true; return; }
     var gs = challengeGearScore();
     var taken = stance.taken * (1 - gs.def) * (focus ? 0.8 : 1);
-    var dmgTaken = Math.max(1, Math.round(maxHp * challengeEnemyAtkPct(c.stage) * taken));
+    var dmgTaken = Math.max(1, Math.round(challengeEnemyAtk(c.stage) * taken));
     c.hp = Math.max(0, c.hp - dmgTaken);
     if (stance.regen) c.hp = Math.min(maxHp, c.hp + maxHp * stance.regen);
     if (c.hp <= 0) {
@@ -3142,7 +3170,7 @@
     if (!(c.enemyHp > 0)) c.enemyHp = challengeMaxHp(c.stage);
     var mob = challengeMob(c.stage);
     box.innerHTML = '<div class="fun-card"><div class="row-title">⚔️ 猫猫挑战<span class="pill">最高 ' + fmtNum(c.best || 0) + ' 层</span></div>' +
-      '<div class="mini-note">猫猫会自动战斗；切换战术并手动释放技能。击败 1 层得随机设施精通 XP，每 10 层掉一件装备。</div>' +
+      '<div class="mini-note">猫猫会自动战斗；切换战术并手动释放技能。击败 1 层得随机设施精通 XP，每 10 层掉一件装备。怪物攻击力随层数增长，高等级怪物可能一击击倒低等级猫猫。</div>' +
       '<div class="ch-arena">' +
         '<div class="ch-side"><div class="ch-emoji" id="chIco">' + mob.ico + '</div><div class="ch-name" id="chMobName">' + mob.name + '</div><div class="mini-note" id="chStage">第 ' + fmtNum(c.stage) + ' 层' + (mob.boss ? ' · 首领' : '') + '</div></div>' +
         '<div class="ch-vs">VS</div>' +
@@ -3182,11 +3210,11 @@
     el = $('chMobName'); if (el) el.textContent = mob.name;
     el = $('chStage'); if (el) el.textContent = '第 ' + fmtNum(c.stage) + ' 层' + (mob.boss ? ' · 首领' : '');
     el = $('chHpFill'); if (el) el.style.width = clamp(enemyHp / maxEnemyHp * 100, 0, 100).toFixed(1) + '%';
-    var atkPct = challengeEnemyAtkPct(c.stage) * 100;
-    el = $('chHpText'); if (el) el.textContent = '怪物 HP ' + fmtNum(Math.max(0, Math.ceil(enemyHp))) + ' / ' + fmtNum(maxEnemyHp) + ' · 攻击 ' + atkPct.toFixed(1) + '% 体力/秒';
+    var enemyAtk = challengeEnemyAtk(c.stage);
+    el = $('chHpText'); if (el) el.textContent = '怪物 HP ' + fmtNum(Math.max(0, Math.ceil(enemyHp))) + ' / ' + fmtNum(maxEnemyHp) + ' · 攻击力 ' + fmtNum(enemyAtk) + '/秒';
     var catFill = $('chCatHpFill'); if (catFill) catFill.style.width = clamp(hp / maxHp * 100, 0, 100).toFixed(1) + '%';
     var taken = stance.taken * (1 - gs.def) * (focus ? 0.8 : 1);
-    var dmgSec = Math.max(1, Math.round(maxHp * challengeEnemyAtkPct(c.stage) * taken));
+    var dmgSec = Math.max(1, Math.round(enemyAtk * taken));
     var catTxt = $('chCatHpText'); if (catTxt) catTxt.textContent = c.defeated ? '体力 0 / ' + fmtNum(maxHp) + ' · 已累倒' : '体力 ' + fmtNum(Math.ceil(hp)) + ' / ' + fmtNum(maxHp) + ' · 承伤 ' + fmtNum(dmgSec) + '/秒';
     el = $('chPower'); if (el) el.textContent = fmtNum(parts.total);
     el = $('chPowerBreak'); if (el) el.textContent = '战力构成：养成 +' + fmtNum(parts.base) + ' · 工坊 +' + fmtNum(parts.prod) + ' · 装备增伤 +' + Math.round(parts.gearAtk * 100) + '% · 装备减伤 ' + Math.round(gs.def * 100) + '%';
@@ -3201,6 +3229,7 @@
     el = $('chAdvice');
     if (el) {
       if (c.defeated) el.textContent = '😵 猫猫累倒了：点击「重新挑战」，试试坚守/均衡，或用呼噜疗愈、猫爪猛击。';
+      else if (dmgSec >= maxHp) el.textContent = '☠️ 怪物攻击力 ' + fmtNum(dmgSec) + '/秒 已超过猫猫满体力 ' + fmtNum(maxHp) + '，会被一击秒杀！先升级、换减伤装备，或试试「坚守」/「专注凝视」。';
       else if (!c.active) el.textContent = '▶ 点击开始挑战：先看「预计击杀」和「预计存活」，决定用强攻抢伤害还是坚守拖时间。';
       else if (killSec <= surviveSec) el.textContent = '⚔️ 当前战术可在 ' + killSec + ' 秒内击杀（存活约 ' + (surviveSec >= 999 ? '∞' : surviveSec + ' 秒') + '），继续推进吧！' + (focus ? ' 专注凝视生效中。' : '');
       else if (killSec <= surviveSec * 1.25) el.textContent = '🛡️ 只差一点！用「呼噜疗愈」或「猫爪猛击」补伤害，或切换战术试试。';
@@ -3300,7 +3329,7 @@
   function renderShop() {
     var ul = $('shopList');
     if (!ul) return;
-    ul.innerHTML = '<div class="mini-note">💡 永久道具的价格会随当前工坊产出上涨；「可重复购买」的补给保持固定价格。</div>' + UPGRADES.map(function (u) {
+    ul.innerHTML = '<div class="mini-note">💡 永久道具的价格会随当前工坊产出上涨；「可重复购买」的补给保持固定价格。</div>' + UPGRADES.filter(function (u) { return u.id !== 'autopet'; }).map(function (u) {
       var owned = !!S.upgrades[u.id] && !u.repeat;
       var price = upgradePrice(u);
       var can = canAfford(u, price);
@@ -3440,11 +3469,9 @@
     applyCatLook();
     if (el.stage) el.stage.classList.toggle('night', !!S.asleep);
 
-    var capNow = levelCapNow();
-    var atCap = li.lv >= capNow;
-    el.lvText.textContent = 'Lv.' + li.lv + (atCap ? ' MAX' : '');
-    el.lvText.title = '当前等级上限 Lv.' + capNow + '（每次转生 +15，最高 Lv.100）';
-    el.lvFill.style.width = (atCap ? 100 : (li.cur / li.need * 100)).toFixed(1) + '%';
+    el.lvText.textContent = 'Lv.' + li.lv;
+    el.lvText.title = '等级没有上限，继续累积经验升级吧';
+    el.lvFill.style.width = clamp(li.cur / li.need * 100, 0, 100).toFixed(1) + '%';
     el.coinNum.textContent = fmtNum(S.coins);
     el.fishNum.textContent = fmtNum(S.fish || 0);
 
@@ -3637,6 +3664,7 @@
   function renderWork() {
     var box = $('workList');
     if (!box) return;
+    var keepScroll = box.scrollTop;
     var li = levelInfo(S.exp).lv;
     var m = prodMult();
     var ps = prodPerSec();
@@ -3659,6 +3687,16 @@
       }).join('') + '</span></div>' +
       '<div class="mini-note">店长会按策略用金币自动升级对应设施（稳健留 60% / 均衡留 35% / 激进留 15%）；已自动升级 ' + ((S.autoBuy && S.autoBuy.count) || 0) + ' 次</div>' +
       '</div>';
+    if (S.upgrades && S.upgrades.autopet) {
+      html += '<div class="fun-card"><div class="row-title">🤖 自动猫爪<span class="pill good">已启用</span></div>' +
+        '<div class="mini-note">每 6 秒自动抚摸猫猫一次；离线也会按时间累计心情与亲密度。</div></div>';
+    } else {
+      var ap = upgradeById('autopet');
+      var apPrice = ap ? upgradePrice(ap) : 0;
+      html += '<div class="fun-card"><div class="row-title">🤖 自动猫爪<span class="pill">可升级</span></div>' +
+        '<div class="mini-note">' + (ap ? ap.desc : '') + '</div>' +
+        '<div class="fun-row"><button class="btn primary' + (S.coins < apPrice ? ' off' : '') + '" data-buyup="autopet">◉ ' + fmtNum(apPrice) + ' 购买</button></div></div>';
+    }
     PRODUCERS.forEach(function (p) {
       var lv = (S.workshop && S.workshop[p.id]) || 0;
       var unlocked = li >= p.minLv;
@@ -3689,11 +3727,13 @@
         '</div></div>';
     });
     box.innerHTML = html;
+    box.scrollTop = keepScroll;
   }
 
-  function renderRebirth() {
+  function renderRebirth(resetScroll) {
     var box = $('rebirthList');
     if (!box) return;
+    var keepScroll = resetScroll ? 0 : box.scrollTop;
     var lv = levelInfo(S.exp).lv;
     var gain = rebirthGain();
     var seg = activeRebSeg || 'main';
@@ -3725,12 +3765,13 @@
           var cost = maxed ? 0 : rebirthUpCost(up, ulv);
           var isAuto = !!AUTO_UP_IDS[up.id];
           var autoOn = isAuto && autoEnabled(up.id);
+          var desc = up.id === 'startLv' ? '转生后从 Lv.' + (1 + ulv * 3) + ' 开始；每级 +3 起始等级（最高 Lv.' + (1 + up.max * 3) + '）' : (up.id === 'autoRebirth' ? '达到 Lv.' + autoRebirthLevel() + ' 时自动转生（需已转生 1 次）' : up.desc);
           var status = up.max > 1 ? 'Lv.' + ulv + '/' + up.max : (ulv ? (isAuto ? (autoOn ? '已开启' : '已关闭') : '已拥有') : '未拥有');
           var action = maxed ? (isAuto ? '<button class="btn ' + (autoOn ? 'ghost' : 'primary') + ' small" data-autotoggle="' + up.id + '">' + (autoOn ? '⏸ 关闭自动' : '▶ 开启自动') + '</button>' : '') :
             '<button class="btn primary small' + ((S.paw || 0) < cost ? ' off' : '') + '" data-buyrebirth="' + up.id + '">' + fmtNum(cost) + ' 🐾 升级</button>';
           return '<div class="reb-card' + (maxed ? ' done' : '') + '">' +
             '<div class="trial-head"><b>' + (up.ico || '✨') + ' ' + up.name + '</b><span class="pill">' + status + '</span></div>' +
-            '<div class="mini-note">' + up.desc + '</div>' + action + '</div>';
+            '<div class="mini-note">' + desc + '</div>' + action + '</div>';
         }).join('') + '</div>';
     } else if (seg === 'star') {
       var canStar = (S.rebirths || 0) >= 3 && lv >= 20;
@@ -3753,7 +3794,7 @@
       html += '<div class="fun-card"><div class="row-title">🌟 转生<span class="pill">猫爪印 x' + fmtNum(S.paw || 0) + '</span></div>' +
         '<div class="mini-note">转生会重置等级、金币、小鱼干、道具、工坊与探险；保留猫咪、装饰、成就、亲密度、试炼奖励和猫爪印。</div>' +
         '<div class="mini-note">⚔️ 转生与永久强化会提高工坊产出，从而提升「猫猫挑战」的战力，冲击更高层数。</div>' +
-        '<div class="mini-note">当前等级上限 Lv.' + levelCapNow() + ' · 不转生最高 Lv.20，每次转生上限 +15（最高 Lv.100）。</div>' +
+        '<div class="mini-note">等级没有上限；转生后从 Lv.' + rebirthStartLevel() + ' 开始（可在「强化」中购买「轮回起点」提高起始等级）。</div>' +
         '<div class="mini-note">试炼、永久强化与星尘祭坛已拆分到上方标签，按需切换即可。</div>' +
         '<div class="work-rates"><div class="rate"><span>当前等级</span><b>Lv.' + lv + '</b></div>' +
         '<div class="rate"><span>本轮可得</span><b>' + (lv >= 20 ? fmtNum(gain) + ' 爪印' : 'Lv.20 解锁') + '</b></div>' +
@@ -3789,7 +3830,7 @@
         }).join('') + '</div>';
     }
     box.innerHTML = html;
-    box.scrollTop = 0;
+    box.scrollTop = keepScroll;
   }
 
 
@@ -4119,6 +4160,7 @@
     tickEvent(now);
     checkTrial();
     autoTick(now);
+    autoPetTick(now);
     challengeTick();
     if (currentTab === 'challenge') updateChallengeHud();
     updatePricePeaks();
@@ -4152,7 +4194,7 @@
     { ico: '🍚', title: '照顾五件事', text: '饱食、心情、清洁、精力会随时间下降；饿着或脏着会让健康下降，精力见底时猫猫会自己找地方睡觉。用下方按钮照顾它，健康低了就喂营养膏。', target: 'stats' },
     { ico: '🎁', title: '签到与礼盒', text: '每天签到可领 7 天循环奖励；小屋礼盒每 3 分钟攒 1 个（每天最多 10 个），离线也会累计，回来一键领取。', target: 'signBtn' },
     { ico: '🎮', title: '逐步解锁的玩法', text: '随着猫咪升级，探险、接小鱼、商店、图鉴和工坊会逐步开放；探险中的事件卡离线归来也会补发，地牢会掉落带铭文的装备。', target: '' },
-    { ico: '⚙️', title: '工坊与自动化', text: '工坊可以安排店长猫自动升级、积累专精；自动喂食/陪玩/洗澡/探险和轮回法阵离线也会结算（归来时弹窗汇总）。达到 Lv.20 可转生；每次转生等级上限 +15（最高 Lv.100），完成 3 次转生后可开启星尘祭坛。', target: '' }
+    { ico: '⚙️', title: '工坊与自动化', text: '工坊可以安排店长猫自动升级、积累专精，还可以购买自动猫爪；自动喂食/陪玩/洗澡/探险和轮回法阵离线也会结算（归来时弹窗汇总）。达到 Lv.20 可转生；等级没有上限，转生后可购买「轮回起点」提高起始等级；完成 3 次转生后可开启星尘祭坛。', target: '' }
   ];
 
   function loadSettings() {
@@ -4752,6 +4794,7 @@
     if (r.cappedMs && r.cappedMs > (r.awayMs || 0) + 60000) lines.push('<div class="mini-note">离线上限已生效，只结算了 ' + fmtTime(r.awayMs || 0) + '（当前上限 ' + (offlineCapMs() / 3600000).toFixed(1) + ' 小时）</div>');
     lines.push('<div class="mini-note">工坊产出：◉' + fmtNum(gain.coins || 0) + ' · ✨' + fmtNum(gain.exp || 0) + ' · 🐟' + fmtNum(gain.fish || 0) + '</div>');
     if (care.feed || care.play || care.bath) lines.push('<div class="mini-note">自动照料：喂食 ' + care.feed + ' 次 · 陪玩 ' + care.play + ' 次 · 洗澡 ' + care.bath + ' 次</div>');
+    if (r.autoPets) lines.push('<div class="mini-note">🤖 自动猫爪抚摸：' + r.autoPets + ' 次</div>');
     if (r.managerBuys) lines.push('<div class="mini-note">店长自动升级：' + r.managerBuys + ' 次</div>');
     if (r.autoExploreRuns) lines.push('<div class="mini-note">自动探险完成：' + r.autoExploreRuns + ' 次' + (r.catsGained ? ' · 新猫咪 +' + r.catsGained : '') + (r.gearGained ? ' · 装备 +' + r.gearGained : '') + '</div>');
     if (r.autoRebirth) lines.push('<div class="mini-note">🔄 轮回法阵已自动转生 1 次</div>');
@@ -4877,7 +4920,7 @@
       var b = e.target.closest('.seg-btn');
       if (!b || !b.getAttribute('data-rebseg')) return;
       activeRebSeg = b.getAttribute('data-rebseg');
-      renderRebirth();
+      renderRebirth(true);
     });
 
     // 面板按钮（事件委托）
@@ -5128,8 +5171,8 @@
       priceAnchorRate: priceAnchorRate, updatePricePeaks: updatePricePeaks, upgradePrice: upgradePrice, decoPrice: decoPrice,
       upgradeById: upgradeById, decoById: decoById, buyUpgrade: buyUpgrade, buyDeco: buyDeco,
       combatPower: combatPower, challengeTick: challengeTick, toggleChallenge: toggleChallenge, renderChallenge: renderChallenge,
-      dispatch: dispatch, finishExped: finishExped, expedCatPick: expedCatPick, activeAway: activeAway, autoEnabled: autoEnabled, autoTick: autoTick,
-      challengeCatHp: challengeCatHp, challengeGearScore: challengeGearScore, useChallengeSkill: useChallengeSkill, setChallengeStance: setChallengeStance,
+      dispatch: dispatch, finishExped: finishExped, expedCatPick: expedCatPick, activeAway: activeAway, autoEnabled: autoEnabled, autoTick: autoTick, autoPetTick: autoPetTick, applyAutoPets: applyAutoPets,
+      challengeCatHp: challengeCatHp, challengeGearScore: challengeGearScore, challengeEnemyAtk: challengeEnemyAtk, useChallengeSkill: useChallengeSkill, setChallengeStance: setChallengeStance,
       levelCapNow: levelCapNow, levelInfo: levelInfo, addExp: addExp, challengeCooldownLeft: challengeCooldownLeft,
       signIn: signIn, openSignSheet: openSignSheet, renderTasks: renderTasks, renderRebirth: renderRebirth,
       renderCats: renderCats, gearPanelHtml: gearPanelHtml, showOfflineReport: showOfflineReport,
