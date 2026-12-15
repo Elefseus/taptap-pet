@@ -184,15 +184,25 @@
     <!-- 工坊 / 转生 / 乐园 -->
     <section class="view" id="view-fun">
       <div class="panel-head">
-        <h2>⚙️ 工坊与轮回</h2>
-        <p>随等级逐步解锁更多玩法，慢慢经营属于你和猫咪的小屋</p>
+        <h2>🛍️ 经营与轮回</h2>
+        <p>经营喵喵工坊、添置道具装饰，再一起转生变强</p>
       </div>
       <div class="seg small" id="funSeg">
         <button class="seg-btn active" data-funseg="work">⚙️ 工坊</button>
+        <button class="seg-btn" data-funseg="shop">🛍️ 商店</button>
         <button class="seg-btn" data-funseg="rebirth">🌟 转生</button>
         <button class="seg-btn" data-funseg="games">🎡 乐园</button>
       </div>
       <div id="workList" class="card-list"></div>
+      <div id="shopPane" hidden>
+        <div class="mini-note">用金币和小鱼干升级道具、添置房间装饰。</div>
+        <div class="seg" id="shopSeg">
+          <button class="seg-btn active" data-seg="upgrade">道具升级</button>
+          <button class="seg-btn" data-seg="deco">房间装饰</button>
+        </div>
+        <div id="shopList" class="card-list"></div>
+        <div id="decoList" class="card-list" hidden></div>
+      </div>
       <div id="rebirthWrap" class="fun-subwrap" hidden>
         <div class="seg small" id="rebirthSeg">
           <button class="seg-btn active" data-rebseg="main">🌟 转生</button>
@@ -205,23 +215,23 @@
       <div id="funList" class="card-list" hidden></div>
     </section>
 
-    <!-- 探险 -->
+    <!-- 冒险：探险 / 挑战 -->
     <section class="view" id="view-explore">
       <div class="panel-head">
-        <h2>🧭 出门探险</h2>
+        <h2>🧭 冒险</h2>
         <p id="exploreSub">派猫咪出门冒险，收获金币、经验与小鱼干</p>
       </div>
-      <div id="expedBox"></div>
-      <div id="zoneList" class="card-list"></div>
-    </section>
-
-    <!-- 挑战 -->
-    <section class="view" id="view-challenge">
-      <div class="panel-head">
-        <h2>⚔️ 猫猫挑战</h2>
-        <p>与不断变强的怪物连续战斗，用你的猫猫战力看看能走多远</p>
+      <div class="seg small" id="advSeg">
+        <button class="seg-btn active" data-advseg="explore">🧭 探险</button>
+        <button class="seg-btn" data-advseg="challenge">⚔️ 挑战</button>
       </div>
-      <div id="challengeBox" class="card-list"></div>
+      <div id="explorePane">
+        <div id="expedBox"></div>
+        <div id="zoneList" class="card-list"></div>
+      </div>
+      <div id="challengePane" hidden>
+        <div id="challengeBox" class="card-list"></div>
+      </div>
     </section>
 
     <!-- 任务 -->
@@ -232,20 +242,6 @@
       </div>
       <div id="dailyList" class="card-list"></div>
       <div id="achList" class="card-list" hidden></div>
-    </section>
-
-    <!-- 商店 -->
-    <section class="view" id="view-shop">
-      <div class="panel-head">
-        <h2>🛍️ 喵喵商店</h2>
-        <p>用金币和小鱼干升级小屋、添置装饰</p>
-      </div>
-      <div class="seg" id="shopSeg">
-        <button class="seg-btn active" data-seg="upgrade">道具升级</button>
-        <button class="seg-btn" data-seg="deco">房间装饰</button>
-      </div>
-      <div id="shopList" class="card-list"></div>
-      <div id="decoList" class="card-list" hidden></div>
     </section>
 
     <!-- 图鉴 -->
@@ -268,11 +264,9 @@
 
   <nav class="tabbar" id="tabbar">
     <button class="tab active" data-tab="home"><span>🏠</span>小屋</button>
-    <button class="tab" data-tab="fun"><span>⚙️</span>工坊<em class="tab-dot" id="funDot" hidden></em></button>
-    <button class="tab" data-tab="explore"><span>🧭</span>探险</button>
-    <button class="tab" data-tab="challenge"><span>⚔️</span>挑战</button>
+    <button class="tab" data-tab="fun"><span>🛍️</span>经营<em class="tab-dot" id="funDot" hidden></em></button>
+    <button class="tab" data-tab="explore"><span>🧭</span>冒险</button>
     <button class="tab" data-tab="tasks"><span>📋</span>任务<em class="tab-dot" id="taskDot" hidden></em></button>
-    <button class="tab" data-tab="shop"><span>🛍️</span>商店</button>
     <button class="tab" data-tab="cats"><span>🐾</span>图鉴</button>
   </nav>
 </div>

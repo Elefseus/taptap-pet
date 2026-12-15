@@ -92,6 +92,13 @@
     { id: 'challengeHp', name: '挑战体魄', ico: '🛡️', base: 18, growth: 1.6, max: 10, desc: '猫猫挑战体力 +12%/级' },
     { id: 'challengeAtk', name: '破魔利爪', ico: '🗡️', base: 20, growth: 1.65, max: 10, desc: '猫猫挑战伤害 +10%/级' }
   ];
+  var POLICIES = [
+    { id: 'balance', name: '均衡', ico: '⚖️', desc: '没有额外偏重，稳定经营。' },
+    { id: 'trade', name: '经营', ico: '💰', desc: '金币与经验收益 +20%；探险奖励 -15%，挑战伤害 -10%。' },
+    { id: 'explore', name: '探险', ico: '🧭', desc: '探险奖励 +30%；工坊产出 -15%。' },
+    { id: 'challenge', name: '挑战', ico: '⚔️', desc: '挑战伤害 +20%、挑战体力 +15%；工坊产出 -15%。' }
+  ];
+  var POLICY_COOLDOWN = 5 * 60 * 1000;
   var MASTERY_CHECKPOINTS = [
     { lv: 10, coins: 0.10, exp: 0, fish: 0, prod: 0, desc: '金币收益 +10%' },
     { lv: 25, coins: 0, exp: 0.10, fish: 0, prod: 0, desc: '经验收益 +10%' },
@@ -116,7 +123,7 @@
     { key: 'games',   lv: 10, name: '幸运乐园', tip: '乐园里有转盘、扭蛋和魔法猫爪矿洞，免费券会随时间恢复。' },
     { key: 'challenge', lv: 14, name: '猫猫挑战', tab: true, tip: '和越来越强的怪物连续战斗；战力来自工坊产出、等级、转生与装备等所有加成。' }
   ];
-  var TAB_UNLOCK = { explore: 'explore', shop: 'shop', cats: 'cats', fun: 'fun', challenge: 'challenge' };
+  var TAB_UNLOCK = { explore: 'explore', fun: 'shop', cats: 'cats' };
 
   var UPGRADES = [
     { id: 'catnip', name: '猫薄荷',    ico: '🌿', price: 25,   cur: 'coins', repeat: true, desc: '立即恢复 20 精力（可重复购买）' },
@@ -149,7 +156,9 @@
     { id: 'atelier',     name: '大师工坊',   ico: '🛠️', price: 120,     cur: 'fish',  desc: '设施升级花费 -15%' },
     { id: 'observatory', name: '星空观测台', ico: '🌠', price: 600000,  cur: 'coins', desc: '所有工坊产出 +20%' },
     { id: 'moonpond',    name: '月光鱼池',   ico: '🌙', price: 180,     cur: 'fish',  desc: '鱼干收益 +40%' },
-    { id: 'royalcrown',  name: '猫王皇冠',   ico: '👑', price: 1000000, cur: 'coins', desc: '金币与经验收益 +15%' }
+    { id: 'royalcrown',  name: '猫王皇冠',   ico: '👑', price: 1000000, cur: 'coins', desc: '金币与经验收益 +15%' },
+    { id: 'dust_exchange', name: '鱼干换装备粉尘', ico: '🧹', price: 5, cur: 'fish', repeat: true, desc: '消耗 5 小鱼干，换取 25 装备粉尘（可重复购买）' },
+    { id: 'fish_exchange', name: '金币换小鱼干', ico: '🐟', price: 5000, cur: 'coins', repeat: true, desc: '消耗金币换取 1 小鱼干；价格随当前金币产出上涨（可重复购买）' }
   ];
 
   var DECOS = [
@@ -514,8 +523,17 @@
   ];
 
   /* ---------------- 版本更新日志 ---------------- */
-  var GAME_VERSION = 'v1.19';
+  var GAME_VERSION = 'v1.20';
   var VERSION_LOG = [
+    { version: 'v1.20', date: '2026-12-15', title: 'P0 体验优化：导航精简、方针兑换与 TapTap 接入', changes: [
+      '底部导航精简为 5 个标签：小屋 / 经营（工坊、商店、转生、乐园）/ 冒险（探险、挑战）/ 任务 / 图鉴。',
+      '新增猫屋方针（均衡 / 经营 / 探险 / 挑战），提供不同收益偏重与代价；切换后 5 分钟内不能再次切换。',
+      '商店新增可重复兑换：5 小鱼干换 25 装备粉尘；金币可换小鱼干（价格随当前金币产出变化）。',
+      '离开 24 小时以上可获回归补给（1 / 3 / 7 天分别额外 1 / 3 / 6 小时产量）；离线报告支持今日不再弹出，设置中可开启离线自动处理探险事件。',
+      '任务和成就支持一键领取；设置新增反馈与诊断面板，可复制版本、进度与最近事件。',
+      '接入 TapTap H5 平台能力：Android / iOS 使用 TapDB 上报关键事件（PC H5 自动降级）；TapTap 容器内支持云存档上传与恢复，普通浏览器保持本地存档。',
+      '新增多标签页写入锁与导出备份提醒，降低多开和长期未备份导致的丢档风险。'
+    ] },
     { version: 'v1.19', date: '2026-12-15', title: '挑战曲线优化与离线银行', changes: [
       '猫猫挑战 50 层后怪物 HP 成长从 1.18× 放缓到 1.15×、攻击成长从 1.06× 放缓到 1.04×，避免中期出现无解硬墙。',
       '星尘祭坛新增「挑战体魄」（挑战体力 +12%/级）与「破魔利爪」（挑战伤害 +10%/级）；每通过 25 层额外获得星尘。',
@@ -689,11 +707,236 @@
   var quarryGame = { active: false, score: 0, combo: 0, lastHit: 0, timeLeft: 0, timer: 0, lastSpawn: 0, cells: [] };
   var eventEl = null;
   var activeFunSeg = 'work';
+  var activeAdvSeg = 'explore';
   var activeRebSeg = 'main';
   var autoT = { feed: 0, play: 0, bath: 0, explore: 0 };
   var activeSlot = -1;
   var gameStarted = false;
   var SET = null;
+  var EVENTS_KEY = 'meow_house_events_v1';
+  var UID_KEY = 'meow_house_uid_v1';
+  var LOCK_KEY = 'meow_house_tab_lock_v1';
+  var TAB_ID = 'tab_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+  var tabLockOwner = false;
+  var pendingCloudRestoreUntil = 0;
+  var tapdbReady = false, tapdbInitStarted = false, tapdbQueue = [];
+  function tapHost() { try { return (typeof window !== 'undefined' && window.tap) ? window.tap : null; } catch (e) { return null; } }
+  function localUid() {
+    try {
+      var u = localStorage.getItem(UID_KEY);
+      if (!u) { u = 'mh_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10); localStorage.setItem(UID_KEY, u); }
+      return u;
+    } catch (e) { return 'mh_local'; }
+  }
+  function tapdbManager() {
+    try {
+      var t = tapHost();
+      if (t && typeof t.getTapDBDataAnalysisManager === 'function') return t.getTapDBDataAnalysisManager();
+    } catch (e) {}
+    return null;
+  }
+  function localEvents() {
+    try { var a = JSON.parse(localStorage.getItem(EVENTS_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  }
+  function flushTapQueue() {
+    var mgr = tapdbManager();
+    if (!mgr || !tapdbReady) return;
+    while (tapdbQueue.length) {
+      var q = tapdbQueue.shift();
+      try { mgr.logEvent({ eventName: q.n, properties: q.p || {} }); } catch (e) {}
+    }
+  }
+  function initAnalytics() {
+    if (tapdbInitStarted) return;
+    var mgr = tapdbManager();
+    if (!mgr) return;
+    tapdbInitStarted = true;
+    try {
+      mgr.initialize({
+        channel: 'taptap_h5', gameVersion: GAME_VERSION,
+        success: function () {
+          tapdbReady = true;
+          try { mgr.setUser({ userId: localUid(), properties: { version: GAME_VERSION } }); } catch (e) {}
+          flushTapQueue();
+        },
+        fail: function () { tapdbInitStarted = false; }
+      });
+    } catch (e) { tapdbInitStarted = false; }
+  }
+  function trackEvent(name, props) {
+    if (!name) return;
+    var clean = {};
+    if (props) for (var k in props) if (Object.prototype.hasOwnProperty.call(props, k)) {
+      var v = props[k];
+      if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') clean[k] = v;
+    }
+    var rec = { t: Date.now(), n: name, p: clean };
+    try { var a = localEvents(); a.push(rec); if (a.length > 200) a = a.slice(-200); localStorage.setItem(EVENTS_KEY, JSON.stringify(a)); } catch (e) {}
+    tapdbQueue.push(rec);
+    if (tapdbQueue.length > 50) tapdbQueue.shift();
+    if (tapdbReady) flushTapQueue(); else initAnalytics();
+  }
+  function trackOnce(key, name, props) {
+    try {
+      var k = 'meow_house_once_' + key;
+      if (localStorage.getItem(k)) return;
+      localStorage.setItem(k, '1');
+    } catch (e) {}
+    trackEvent(name, props);
+  }
+  function readTabLock() { try { return JSON.parse(localStorage.getItem(LOCK_KEY) || 'null'); } catch (e) { return null; } }
+  function writeTabLock() { try { localStorage.setItem(LOCK_KEY, JSON.stringify({ id: TAB_ID, at: Date.now() })); } catch (e) {} }
+  function ensureTabLockOverlay() {
+    var o = $('tabLockOverlay');
+    if (o) return o;
+    o = document.createElement('div');
+    o.className = 'overlay';
+    o.id = 'tabLockOverlay';
+    o.hidden = true;
+    o.innerHTML = '<div class="sheet-panel"><div class="sheet-head"><b>⚠️ 游戏已在另一个标签页运行</b></div>' +
+      '<div class="sheet-body"><div class="mini-note">为避免两个标签页同时写入导致存档互相覆盖，当前标签页暂不写入存档。</div>' +
+      '<div class="fun-row wrap" style="margin-top:8px"><button class="btn primary small" id="tabLockTake">在此标签页继续</button></div>' +
+      '<div class="mini-note">点击后会接管存档写入，另一个标签页将自动暂停写入。</div></div></div>';
+    document.body.appendChild(o);
+    o.addEventListener('click', function (e) { e.stopPropagation(); });
+    $('tabLockTake').addEventListener('click', function () { acquireTabLock(true); trackEvent('tab_lock_takeover', {}); toast('已接管此标签页的存档写入'); });
+    return o;
+  }
+  function showTabLockOverlay() { ensureTabLockOverlay().hidden = false; }
+  function hideTabLockOverlay() { var o = $('tabLockOverlay'); if (o) o.hidden = true; }
+  function acquireTabLock(force) {
+    var cur = readTabLock(), now = Date.now();
+    if (force || !cur || cur.id === TAB_ID || !cur.at || now - cur.at > 8000) {
+      writeTabLock(); tabLockOwner = true; hideTabLockOverlay(); return true;
+    }
+    tabLockOwner = false; showTabLockOverlay(); return false;
+  }
+  function tabLockTick() {
+    var cur = readTabLock(), now = Date.now();
+    if (tabLockOwner) {
+      if (cur && cur.id !== TAB_ID && cur.at && now - cur.at <= 8000) { tabLockOwner = false; showTabLockOverlay(); }
+      else writeTabLock();
+    } else if (!cur || !cur.at || now - cur.at > 8000) acquireTabLock(false);
+  }
+  function releaseTabLock() {
+    var cur = readTabLock();
+    if (tabLockOwner || (cur && cur.id === TAB_ID)) { try { localStorage.removeItem(LOCK_KEY); } catch (e) {} }
+    tabLockOwner = false;
+  }
+  function cloudSaveManager() {
+    try {
+      var t = tapHost();
+      if (!t || typeof t.getCloudSaveManager !== 'function' || typeof t.getFileSystemManager !== 'function') return null;
+      var cloud = t.getCloudSaveManager(), fs = t.getFileSystemManager();
+      if (!cloud || !fs) return null;
+      var base = (t.env && t.env.USER_DATA_PATH) ? t.env.USER_DATA_PATH : 'tapfile://usr';
+      return { cloud: cloud, fs: fs, base: base };
+    } catch (e) { return null; }
+  }
+  function cloudSaveAvailable() { return !!cloudSaveManager(); }
+  function cloudArchives(res) { return (res && (res.saves || res.archives || res.list)) || []; }
+  function cloudFindSlot(saves, slotName) {
+    for (var i = 0; i < saves.length; i++) {
+      var s = saves[i] || {};
+      if (s.name === slotName || s.archiveName === slotName || (s.archiveMetaData && s.archiveMetaData.name === slotName)) return s;
+    }
+    return null;
+  }
+  function cloudUpload() {
+    if (!gameStarted || activeSlot < 0) return;
+    var api = cloudSaveManager();
+    if (!api) { toast('当前环境不支持 TapTap 云存档'); return; }
+    save();
+    var slotName = 'meow_slot_' + (activeSlot + 1);
+    var path = api.base + '/meow_house_slot_' + activeSlot + '.json';
+    try {
+      api.fs.writeFile({ filePath: path, data: JSON.stringify(S), encoding: 'utf8', success: function () {
+        try {
+          api.cloud.getArchiveList({ success: function (res) {
+            var saves = cloudArchives(res), existing = cloudFindSlot(saves, slotName);
+            var opts = {
+              archiveMetaData: { name: slotName, summary: 'Lv.' + levelInfo(S.exp).lv + ' · ' + (S.name || '咪咪'), playtime: Math.floor(((S.totalFeeds || 0) + (S.totalPlays || 0)) * 30) },
+              archiveFilePath: path,
+              success: function () { toast('☁️ 云存档上传成功'); trackEvent('cloud_upload', { slot: activeSlot + 1 }); },
+              fail: function () { toast('☁️ 云存档上传失败，请稍后再试'); }
+            };
+            if (existing) { opts.archiveUUID = existing.uuid || existing.archiveUUID; api.cloud.updateArchive(opts); }
+            else api.cloud.createArchive(opts);
+          }, fail: function () { toast('☁️ 读取云端存档列表失败'); } });
+        } catch (e) { toast('☁️ 云存档初始化失败'); }
+      }, fail: function () { toast('☁️ 写入临时存档失败'); } });
+    } catch (e) { toast('☁️ 当前环境不支持 TapTap 云存档'); }
+  }
+  function cloudRestore() {
+    if (!gameStarted || activeSlot < 0) return;
+    var api = cloudSaveManager();
+    if (!api) { toast('当前环境不支持 TapTap 云存档'); return; }
+    var now = Date.now();
+    if (now > pendingCloudRestoreUntil) { pendingCloudRestoreUntil = now + 4000; toast('⚠️ 从云端恢复会覆盖当前存档，再点一次确认'); return; }
+    pendingCloudRestoreUntil = 0;
+    var slotName = 'meow_slot_' + (activeSlot + 1);
+    try {
+      api.cloud.getArchiveList({ success: function (res) {
+        var slot = cloudFindSlot(cloudArchives(res), slotName);
+        if (!slot) { toast('☁️ 没有找到该存档位的云存档'); return; }
+        var temp = api.base + '/meow_house_cloud_restore_' + activeSlot + '.json';
+        var uuid = slot.uuid || slot.archiveUUID;
+        api.cloud.getArchiveData({ archiveUUID: uuid, archiveFileId: slot.fileId || slot.archiveFileId, targetFilePath: temp, success: function (r2) {
+          api.fs.readFile({ filePath: (r2 && r2.filePath) || temp, encoding: 'utf8', success: function (fr) {
+            try {
+              var ns = normalizeSave(JSON.parse(fr.data));
+              if (!ns) { toast('☁️ 云端存档格式无法识别'); return; }
+              S = ns; resetRuntime(); ensureDaily(); ensureWeekly(); applyLevelUnlocks(levelInfo(S.exp).lv, false); S.t = Date.now(); save(); applySettings(); paint(); refreshCurrent(); renderSettings();
+              toast('☁️ 云存档恢复成功'); trackEvent('cloud_restore', { slot: activeSlot + 1 });
+            } catch (e) { toast('☁️ 云端存档解析失败'); }
+          }, fail: function () { toast('☁️ 读取云端存档失败'); } });
+        }, fail: function () { toast('☁️ 下载云端存档失败'); } });
+      }, fail: function () { toast('☁️ 读取云端存档列表失败'); } });
+    } catch (e) { toast('☁️ 当前环境不支持 TapTap 云存档'); }
+  }
+  function buildDiagText() {
+    var ev = localEvents().slice(-8).map(function (x) { return x.n + (x.p && Object.keys(x.p).length ? JSON.stringify(x.p) : ''); }).join(' | ');
+    return '版本：' + GAME_VERSION + '\n环境：' + (tapHost() ? 'TapTap H5 容器' : '浏览器') + '\n等级：Lv.' + (S ? levelInfo(S.exp).lv : 1) + ' · 转生 ' + ((S && S.rebirths) || 0) + ' · 挑战最高 ' + ((S && S.challenge && S.challenge.best) || 0) + ' 层\n方针：' + (S ? activePolicy().name : '均衡') + ' · 存档位：' + (activeSlot + 1) + '\n最近事件：' + (ev || '无');
+  }
+  function ensureFeedbackSheet() {
+    var o = $('feedbackSheet');
+    if (o) return o;
+    o = document.createElement('div');
+    o.className = 'overlay sheet';
+    o.id = 'feedbackSheet';
+    o.hidden = true;
+    o.innerHTML = '<div class="sheet-panel"><div class="sheet-head"><b>💬 玩家反馈</b><button class="btn ghost small" id="feedbackClose">关闭</button></div>' +
+      '<div class="sheet-body"><div class="mini-note">描述遇到的问题或建议，复制后到 TapTap 社区《咪咪小屋》论坛发帖反馈。</div>' +
+      '<textarea id="feedbackText" class="mgr-select" rows="4" style="width:100%;margin-top:6px" placeholder="例如：某个界面显示异常、某一步卡住、数值不对……"></textarea>' +
+      '<div id="feedbackDiag" class="mini-note" style="margin-top:6px;word-break:break-all"></div>' +
+      '<div class="fun-row wrap" style="margin-top:8px"><button class="btn primary small" id="feedbackCopy">复制反馈内容</button><button class="btn ghost small" id="feedbackCopyDiag">仅复制诊断信息</button></div></div></div>';
+    document.body.appendChild(o);
+    o.addEventListener('click', function (e) { if (e.target === o) o.hidden = true; });
+    $('feedbackClose').addEventListener('click', function () { o.hidden = true; });
+    $('feedbackDiag').textContent = buildDiagText();
+    $('feedbackCopyDiag').addEventListener('click', function () { copyText(buildDiagText()); trackEvent('feedback_copy', { type: 'diag' }); });
+    $('feedbackCopy').addEventListener('click', function () {
+      var ta = $('feedbackText');
+      var txt = ((ta && ta.value) || '').trim() + '\n\n--- 诊断信息 ---\n' + buildDiagText();
+      copyText(txt); trackEvent('feedback_copy', { type: 'full', chars: txt.length });
+    });
+    return o;
+  }
+  function openFeedbackSheet() {
+    var o = ensureFeedbackSheet();
+    $('feedbackDiag').textContent = buildDiagText();
+    o.hidden = false;
+    trackEvent('feedback_open', {});
+  }
+  function markBackupDone() { if (!S || !gameStarted) return; S.lastBackupAt = Date.now(); save(); }
+  function maybeBackupReminder() {
+    if (!S || !gameStarted) return;
+    if ((S.pets || 0) < 20 && (S.rebirths || 0) < 1) return;
+    if (S.lastBackupAt && Date.now() - S.lastBackupAt < 7 * 86400000) return;
+    var today = dayKey(0);
+    try { if (localStorage.getItem('meow_house_backup_remind') === today) return; localStorage.setItem('meow_house_backup_remind', today); } catch (e) {}
+    setTimeout(function () { if (gameStarted) toast('💾 有一段时间没备份存档了，可在设置 → 存档管理里导出备份'); }, 2200);
+  }
   var tutStep = 0;
   var pendingDel = -1;
   var audioCtx = null;
@@ -770,6 +1013,9 @@
       runCount: 0,
       runStats: {},
       runGoalsClaimed: [],
+      policy: 'balance',
+      policyAt: 0,
+      lastBackupAt: 0,
       challenge: { stage: 1, best: 0, enemyHp: 0, active: false, kills: 0, hp: 0, stance: 'balance', defeated: false, burstAt: 0, healAt: 0, focusAt: 0, focusUntil: 0 },
       masteryXp: {},
       lineage: '',
@@ -784,7 +1030,7 @@
 
   /* ---------------- 存档 ---------------- */
   function save() {
-    if (activeSlot < 0) return;
+    if (activeSlot < 0 || !tabLockOwner) return;
     try {
       S.t = Date.now();
       var json = JSON.stringify(S);
@@ -866,6 +1112,9 @@
     }
     if (legacyTut || !o.tutorial || typeof o.tutorial !== 'object') o.tutorial = { done: true, step: 0 };
     if (!o.unlocked || typeof o.unlocked !== 'object') o.unlocked = {};
+    if (!o.policy || !policyById(o.policy)) o.policy = 'balance';
+    if (typeof o.policyAt !== 'number' || !isFinite(o.policyAt)) o.policyAt = 0;
+    if (typeof o.lastBackupAt !== 'number' || !isFinite(o.lastBackupAt)) o.lastBackupAt = 0;
     // —— v1.8 数据修复与校验 ——
     function num(v, def) { v = Number(v); return isFinite(v) ? v : def; }
     o.exp = Math.max(0, num(o.exp, 0));
@@ -1184,9 +1433,9 @@
     var pen = 1;
     if (S.trial === 'ascetic' || S.trial === 'merchantTrial') pen *= 0.5;
     if (S.trial === 'scholarTrial') pen *= 0.6;
-    return (1 + bonus().coins) * pen;
+    return (1 + bonus().coins) * pen * (activePolicy().id === 'trade' ? 1.20 : 1);
   }
-  function expMult() { return (1 + bonus().exp + (S.upgrades.tree ? 0.15 : 0) + (S.upgrades.greenhouse ? 0.25 : 0)) * ((S.trial === 'silent' || S.trial === 'gourmetTrial') ? 0.5 : 1) * healthFactor(); }
+  function expMult() { return (1 + bonus().exp + (S.upgrades.tree ? 0.15 : 0) + (S.upgrades.greenhouse ? 0.25 : 0)) * ((S.trial === 'silent' || S.trial === 'gourmetTrial') ? 0.5 : 1) * healthFactor() * (activePolicy().id === 'trade' ? 1.20 : 1); }
   function fishRate() { return 1 + bonus().fish + (S.upgrades.pond ? 0.30 : 0) + (S.upgrades.aquarium ? 0.20 : 0) + (S.upgrades.moonpond ? 0.40 : 0); }
 
   function gainCoins(n) {
@@ -1243,6 +1492,27 @@
   function lineageById(id) {
     for (var i = 0; i < LINEAGES.length; i++) if (LINEAGES[i].id === id) return LINEAGES[i];
     return null;
+  }
+  function policyById(id) {
+    for (var i = 0; i < POLICIES.length; i++) if (POLICIES[i].id === id) return POLICIES[i];
+    return POLICIES[0];
+  }
+  function activePolicy() { return policyById(S && S.policy); }
+  function policyLeftMs() { return Math.max(0, (((S && S.policyAt) || 0) - Date.now())); }
+  function setPolicy(id) {
+    if (!S || !POLICIES.some(function (p) { return p.id === id; })) return;
+    if (S.policy === id) { toast('当前已是「' + policyById(id).name + '」方针'); return; }
+    var left = policyLeftMs();
+    if (left > 0) { toast('方针切换冷却中，还需 ' + Math.ceil(left / 60000) + ' 分钟'); return; }
+    if (activeAway()) { toast('猫猫正在探险，归来后再调整方针'); return; }
+    if (S.challenge && S.challenge.active) { toast('挑战进行中，暂停挑战后再调整方针'); return; }
+    if (S.trial) { toast('试炼中不能调整方针'); return; }
+    S.policy = id;
+    S.policyAt = Date.now() + POLICY_COOLDOWN;
+    var p = policyById(id);
+    toast('方针切换为：' + p.ico + ' ' + p.name);
+    trackEvent('policy_change', { policy: id });
+    save(); refreshCurrent();
   }
   function masteryNeed(lv) { return 15 + lv * 20 + lv * lv * 4; }
   function masteryLevelOf(xp) {
@@ -1353,6 +1623,8 @@
     S.exp = Math.max(S.exp, 0) + n;
     var after = levelInfo(S.exp).lv;
     if (after > before) {
+      trackOnce('first_level', 'first_level_up', { level: after });
+      if (Math.floor(after / 10) > Math.floor(before / 10)) trackEvent('level_milestone', { level: Math.floor(after / 10) * 10 });
       S.coins += 8;
       var s = stageOf(after);
       unlockNotice(before, after);
@@ -1625,6 +1897,7 @@
     m *= 1 + masteryProdBonus();
     if (S.upgrades.observatory) m *= 1.20;
     if (Date.now() < goldProdUntil) m *= 2;
+    if (activePolicy().id === 'explore' || activePolicy().id === 'challenge') m *= 0.85;
     return m;
   }
   function producerRate(p) {
@@ -1729,6 +2002,8 @@
     if (!S.masteryXp || typeof S.masteryXp !== 'object') S.masteryXp = {};
     S.masteryXp[p.id] = (S.masteryXp[p.id] || 0) + bought * 3;
     bump('work', 1);
+    trackOnce('first_producer', 'first_producer_upgrade', { producer: p.id });
+    trackEvent('producer_upgrade', { producer: p.id, bought: bought, level: lv });
     toast('升级成功：' + p.ico + p.name + ' Lv.' + lv + (bought > 1 ? '（×' + bought + '）' : '') + ' 花费 ' + fmtNum(spent) + ' 金币');
     burst('spark', 8);
     save(); refreshCurrent();
@@ -1806,6 +2081,8 @@
     S.paw = (S.paw || 0) + g;
     S.totalPaw = (S.totalPaw || 0) + g;
     S.rebirths = (S.rebirths || 0) + 1;
+    trackOnce('first_rebirth', 'first_rebirth', { lineage: S.lineage });
+    trackEvent('rebirth', { count: S.rebirths, lineage: S.lineage });
     resetRun();
     toast('🌟 转生成功！猫爪印 +' + g + '，这是第 ' + S.rebirths + ' 次轮回');
     say('又长大一次啦，我们从头再来！✨', 3000);
@@ -2069,6 +2346,17 @@
     report.eventsPending = !!(S.exped && S.exped.pendingEvent);
     return report;
   }
+
+  function returnGiftFor(rawMs) {
+    if (!(rawMs >= 24 * 3600 * 1000)) return null;
+    var hours = rawMs >= 7 * 86400000 ? 6 : (rawMs >= 3 * 86400000 ? 3 : 1);
+    var wasQuiet = quietMode;
+    quietMode = true;
+    var got = applyProduction(hours * 3600);
+    quietMode = wasQuiet;
+    return { hours: hours, days: Math.floor(rawMs / 86400000), coins: got.coins, exp: got.exp, fish: got.fish };
+  }
+  function offlineReportMuted() { return !!(SET && SET.offlineQuietDate === dayKey(0)); }
 
   /* ---------------- 语气 ---------------- */
   function worst() {
@@ -2382,7 +2670,7 @@
     var gbx = gearBonus(), rbx = relicBonus();
     var lv = levelInfo(S.exp).lv;
     var lvScale = 1 + Math.max(0, lv - 1) * 0.06;
-    var exploreBonus = (p.id === 'curious' ? 1.10 : 1) * (1 + ((lg && lg.explore) || 0)) * (1 + 0.10 * ((S.stardustUp && S.stardustUp.explore) || 0)) * (1 + (explorerSkill.explore || 0)) * (1 + (gbx.explore || 0)) * (1 + (rbx.explore || 0)) * ((S.trials && S.trials.gourmetTrial) ? 1.15 : 1);
+    var exploreBonus = (p.id === 'curious' ? 1.10 : 1) * (1 + ((lg && lg.explore) || 0)) * (1 + 0.10 * ((S.stardustUp && S.stardustUp.explore) || 0)) * (1 + ((explorerSkill || {}).explore || 0)) * (1 + (gbx.explore || 0)) * (1 + (rbx.explore || 0)) * ((S.trials && S.trials.gourmetTrial) ? 1.15 : 1) * (activePolicy().id === 'explore' ? 1.30 : (activePolicy().id === 'trade' ? 0.85 : 1));
     S.exped = null;
     function rnd(a) { return Math.floor(a[0] + Math.random() * (a[1] - a[0] + 1)); }
     var coins = Math.round(rnd(z.coins) * coinMult() * (1 + (S.upgrades.bell ? 0.20 : 0)) * exploreBonus * lvScale * ratio);
@@ -2552,6 +2840,23 @@
     var ev = pick(pool);
     return { id: ev.id, ico: ev.ico, title: ev.title, text: ev.text, choices: ev.choices.map(function (c) { return { text: c.text, key: c.key, needFish: c.needFish || 0, needCoins: c.needCoins || 0 }; }) };
   }
+  function autoResolveExpedEvents(now) {
+    if (!SET || !SET.autoEvents) return 0;
+    var n = 0, guard = 0;
+    while (S.exped && S.exped.pendingEvent && guard++ < 8) {
+      var choices = S.exped.pendingEvent.choices || [];
+      var idx = -1;
+      for (var i = 0; i < choices.length; i++) {
+        var c = choices[i];
+        if (!c.needFish && !c.needCoins) idx = i;
+      }
+      if (idx < 0) break;
+      resolveExpedChoice(idx, true);
+      n++;
+      checkExpedEvent(now || Date.now());
+    }
+    return n;
+  }
   function checkExpedEvent(now) {
     var e = S.exped;
     if (!e) return;
@@ -2560,10 +2865,10 @@
     if (e.eventIdx >= e.eventTimes.length) return;
     if (now < e.eventTimes[e.eventIdx]) return;
     e.pendingEvent = makeExpedEvent(e);
-    if (currentTab !== 'explore') toast('🧭 探险途中遇到事件，去「探险」看看');
-    if (currentTab === 'explore') renderExplore();
+    if (!(currentTab === 'explore' && activeAdvSeg === 'explore')) toast('🧭 探险途中遇到事件，去「冒险 → 探险」看看');
+    if (currentTab === 'explore' && activeAdvSeg === 'explore') renderExplore();
   }
-  function resolveExpedChoice(idx) {
+  function resolveExpedChoice(idx, silent) {
     var e = S.exped;
     if (!e || !e.pendingEvent) return;
     var ev = e.pendingEvent;
@@ -2612,10 +2917,12 @@
     S.expedEvents = (S.expedEvents || 0) + 1;
     e.pendingEvent = null;
     e.eventIdx = (e.eventIdx || 0) + 1;
-    toast('🧭 ' + ev.title + '：' + msg);
-    save();
-    refreshCurrent();
-    if (Date.now() >= e.endAt) setTimeout(function () { checkExped(Date.now()); }, 250);
+    if (!silent) {
+      toast('🧭 ' + ev.title + '：' + msg);
+      save();
+      refreshCurrent();
+      if (Date.now() >= e.endAt) setTimeout(function () { checkExped(Date.now()); }, 250);
+    }
   }
   function checkExped(now) {
     if (!S.exped || now < S.exped.endAt) return;
@@ -2864,6 +3171,35 @@
     burst('spark', 10);
     save(); refreshCurrent();
   }
+  function claimAllTasks() {
+    ensureDaily(); ensureWeekly();
+    var got = { coins: 0, exp: 0, fish: 0, n: 0 };
+    S.daily.tasks.forEach(function (t) {
+      if (t.claimed || (S.daily.counters[t.type] || 0) < t.target) return;
+      t.claimed = true; got.n++; got.coins += grantCoins(t.coins, 90); got.exp += grantExp(t.exp, 90); if (t.fish) got.fish += grantFish(t.fish, 30);
+    });
+    S.weekly.tasks.forEach(function (t) {
+      if (t.claimed || ((S.weekly.counters || {})[t.type] || 0) < t.target) return;
+      t.claimed = true; S.weeklyDone = (S.weeklyDone || 0) + 1; got.n++; got.coins += grantCoins(t.coins, 300); got.exp += grantExp(t.exp, 300); if (t.fish) got.fish += grantFish(t.fish, 60);
+    });
+    if (!got.n) { toast('暂无可领取的任务奖励'); return; }
+    toast('📋 一键领取 ' + got.n + ' 项：金币 +' + got.coins + ' 经验 +' + got.exp + (got.fish ? ' 小鱼干 +' + got.fish : ''));
+    burst('spark', 12); trackEvent('claim_all_tasks', { count: got.n }); save(); refreshCurrent();
+  }
+  function claimAllAch() {
+    var ids = ACH.filter(function (a) { return !S.achievements[a.id] && a.test(S); }).map(function (a) { return a.id; });
+    if (!ids.length) { toast('暂无可领取的成就'); return; }
+    var got = { coins: 0, exp: 0, fish: 0 };
+    ids.forEach(function (id) {
+      var a = achById(id); if (!a) return;
+      S.achievements[id] = 1;
+      if (a.coins) got.coins += gainCoins(a.coins);
+      if (a.exp) got.exp += addExp(a.exp);
+      if (a.fish) got.fish += gainFish(a.fish);
+    });
+    toast('🏆 一键领取 ' + ids.length + ' 项成就：金币 +' + got.coins + (got.exp ? ' 经验 +' + got.exp : '') + (got.fish ? ' 小鱼干 +' + got.fish : ''));
+    burst('spark', 14); trackEvent('claim_all_achievements', { count: ids.length }); save(); refreshCurrent();
+  }
   function claimAch(id) {
     var a = achById(id);
     if (!a || S.achievements[id] || !a.test(S)) return;
@@ -2921,6 +3257,7 @@
     if (f > (S.pricePeakFish || 0)) S.pricePeakFish = f;
   }
   function upgradePrice(u) {
+    if (u.id === 'fish_exchange') return niceShopPrice(Math.max(u.price, Math.ceil(priceAnchorRate('coins') * 300)));
     if (u.repeat || u.fixed) return u.price;
     var rate = priceAnchorRate(u.cur || 'coins');
     return niceShopPrice(Math.max(u.price, Math.ceil(rate * shopPriceSeconds(u))));
@@ -2953,8 +3290,19 @@
       return;
     }
     if (u.repeat) {
-      if (!canAfford(u)) { toast('资源不足～'); return; }
-      if (u.cur === 'fish') S.fish -= u.price; else S.coins -= u.price;
+      var rp = upgradePrice(u);
+      if (!canAfford(u, rp)) { toast('资源不足～'); return; }
+      if (u.id === 'fish_exchange') {
+        S.coins -= rp; S.fish = (S.fish || 0) + 1;
+        toast('🐟 兑换成功：小鱼干 +1（花费 ' + fmtNum(rp) + ' 金币）');
+        bump('exchange'); trackEvent('coin_to_fish', { cost: rp }); save(); refreshCurrent(); return;
+      }
+      if (u.id === 'dust_exchange') {
+        S.fish -= rp; S.gearDust = (S.gearDust || 0) + 25;
+        toast('🧹 兑换成功：装备粉尘 +25（花费 ' + fmtNum(rp) + ' 小鱼干）');
+        bump('exchange'); trackEvent('fish_to_dust', { cost: rp }); save(); refreshCurrent(); return;
+      }
+      if (u.cur === 'fish') S.fish -= rp; else S.coins -= rp;
       if (u.id === 'catnip') S.energy = clamp(S.energy + 20, 0, 100);
       if (u.id === 'treat') { S.sat = clamp(S.sat + 15, 0, 100); S.mood = clamp(S.mood + 8, 0, 100); }
       if (u.id === 'medicine') { S.health = clamp((S.health === undefined ? 100 : S.health) + 25, 0, 100); S.mood = clamp(S.mood + 4, 0, 100); S.totalMeds = (S.totalMeds || 0) + 1; bump('medicine'); }
@@ -2975,6 +3323,8 @@
     if (!canAfford(u, price)) { toast('资源不足～'); return; }
     if (u.cur === 'fish') S.fish -= price; else S.coins -= price;
     S.upgrades[id] = 1;
+    trackOnce('first_shop', 'first_shop_upgrade', { item: id });
+    trackEvent('shop_upgrade', { item: id });
     toast('已购买：' + u.ico + ' ' + u.name);
     burst('spark', 10);
     save(); refreshCurrent();
@@ -3041,6 +3391,24 @@
         return '<button class="exped-cat-btn' + (on ? ' on' : '') + '" data-expedcat="' + c.id + '"><b>' + c.emoji + ' ' + c.name + '</b><small>' + (c.id === S.activeCat ? '陪伴中' : '空闲') + '</small></button>';
       }).join('') + '</div></div>';
   }
+  function renderAdventureTab() {
+    if (activeAdvSeg === 'challenge' && !isUnlocked('challenge')) activeAdvSeg = 'explore';
+    var seg = $('advSeg');
+    if (seg) seg.querySelectorAll('.seg-btn').forEach(function (b) {
+      var k = b.getAttribute('data-advseg');
+      b.classList.toggle('active', k === activeAdvSeg);
+      var locked = k === 'challenge' && !isUnlocked('challenge');
+      b.classList.toggle('locked', locked);
+      if (k === 'challenge') b.textContent = locked ? '🔒 Lv.' + unlockLv('challenge') + ' 挑战' : '⚔️ 挑战';
+    });
+    var ep = $('explorePane'), cp = $('challengePane');
+    if (ep) ep.hidden = activeAdvSeg !== 'explore';
+    if (cp) cp.hidden = activeAdvSeg !== 'challenge';
+    var sub = $('exploreSub');
+    if (sub) sub.textContent = activeAdvSeg === 'challenge' ? '与不断变强的怪物连续战斗，用你的猫猫战力看看能走多远' : '派猫咪出门冒险，收获金币、经验与小鱼干';
+    if (activeAdvSeg === 'challenge') renderChallenge(); else renderExplore();
+  }
+
   function renderExplore() {
     var box = $('expedBox');
     var list = $('zoneList');
@@ -3138,6 +3506,7 @@
     var gs = challengeGearScore();
     var hp = 160 + lv * 55 + ((S.rebirths || 0) * 80) + ((S.starReset || 0) * 120) + ((typeof S.health === 'number' ? S.health : 100) * 3) + gs.def * 800;
     hp *= 1 + 0.12 * (((S.stardustUp && S.stardustUp.challengeHp) || 0));
+    if (activePolicy().id === 'challenge') hp *= 1.15;
     return Math.max(100, Math.round(hp));
   }
   function challengeEnemyAtk(stage) {
@@ -3155,13 +3524,16 @@
     var fromProd = ps.coins + ps.exp * 4 + ps.fish * 80;
     var gs = challengeGearScore();
     var starAtk = 1 + 0.10 * (((S.stardustUp && S.stardustUp.challengeAtk) || 0));
-    return { base: base, prod: fromProd, gearAtk: gs.atk, gearDef: gs.def, starAtk: starAtk, total: Math.max(1, Math.floor((base + fromProd) * (1 + gs.atk) * starAtk)) };
+    var policyMod = activePolicy().id === 'challenge' ? 1.20 : (activePolicy().id === 'trade' ? 0.90 : 1);
+    return { base: base, prod: fromProd, gearAtk: gs.atk, gearDef: gs.def, starAtk: starAtk, policyMod: policyMod, total: Math.max(1, Math.floor((base + fromProd) * (1 + gs.atk) * starAtk * policyMod)) };
   }
   function combatPower() { return combatPowerParts().total; }
   function challengeWin(stage) {
     var c = S.challenge;
     c.best = Math.max(c.best || 0, stage);
     c.kills = (c.kills || 0) + 1;
+    trackOnce('first_challenge', 'first_challenge_win', { stage: stage });
+    if (stage % 10 === 0) trackEvent('challenge_milestone', { stage: stage, best: c.best });
     c.stage = stage + 1;
     c.enemyHp = challengeMaxHp(c.stage);
     var maxHp = challengeCatHp();
@@ -3226,13 +3598,13 @@
       c.active = true; toast('⚔️ 开始自动挑战');
     }
     save();
-    if (currentTab === 'challenge') renderChallenge();
+    if (currentTab === 'explore' && activeAdvSeg === 'challenge') renderAdventureTab();
   }
   function setChallengeStance(kind) {
     if (!S || !S.challenge || !CHALLENGE_STANCES[kind]) return;
     S.challenge.stance = kind;
     save();
-    if (currentTab === 'challenge') renderChallenge();
+    if (currentTab === 'explore' && activeAdvSeg === 'challenge') renderAdventureTab();
   }
   function useChallengeSkill(kind) {
     if (!S || !isUnlocked('challenge')) return;
@@ -3259,7 +3631,7 @@
     }
     dirty = true;
     save();
-    if (currentTab === 'challenge') updateChallengeHud();
+    if (currentTab === 'explore' && activeAdvSeg === 'challenge') updateChallengeHud();
   }
   function renderChallenge() {
     var box = $('challengeBox');
@@ -3399,7 +3771,7 @@
         '<div class="task-title">' + t.text + '</div><div class="task-desc">奖励：' + rewardText(t) + '</div>' +
         '<div class="task-prog"><i style="width:' + (cur / t.target * 100) + '%"></i></div></div><div class="row-side">' + btn + '</div></div>';
     }).join('');
-    dl.innerHTML = qhtml + '<div class="mini-note">每日 0 点刷新 · 今日已领取 ' + doneCount + '/3</div>' + dhtml +
+    dl.innerHTML = qhtml + '<div class="fun-row"><span class="mini-note">每日 0 点刷新 · 今日已领取 ' + doneCount + '/3</span><button class="btn ghost small" data-claimalltask="1">一键领取每日/周常</button></div>' + dhtml +
       '<div class="mini-note">🗓️ 本周委托 · 周一 0 点刷新 · 已领取 ' + wkDone + '/' + S.weekly.tasks.length + '</div>' + whtml;
 
     var al = $('achList');
@@ -3424,7 +3796,7 @@
         '<div class="task-main"><div class="task-title">' + a.name + '</div><div class="task-desc">' + a.desc + achProgressText(a, S) + ' · 奖励：' + rewardText(a) + '</div></div>' +
         '<div class="row-side">' + btn + '</div></div>';
     }).join('');
-    al.innerHTML = '<div class="mini-note">' + (claimableAch > 0 ? '🎁 可领取 ' + claimableAch + ' 项 · 已置顶 · ' : '') + '已达成 ' + doneAch + '/' + ACH.length + '</div>' + ahtml;
+    al.innerHTML = '<div class="fun-row"><span class="mini-note">' + (claimableAch > 0 ? '🎁 可领取 ' + claimableAch + ' 项 · 已置顶 · ' : '') + '已达成 ' + doneAch + '/' + ACH.length + '</span>' + (claimableAch > 0 ? '<button class="btn good small" data-claimallach="1">一键领取</button>' : '') + '</div>' + ahtml;
     var achSeg = document.querySelector('#taskSeg .seg-btn[data-seg="ach"]');
     if (achSeg) achSeg.classList.toggle('has-dot', claimableAch > 0);
     updateTaskDot();
@@ -3433,7 +3805,7 @@
   function renderShop() {
     var ul = $('shopList');
     if (!ul) return;
-    ul.innerHTML = '<div class="mini-note">💡 永久道具的价格会随当前工坊产出上涨；「可重复购买」的补给保持固定价格。</div>' + UPGRADES.filter(function (u) { return u.id !== 'autopet'; }).map(function (u) {
+    ul.innerHTML = '<div class="mini-note">💡 永久道具的价格会随当前工坊产出上涨；「可重复购买」的补给保持固定价格。鱼干可兑换装备粉尘，多余金币可兑换小鱼干。</div>' + UPGRADES.filter(function (u) { return u.id !== 'autopet'; }).map(function (u) {
       var owned = !!S.upgrades[u.id] && !u.repeat;
       var price = upgradePrice(u);
       var can = canAfford(u, price);
@@ -3747,21 +4119,25 @@
   }
 
   function renderFunTab() {
+    if (!isUnlocked('fun') && (activeFunSeg === 'work' || activeFunSeg === 'rebirth')) activeFunSeg = isUnlocked('shop') ? 'shop' : 'work';
+    if (activeFunSeg === 'games' && !isUnlocked('games')) activeFunSeg = isUnlocked('fun') ? 'work' : 'shop';
+    if (activeFunSeg === 'shop' && !isUnlocked('shop')) activeFunSeg = 'work';
     var segs = document.querySelectorAll('#funSeg .seg-btn');
     segs.forEach(function (b) {
       var sg = b.getAttribute('data-funseg');
-      var locked = sg === 'games' && !isUnlocked('games');
+      var locked = (sg === 'games' && !isUnlocked('games')) || ((sg === 'work' || sg === 'rebirth') && !isUnlocked('fun')) || (sg === 'shop' && !isUnlocked('shop'));
       b.classList.toggle('active', sg === activeFunSeg);
       b.classList.toggle('locked', locked);
       if (sg === 'games') b.textContent = locked ? '🔒 Lv.' + unlockLv('games') + ' 乐园' : '🎡 乐园';
     });
-    if (activeFunSeg === 'games' && !isUnlocked('games')) activeFunSeg = 'work';
-    var w = $('workList'), rw = $('rebirthWrap'), f = $('funList');
+    var w = $('workList'), rw = $('rebirthWrap'), f = $('funList'), sp = $('shopPane');
     if (w) w.hidden = activeFunSeg !== 'work';
     if (rw) rw.hidden = activeFunSeg !== 'rebirth';
     if (f) f.hidden = activeFunSeg !== 'games';
+    if (sp) sp.hidden = activeFunSeg !== 'shop';
     if (activeFunSeg === 'work') renderWork();
     else if (activeFunSeg === 'rebirth') renderRebirth();
+    else if (activeFunSeg === 'shop') renderShop();
     else renderFun();
   }
 
@@ -3792,6 +4168,13 @@
       }).join('') + '</span></div>' +
       '<div class="mini-note">店长会按策略用金币自动升级对应设施（稳健留 60% / 均衡留 35% / 激进留 15%）；已自动升级 ' + ((S.autoBuy && S.autoBuy.count) || 0) + ' 次</div>' +
       '</div>';
+    var curPol = activePolicy(), polLeft = policyLeftMs();
+    html += '<div class="fun-card"><div class="row-title">🧭 猫屋方针<span class="pill">' + curPol.ico + ' ' + curPol.name + '</span></div>' +
+      '<div class="mini-note">选择偏重来调整经营、探险与挑战收益；切换后 5 分钟内不能再次切换。</div>' +
+      '<div class="fun-row wrap">' + POLICIES.map(function (p) {
+        return '<button class="btn ' + (p.id === curPol.id ? 'primary' : 'ghost') + ' small" data-policy="' + p.id + '">' + p.ico + ' ' + p.name + '</button>';
+      }).join('') + '</div>' +
+      '<div class="mini-note">' + curPol.desc + (polLeft > 0 ? ' · 冷却中 ' + Math.ceil(polLeft / 60000) + ' 分钟' : '') + '</div></div>';
     var apLv = autoPetLevel(), apMax = autoPetMaxLevel();
     if (apLv >= apMax) {
       html += '<div class="fun-card"><div class="row-title">🖱️ 自动猫爪<span class="pill good">Lv.' + apLv + '/' + apMax + ' · 已满级</span></div>' +
@@ -4206,8 +4589,11 @@
 
   /* ---------------- 标签页 ---------------- */
   function switchTab(name) {
+    if (name === 'challenge') { activeAdvSeg = 'challenge'; name = 'explore'; }
+    if (name === 'shop') { activeFunSeg = 'shop'; name = 'fun'; }
     var need = TAB_UNLOCK[name];
-    if (need && !isUnlocked(need)) { toast('🔒 达到 Lv.' + unlockLv(need) + ' 解锁「' + unlockDef(need).name + '」'); return; }
+    if (need && !isUnlocked(need)) { toast('🔒 达到 Lv.' + unlockLv(need) + ' 解锁「' + unlockDef(need).name + '」'); if (name === 'explore') activeAdvSeg = 'explore'; if (name === 'fun') activeFunSeg = 'work'; return; }
+    if (name === 'explore' && activeAdvSeg === 'challenge' && !isUnlocked('challenge')) activeAdvSeg = 'explore';
     currentTab = name;
     document.querySelectorAll('.tab').forEach(function (b) {
       b.classList.toggle('active', b.getAttribute('data-tab') === name);
@@ -4216,20 +4602,16 @@
       v.classList.toggle('active', v.id === 'view-' + name);
     });
     if (name === 'fun') renderFunTab();
-    else if (name === 'explore') renderExplore();
-    else if (name === 'challenge') renderChallenge();
+    else if (name === 'explore') renderAdventureTab();
     else if (name === 'tasks') renderTasks();
-    else if (name === 'shop') renderShop();
     else if (name === 'cats') renderCats();
   }
 
   function refreshCurrent() {
     paint();
     if (currentTab === 'fun') renderFunTab();
-    else if (currentTab === 'explore') renderExplore();
-    else if (currentTab === 'challenge') renderChallenge();
+    else if (currentTab === 'explore') renderAdventureTab();
     else if (currentTab === 'tasks') renderTasks();
-    else if (currentTab === 'shop') renderShop();
     else if (currentTab === 'cats') renderCats();
   }
 
@@ -4246,13 +4628,18 @@
       var awayMsT = clamp(now - bt.t, 0, offlineCapMs());
       var repT = runOfflineAuto(bt, awayMsT, now);
       repT.awayMs = awayMsT; repT.cappedMs = now - bt.t; repT.gain = advance.lastGain || { coins: 0, exp: 0, fish: 0 }; repT.bank = advance.lastBank || null;
+      var giftT = returnGiftFor(now - bt.t);
+      if (giftT) { repT.gift = giftT; trackEvent('return_gift', { days: giftT.days, hours: giftT.hours, coins: giftT.coins }); }
+      checkExpedEvent(now);
+      var autoEvT = autoResolveExpedEvents(now);
+      if (autoEvT) repT.autoEvents = autoEvT;
       checkExpedEvent(now);
       checkExped(now);
       repT.eventsPending = !!(S.exped && S.exped.pendingEvent);
       quietMode = false;
       ensureDaily();
       ensureWeekly();
-      if ((!S.tutorial || S.tutorial.done) && awayMsT > 60000) setTimeout(function () { if (gameStarted) showOfflineReport(repT); }, 300);
+      if ((!S.tutorial || S.tutorial.done) && awayMsT > 60000 && !offlineReportMuted()) setTimeout(function () { if (gameStarted) showOfflineReport(repT); }, 300);
     } else {
       advance(now);
       ensureDaily();
@@ -4269,15 +4656,15 @@
     autoTick(now);
     autoPetTick(now);
     challengeTick();
-    if (currentTab === 'challenge') updateChallengeHud();
+    if (currentTab === 'explore' && activeAdvSeg === 'challenge') updateChallengeHud();
     updatePricePeaks();
     paint();
     if (didCatchup) refreshCurrent();
-    if (currentTab === 'fun' && activeFunSeg !== 'games' && now - (tick.lastFun || 0) > 15000) {
+    if (currentTab === 'fun' && activeFunSeg !== 'games' && activeFunSeg !== 'shop' && now - (tick.lastFun || 0) > 15000) {
       var ae = document.activeElement;
       if (!ae || ae.tagName !== 'SELECT') { renderFunTab(); tick.lastFun = now; }
     }
-    if (currentTab === 'shop' && now - (tick.lastShop || 0) > 5000) { renderShop(); tick.lastShop = now; }
+    if (currentTab === 'fun' && activeFunSeg === 'shop' && now - (tick.lastShop || 0) > 5000) { renderShop(); tick.lastShop = now; }
     if (now - (tick.lastSave || 0) > 5000) { save(); tick.lastSave = now; }
   }
   function ambient() {
@@ -4294,7 +4681,7 @@
     { id: 'sky',   name: '晴空', ico: '☁️' },
     { id: 'peach', name: '蜜桃', ico: '🍑' }
   ];
-  var DEFAULT_SET = { bgm: true, bgmVol: 45, sfx: true, sfxVol: 70, theme: 'warm', anim: 'full' };
+  var DEFAULT_SET = { bgm: true, bgmVol: 45, sfx: true, sfxVol: 70, theme: 'warm', anim: 'full', autoEvents: false, offlineQuietDate: '' };
   var TUT_STEPS = [
     { ico: '🐱', title: '欢迎来到咪咪小屋', text: '这里住着一只等待你照顾的小猫，它有自己的性格和专属技能。摸一摸它、喂饱它，它会慢慢长大，陪你度过很多个悠闲的日子。', target: '' },
     { ico: '🤚', title: '摸摸猫咪', text: '点一点小屋里的猫咪就能抚摸它，不同性格会有不同反应；连续抚摸还能触发连击奖励。每只猫还有一个专属被动技能（图鉴里可查看）。', target: 'petWrap' },
@@ -4449,6 +4836,8 @@
     eventEl = null;
     onlineSec = 0; lastPetAt = 0; lastAutoPetAt = Date.now(); petCombo = 0;
     activeRebSeg = 'main';
+    activeFunSeg = 'work';
+    activeAdvSeg = 'explore';
     autoT = { feed: 0, play: 0, bath: 0, explore: 0 };
   }
 
@@ -4532,7 +4921,12 @@
       report.gain = advance.lastGain || { coins: 0, exp: 0, fish: 0 };
       report.bank = advance.lastBank || null;
       report.before = before;
+      var gift0 = returnGiftFor(now0 - before.t);
+      if (gift0) { report.gift = gift0; trackEvent('return_gift', { days: gift0.days, hours: gift0.hours, coins: gift0.coins }); }
     }
+    checkExpedEvent(now0);
+    var autoEv0 = autoResolveExpedEvents(now0);
+    if (report && autoEv0) report.autoEvents = autoEv0;
     checkExpedEvent(now0);
     checkExped(now0);
     tickOnline();
@@ -4541,6 +4935,7 @@
     offlineReportData = (!fresh && away > 0.02) ? report : null;
     S.t = Date.now();
     gameStarted = true;
+    trackEvent('session_start', { version: GAME_VERSION, host_tap: tapHost() ? 1 : 0, policy: S.policy || 'balance' });
     var e = $('entry'); if (e) e.hidden = true;
     document.body.classList.remove('in-entry');
     stopQuarry(); closeSheet('settings'); closeSheet('ioSheet'); closeSheet('saveSheet'); closeSheet('renameSheet'); closeSheet('starterPick'); closeSheet('quarry');
@@ -4552,11 +4947,11 @@
     applySettings();
     ensureAudio();
     if (fresh || !S.tutorial || !S.tutorial.done) showTutorial(true);
-    else hideTutorial();
+    else { hideTutorial(); maybeBackupReminder(); }
     if (offlineReportData && !fresh) {
       var rpt = offlineReportData;
       offlineReportData = null;
-      setTimeout(function () { if (gameStarted && S && (!S.tutorial || S.tutorial.done)) showOfflineReport(rpt); }, 900);
+      if (!offlineReportMuted()) setTimeout(function () { if (gameStarted && S && (!S.tutorial || S.tutorial.done)) showOfflineReport(rpt); }, 900);
     }
   }
 
@@ -4594,9 +4989,14 @@
     var h = '';
     var usedSlots = 0;
     for (var si = 0; si < SLOT_KEYS.length; si++) if (slotSummary(si)) usedSlots++;
+    var lastBack = (gameStarted && S) ? (S.lastBackupAt || 0) : 0;
+    var backTxt = !lastBack ? '尚未导出备份' : (Date.now() - lastBack < 86400000 ? '今天' : Math.floor((Date.now() - lastBack) / 86400000) + ' 天前');
     h += '<div class="set-sec"><div class="set-title">🗂️ 存档管理</div>' +
       '<div class="set-line"><span>已用 ' + usedSlots + '/' + SLOT_KEYS.length + ' 个存档位</span><button type="button" class="btn ghost small" id="setOpenSaves">打开存档管理</button></div>' +
-      '<div class="mini-note">切换、删除、备份与导入导出都在单独的存档管理入口里。</div></div>';
+      '<div class="mini-note">切换、删除、备份与导入导出都在单独的存档管理入口里。</div>' +
+      '<div class="mini-note">上次导出备份：' + backTxt + ' · 建议每周导出一次。</div>' +
+      ((gameStarted && cloudSaveAvailable()) ? '<div class="fun-row wrap" style="margin-top:4px"><button type="button" class="btn ghost small" id="setCloudUp">☁️ 上传云存档</button><button type="button" class="btn ghost small" id="setCloudDown">☁️ 从云端恢复</button></div><div class="mini-note">使用 TapTap 云存档（单档 ≤10MB，每分钟最多上传 1 次）。</div>' : '') +
+      '</div>';
 
     if (gameStarted) {
       h += '<div class="set-sec"><div class="set-title">🐱 我的猫咪</div>' +
@@ -4620,7 +5020,11 @@
         return '<button class="seg-btn' + (SET.anim === a[0] ? ' active' : '') + '" data-setanim="' + a[0] + '">' + a[1] + '</button>';
       }).join('') + '</div><div class="mini-note">精简：暂停小屋装饰动画；关闭：关闭粒子、漂浮与过渡特效，更省电。</div></div>';
 
-    h += '<div class="set-sec"><div class="set-title">📜 版本更新日志</div>' +
+    h += '<div class="set-sec"><div class="set-title">💬 玩家反馈</div><div class="fun-row wrap"><button class="btn ghost small" id="setFeedback">打开反馈与诊断</button></div><div class="mini-note">可复制版本、进度和最近事件，方便反馈问题。</div></div>';
+    h += '<div class="set-sec"><div class="set-title">🌙 离线与探险</div>' +
+      '<div class="set-line"><span>离线时自动处理探险事件</span><button type="button" class="switch' + (SET.autoEvents ? ' on' : '') + '" data-toggle="autoEvents" aria-label="自动处理探险事件开关"><i></i></button></div>' +
+      '<div class="mini-note">开启后会为离线积压的事件卡自动选择稳妥选项；手动探险仍可自己选择。' + (SET.offlineQuietDate === dayKey(0) ? ' 今日离线报告已静音。' : '') + '</div></div>' +
+      '<div class="set-sec"><div class="set-title">📜 版本更新日志</div>' +
       '<div class="fun-row wrap"><button class="btn ghost small" id="setVersionLog">查看版本更新日志</button></div>' +
       '<div class="mini-note">当前版本 ' + GAME_VERSION + ' · 已收录 v1.0 到 ' + GAME_VERSION + ' 的更新记录</div></div>';
 
@@ -4834,6 +5238,8 @@
   }
   function endTutorial() {
     if (S && S.tutorial) S.tutorial.done = true;
+    trackOnce('tutorial', 'tutorial_done', { step: (S && S.tutorial) ? S.tutorial.step : 0 });
+    trackEvent('tutorial_done', { step: (S && S.tutorial) ? S.tutorial.step : 0 });
     hideTutorial();
     save();
   }
@@ -4886,14 +5292,17 @@
     sheet.id = 'offlineSheet';
     sheet.hidden = true;
     sheet.innerHTML = '<div class="sheet-panel"><div class="sheet-head"><b>🌙 欢迎回来</b><button class="btn ghost small" id="offlineClose">知道了</button></div>' +
-      '<div id="offlineBody"></div></div>';
+      '<div id="offlineBody"></div><div class="fun-row wrap" style="margin-top:6px"><button class="btn ghost small" id="offlineQuiet">今天不再自动弹出</button></div></div>';
     document.body.appendChild(sheet);
     sheet.addEventListener('click', function (e) { if (e.target === sheet) sheet.hidden = true; });
     $('offlineClose').addEventListener('click', function () { sheet.hidden = true; });
+    var oq = $('offlineQuiet');
+    if (oq) oq.addEventListener('click', function () { SET.offlineQuietDate = dayKey(0); saveSettings(); sheet.hidden = true; toast('今天不再自动弹出离线报告'); });
     return sheet;
   }
   function showOfflineReport(r) {
     if (!r) return;
+    trackEvent('offline_report_shown', { away_min: Math.round((r.awayMs || 0) / 60000), coins: (r.gain && r.gain.coins) || 0, bank_sec: r.bank ? (r.bank.sec || 0) : 0, has_gift: r.gift ? 1 : 0, auto_events: r.autoEvents || 0 });
     var sheet = ensureOfflineSheet();
     var gain = r.gain || { coins: 0, exp: 0, fish: 0 };
     var care = r.care || { feed: 0, play: 0, bath: 0 };
@@ -4907,6 +5316,8 @@
     if (r.managerBuys) lines.push('<div class="mini-note">店长自动升级：' + r.managerBuys + ' 次</div>');
     if (r.autoExploreRuns) lines.push('<div class="mini-note">自动探险完成：' + r.autoExploreRuns + ' 次' + (r.catsGained ? ' · 新猫咪 +' + r.catsGained : '') + (r.gearGained ? ' · 装备 +' + r.gearGained : '') + '</div>');
     if (r.autoRebirth) lines.push('<div class="mini-note">🔄 轮回法阵已自动转生 1 次</div>');
+    if (r.autoEvents) lines.push('<div class="mini-note">🧭 离线时自动处理事件卡：' + r.autoEvents + ' 次</div>');
+    if (r.gift) lines.push('<div class="mini-note">🎁 回归补给：离开 ' + r.gift.days + ' 天，额外获得 ' + r.gift.hours + ' 小时产量 → ◉' + fmtNum(r.gift.coins || 0) + ' · ✨' + fmtNum(r.gift.exp || 0) + ' · 🐟' + fmtNum(r.gift.fish || 0) + '</div>');
     if (r.eventsPending || (S.exped && S.exped.pendingEvent)) lines.push('<div class="mini-note">🧭 探险有事件卡等你处理，去「探险」看看吧</div>');
     if (typeof S.asleep !== 'undefined' && S.asleep) lines.push('<div class="mini-note">💤 猫猫还在睡觉，醒来精力就满了</div>');
     var w = worst();
@@ -4950,6 +5361,8 @@
     cacheDom();
     SET = loadSettings();
     applySettings();
+    acquireTabLock(false);
+    initAnalytics();
     var savedSlot = -1;
     try { savedSlot = parseInt(localStorage.getItem(ACTIVE_SLOT_KEY), 10); } catch (e) {}
     activeSlot = (savedSlot >= 0 && savedSlot < SLOT_KEYS.length) ? savedSlot : -1;
@@ -5015,12 +5428,23 @@
       $('decoList').hidden = seg !== 'deco';
     });
 
+    var advSeg = $('advSeg');
+    if (advSeg) advSeg.addEventListener('click', function (e) {
+      var b = e.target.closest('.seg-btn');
+      if (!b) return;
+      var seg = b.getAttribute('data-advseg') || 'explore';
+      if (seg === 'challenge' && !isUnlocked('challenge')) { toast('🔒 达到 Lv.' + unlockLv('challenge') + ' 解锁「猫猫挑战」'); return; }
+      activeAdvSeg = seg;
+      renderAdventureTab();
+    });
     var funSeg = $('funSeg');
     if (funSeg) funSeg.addEventListener('click', function (e) {
       var b = e.target.closest('.seg-btn');
       if (!b) return;
       var seg = b.getAttribute('data-funseg') || 'work';
       if (seg === 'games' && !isUnlocked('games')) { toast('🔒 达到 Lv.' + unlockLv('games') + ' 解锁「幸运乐园」'); return; }
+      if ((seg === 'work' || seg === 'rebirth') && !isUnlocked('fun')) { toast('🔒 达到 Lv.' + unlockLv('fun') + ' 解锁「喵喵工坊」'); return; }
+      if (seg === 'shop' && !isUnlocked('shop')) { toast('🔒 达到 Lv.' + unlockLv('shop') + ' 解锁「喵喵商店」'); return; }
       activeFunSeg = seg;
       renderFunTab();
     });
@@ -5035,8 +5459,11 @@
     // 面板按钮（事件委托）
     var views = $('views');
     if (views) views.addEventListener('click', function (e) {
-      var t = e.target.closest('[data-go],[data-expedcat],[data-claimtask],[data-claimach],[data-claimquest],[data-claimweekly],[data-claimrun],[data-buyup],[data-buydeco],[data-buycat],[data-setcat],[data-spin],[data-gacha],[data-buyprod],[data-buytick],[data-rebirth],[data-buyrebirth],[data-trial],[data-abandon],[data-recall],[data-autotoggle],[data-autobu],[data-autobuymode],[data-buystar],[data-picklineage],[data-star],[data-expedchoice],[data-quarry],[data-reforge],[data-equipgear],[data-shattergear]');
+      var t = e.target.closest('[data-go],[data-expedcat],[data-claimtask],[data-claimach],[data-claimquest],[data-claimweekly],[data-claimrun],[data-buyup],[data-buydeco],[data-buycat],[data-setcat],[data-spin],[data-gacha],[data-buyprod],[data-buytick],[data-rebirth],[data-buyrebirth],[data-trial],[data-abandon],[data-recall],[data-autotoggle],[data-autobu],[data-autobuymode],[data-buystar],[data-picklineage],[data-star],[data-expedchoice],[data-quarry],[data-reforge],[data-equipgear],[data-shattergear],[data-policy],[data-claimalltask],[data-claimallach]');
       if (!t) return;
+      if (t.hasAttribute('data-policy')) { setPolicy(t.getAttribute('data-policy')); return; }
+      if (t.hasAttribute('data-claimalltask')) { claimAllTasks(); return; }
+      if (t.hasAttribute('data-claimallach')) { claimAllAch(); return; }
       if (t.hasAttribute('data-recall')) { recallExped(); return; }
       if (t.hasAttribute('data-autobu')) { S.autoBuy.on = !S.autoBuy.on; toast(S.autoBuy.on ? '🤖 店长自动升级已开启' : '店长自动升级已关闭'); save(); renderWork(); return; }
       if (t.hasAttribute('data-autobuymode')) { S.autoBuy.mode = t.getAttribute('data-autobuymode'); save(); renderWork(); return; }
@@ -5163,9 +5590,12 @@
 
     var setBody = $('setBody');
     if (setBody) setBody.addEventListener('click', function (e) {
-      var tg = e.target.closest('[data-toggle],[data-settheme],[data-setanim],#setOpenSaves,#setRename,#setTut,#setVersionLog');
+      var tg = e.target.closest('[data-toggle],[data-settheme],[data-setanim],#setOpenSaves,#setRename,#setTut,#setVersionLog,#setFeedback,#setCloudUp,#setCloudDown');
       if (!tg) return;
       var v;
+      if (tg.id === 'setFeedback') { openFeedbackSheet(); return; }
+      if (tg.id === 'setCloudUp') { cloudUpload(); return; }
+      if (tg.id === 'setCloudDown') { cloudRestore(); return; }
       if (tg.id === 'setOpenSaves') { openSaveSheet(); return; }
       if (tg.id === 'setRename') { openRenameSheet(); return; }
       if (tg.id === 'setVersionLog') { openVersionLog(); return; }
@@ -5224,9 +5654,9 @@
 
     // 导入导出
     var ioCopy = $('ioCopy');
-    if (ioCopy) ioCopy.addEventListener('click', function () { var ta = $('ioText'); if (ta) copyText(ta.value || ''); });
+    if (ioCopy) ioCopy.addEventListener('click', function () { var ta = $('ioText'); if (ta) { copyText(ta.value || ''); markBackupDone(); } });
     var ioDownload = $('ioDownload');
-    if (ioDownload) ioDownload.addEventListener('click', function () { var ta = $('ioText'); if (ta) downloadText(ta.value || ''); });
+    if (ioDownload) ioDownload.addEventListener('click', function () { var ta = $('ioText'); if (ta) { downloadText(ta.value || ''); markBackupDone(); } });
     var ioPick = $('ioPick');
     if (ioPick) ioPick.addEventListener('click', function () { var f = $('ioFile'); if (f) f.click(); });
     var ioFile = $('ioFile');
@@ -5255,12 +5685,13 @@
 
     setInterval(tick, TICK);
     setInterval(ambient, 22000);
+    setInterval(tabLockTick, 2000);
 
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) { if (gameStarted) save(); }
       else if (gameStarted) { tick(); }
     });
-    window.addEventListener('pagehide', save);
+    window.addEventListener('pagehide', function () { if (gameStarted) save(); releaseTabLock(); });
 
     // 名字可改：双击标题
     el.petName.addEventListener('dblclick', function () { openRenameSheet(); });
@@ -5289,7 +5720,11 @@
       doRebirth: doRebirth, startTrial: startTrial, checkTrial: checkTrial, bonus: bonus, prodPerSec: prodPerSec,
       get gear() { return gearBonus(); }, get activeSkill() { return activeSkill(); }, get relics() { return relicBonus(); },
       get offlineCapMs() { return offlineCapMs(); }, get offlineBankRate() { return OFFLINE_BANK_RATE; }, get offlineBankMax() { return OFFLINE_BANK_MAX; }, challengeMaxHp: challengeMaxHp, get quiet() { return quietMode; }, set quiet(v) { quietMode = !!v; },
-      DEFAULT_SETTINGS: DEFAULT_SET, startNewRun: function () { S = defaultState(); }
+      DEFAULT_SETTINGS: DEFAULT_SET, startNewRun: function () { S = defaultState(); },
+      setPolicy: setPolicy, activePolicy: activePolicy, returnGiftFor: returnGiftFor, offlineReportMuted: offlineReportMuted,
+      claimAllTasks: claimAllTasks, claimAllAch: claimAllAch, autoResolveExpedEvents: autoResolveExpedEvents,
+      trackEvent: trackEvent, getLocalEvents: localEvents, initAnalytics: initAnalytics, cloudSaveAvailable: cloudSaveAvailable, cloudUpload: cloudUpload, cloudRestore: cloudRestore,
+      getTabLockOwner: function () { return tabLockOwner; }, acquireTabLock: acquireTabLock, getTabId: function () { return TAB_ID; }, getSettings: function () { return SET; }
     };
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

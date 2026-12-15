@@ -398,7 +398,7 @@ body{
 .stage.exped .pet-wrap .fx-layer{display:none}
 
 /* 底部导航 */
-.tabbar{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;padding:5px 4px;border-radius:18px;
+.tabbar{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;padding:5px 4px;border-radius:18px;
   background:var(--card);backdrop-filter:blur(10px);box-shadow:0 -2px 16px rgba(120,80,50,.1)}
 .tab{position:relative;border:none;background:transparent;font-family:inherit;cursor:pointer;
   display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 2px;border-radius:13px;
@@ -438,7 +438,7 @@ body{
 }
 
 /* ================= 上瘾循环：乐园 / 连击 / 在线礼盒 / 随机事件 ================= */
-.tabbar{grid-template-columns:repeat(7,1fr);gap:3px}
+.tabbar{grid-template-columns:repeat(5,1fr);gap:3px}
 .tab{padding:5px 1px;font-size:9.5px}
 .tab span{font-size:17px}
 .tab-dot{right:8px}
@@ -508,6 +508,7 @@ body{
 /* ================= 放置工坊 / 转生 / 试炼 ================= */
 .seg.small{padding:3px;gap:3px;margin-bottom:2px}
 .seg.small .seg-btn{padding:6px 8px;font-size:11px}
+#shopPane,#explorePane,#challengePane{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0}
 .work-rates{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .work-rates .rate{display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 4px;border-radius:12px;background:rgba(255,255,255,.6)}
 .work-rates .rate span{font-size:9.5px;color:var(--ink-2);font-weight:700}

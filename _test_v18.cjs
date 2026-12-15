@@ -37,7 +37,7 @@ const pageTests = `(async function () {
     return D.getState();
   }
   try {
-    ok('debug hook', !!D && document.querySelectorAll('.tab').length >= 6);
+    ok('debug hook', !!D && document.querySelectorAll('.tab').length >= 5);
     var slotBtn = document.querySelector('[data-enterslot="0"]');
     ok('entry slot button exists', !!slotBtn);
     if (slotBtn) slotBtn.click();
@@ -64,7 +64,7 @@ const pageTests = `(async function () {
     ok('v5 exp is not migrated again', noMig && D.levelInfo(noMig.exp).lv < 60, noMig && D.levelInfo(noMig.exp).lv);
 
     var st = fresh();
-    ok('fresh game enters', !!D.getState() && document.querySelectorAll('.tab').length >= 6);
+    ok('fresh game enters', !!D.getState() && document.querySelectorAll('.tab').length >= 5);
     var setBtn = document.getElementById('setBtn'); if (setBtn) setBtn.click();
     await sleep(50);
     var setOpen = document.getElementById('setOpenSaves'); if (setOpen) setOpen.click();
@@ -80,12 +80,12 @@ const pageTests = `(async function () {
     var setBtn2 = document.getElementById('setBtn'); if (setBtn2) setBtn2.click();
     await sleep(40);
     var vlText = (document.getElementById('setBody') || {}).textContent || '';
-    ok('settings shows version log entry and v1.19', vlText.indexOf('版本更新日志') >= 0 && vlText.indexOf('v1.19') >= 0);
+    ok('settings shows version log entry and v1.20', vlText.indexOf('版本更新日志') >= 0 && vlText.indexOf('v1.20') >= 0);
     var vlBtn = document.getElementById('setVersionLog'); if (vlBtn) vlBtn.click();
     await sleep(50);
     var vsh = document.getElementById('versionSheet');
     var vtxt = vsh ? vsh.textContent : '';
-    ok('version sheet opens with all versions', !!vsh && !vsh.hidden && vsh.querySelectorAll('.fun-card').length >= 10 && vtxt.indexOf('v1.0') >= 0 && vtxt.indexOf('v1.19') >= 0 && vtxt.indexOf('当前') >= 0);
+    ok('version sheet opens with all versions', !!vsh && !vsh.hidden && vsh.querySelectorAll('.fun-card').length >= 10 && vtxt.indexOf('v1.0') >= 0 && vtxt.indexOf('v1.20') >= 0 && vtxt.indexOf('当前') >= 0);
     ok('version log contains history entries', vtxt.indexOf('首次发布') >= 0 && vtxt.indexOf('长线体验大修') >= 0 && vtxt.indexOf('金色小鱼与放置深度') >= 0);
     if (vsh) { var vc = document.getElementById('versionClose'); if (vc) vc.click(); }
     var setClose2 = document.getElementById('setClose'); if (setClose2) setClose2.click();
@@ -254,8 +254,12 @@ const pageTests = `(async function () {
     ok('achievement dot clears after claiming', !!achSegAfter && !achSegAfter.classList.contains('has-dot'));
 
     st = fresh(function (s) { s.exp = D.newExpForLevel(10); });
-    var shopTab = document.querySelector('.tab[data-tab="shop"]');
-    if (shopTab) shopTab.click();
+    var funTabShop = document.querySelector('.tab[data-tab="fun"]');
+    if (funTabShop) funTabShop.click();
+    await sleep(20);
+    var shopSegBtn = document.querySelector('#funSeg [data-funseg="shop"]');
+    if (shopSegBtn) shopSegBtn.click();
+    await sleep(20);
     ok('shop has expanded upgrades and decorations', document.querySelectorAll('#shopList .row-card').length >= 24 && document.querySelectorAll('#decoList .row-card').length >= 22, document.querySelectorAll('#shopList .row-card').length + '/' + document.querySelectorAll('#decoList .row-card').length);
 
     st = fresh(function (s) { s.deco = ['plant2', 'ufo']; });
@@ -277,9 +281,13 @@ const pageTests = `(async function () {
     ok('workshop growth slowed to 1.5x per 10 levels', growth > 4.0 && growth < 5.0, 'ratio=' + growth.toFixed(2));
 
     st = fresh(function (s) { s.exp = D.newExpForLevel(15); });
-    var chTab = document.querySelector('.tab[data-tab="challenge"]');
-    ok('challenge tab unlocked at lv14', !!chTab && !chTab.classList.contains('locked'));
-    if (chTab) chTab.click();
+    var advTab = document.querySelector('.tab[data-tab="explore"]');
+    ok('adventure tab unlocked at lv3', !!advTab && !advTab.classList.contains('locked'));
+    if (advTab) advTab.click();
+    await sleep(20);
+    var chSeg = document.querySelector('#advSeg [data-advseg="challenge"]');
+    ok('challenge segment unlocked at lv14', !!chSeg && !chSeg.classList.contains('locked'));
+    if (chSeg) chSeg.click();
     await sleep(30);
     ok('challenge view renders strategy controls', /猫猫挑战/.test(document.getElementById('challengeBox').textContent) && /强攻/.test(document.getElementById('challengeBox').textContent) && !!document.getElementById('chToggle') && document.querySelectorAll('#challengeBox [data-challenge-stance]').length === 3 && document.querySelectorAll('#challengeBox [data-challenge-skill]').length === 3);
     var ch = D.getState().challenge;
@@ -345,7 +353,7 @@ const pageTests = `(async function () {
     var bPanelEl = document.getElementById('bagPanel');
     ok('bag sub-tab shows bag items only', !!bPaneEl && !bPaneEl.hidden && /装备背包/.test(bPanelEl.textContent) && bPanelEl.querySelectorAll('.gear-bag-row').length === 2 && !/地区遗物/.test(bPanelEl.textContent));
     var tabEls = Array.from(document.querySelectorAll('.tab'));
-    ok('all seven tabs stay on one row', tabEls.length === 7 && tabEls.every(function (t) { return Math.abs(t.getBoundingClientRect().top - tabEls[0].getBoundingClientRect().top) < 2; }));
+    ok('all five tabs stay on one row', tabEls.length === 5 && tabEls.every(function (t) { return Math.abs(t.getBoundingClientRect().top - tabEls[0].getBoundingClientRect().top) < 2; }));
 
     st = fresh(function (s) { s.workshop = { scratch: 50 }; s.coins = 100000000; s.exp = D.newExpForLevel(20); s.upgrades = {}; });
     D.updatePricePeaks();
@@ -485,6 +493,102 @@ const pageTests = `(async function () {
     st.exp = D.newExpForLevel(42);
     D.autoTick(Date.now() + 1000);
     ok('auto-rebirth triggers at its threshold', st.rebirths === 2 && D.levelInfo(st.exp).lv === 31, 'rebirths=' + st.rebirths + ' lv=' + D.levelInfo(st.exp).lv);
+
+    st = fresh(function (s) { s.workshop = { scratch: 50 }; s.coins = 1000000; s.policyAt = 0; });
+    var coinBasePol = D.prodPerSec().coins;
+    D.setPolicy('trade');
+    var coinTradePol = D.prodPerSec().coins;
+    ok('trade policy boosts coin output', st.policy === 'trade' && coinTradePol > coinBasePol * 1.15, coinBasePol + ' -> ' + coinTradePol);
+    D.setPolicy('explore');
+    ok('policy switching has cooldown', st.policy === 'trade');
+    st = fresh(function (s) { s.exp = D.newExpForLevel(20); s.policyAt = 0; });
+    var powBase = D.combatPower(), hpBasePolicy = D.challengeCatHp();
+    D.setPolicy('challenge');
+    ok('challenge policy raises combat power and hp', D.combatPower() > powBase && D.challengeCatHp() > hpBasePolicy, powBase + '->' + D.combatPower());
+
+    st = fresh(function (s) { s.fish = 20; s.gearDust = 0; s.coins = 100000; });
+    D.buyUpgrade('dust_exchange');
+    ok('fish to gear dust exchange works', st.fish === 15 && st.gearDust === 25, st.fish + '/' + st.gearDust);
+    var fishBeforeEx = st.fish, coinBeforeEx = st.coins;
+    D.buyUpgrade('fish_exchange');
+    ok('coin to fish exchange charges dynamic price', st.fish === fishBeforeEx + 1 && st.coins < coinBeforeEx, st.fish + ' coins=' + st.coins);
+
+    st = fresh(function (s) { s.workshop = { scratch: 50 }; s.coins = 0; });
+    var rg = D.returnGiftFor(8 * 86400000);
+    ok('7-day return gift grants 6h production', !!rg && rg.hours === 6 && rg.coins > 0, rg && (rg.hours + 'h/' + rg.coins));
+    ok('return gift only after 24h', D.returnGiftFor(3 * 3600000) === null);
+
+    st = fresh(function (s) { s.exp = D.newExpForLevel(10); });
+    st.daily.tasks.forEach(function (t) { st.daily.counters[t.type] = t.target; });
+    st.weekly.tasks.forEach(function (t) { st.weekly.counters[t.type] = t.target; });
+    D.claimAllTasks();
+    ok('one-click daily and weekly claim', st.daily.tasks.every(function (t) { return t.claimed; }) && st.weekly.tasks.every(function (t) { return t.claimed; }));
+    st = fresh(function (s) { s.lastSign = '2020-01-01'; s.pets = 300; });
+    D.claimAllAch();
+    ok('one-click achievement claim', st.achievements.sign1 === 1 && st.achievements.pet100 === 1);
+
+    st = fresh(function (s) { s.exp = D.newExpForLevel(10); });
+    D.showOfflineReport({ awayMs: 120000, gain: { coins: 1, exp: 1, fish: 0 } });
+    var oqBtn = document.getElementById('offlineQuiet');
+    if (oqBtn) oqBtn.click();
+    ok('offline report can be muted for today', !!D.getSettings().offlineQuietDate && document.getElementById('offlineSheet').hidden, D.getSettings().offlineQuietDate);
+    D.getSettings().offlineQuietDate = '';
+
+    st = fresh();
+    st.exped = { zone: 'yard', startAt: 0, endAt: 0, total: 0, eventTimes: [0], eventIdx: 0, pendingEvent: { id: 'stray', choices: [{ key: 'share', needFish: 1 }, { key: 'greet' }, { key: 'leave' }] }, cat: 'orange' };
+    D.getSettings().autoEvents = true;
+    var autoN = D.autoResolveExpedEvents(Date.now());
+    ok('auto resolves offline expedition events', autoN === 1 && !st.exped.pendingEvent, autoN);
+    D.getSettings().autoEvents = false;
+
+    st = fresh();
+    D.trackEvent('probe_event', { a: 1, nested: { x: 2 } });
+    var evs = D.getLocalEvents();
+    var lastEv = evs[evs.length - 1];
+    ok('local analytics log stores flat events', lastEv && lastEv.n === 'probe_event' && lastEv.p.a === 1 && lastEv.p.nested === undefined, lastEv && JSON.stringify(lastEv));
+    var tapLogs = [];
+    window.tap = {
+      getTapDBDataAnalysisManager: function () {
+        return { initialize: function (o) { if (o.success) o.success({}); }, setUser: function () {}, logEvent: function (o) { tapLogs.push(o); } };
+      }
+    };
+    D.initAnalytics();
+    D.trackEvent('tapdb_probe', { v: 1 });
+    ok('TapTap TapDB bridge logs events', tapLogs.some(function (x) { return x.eventName === 'tapdb_probe'; }), tapLogs.length);
+    delete window.tap;
+
+    st = fresh(function (s) { s.coins = 123; });
+    var cloudWrites = 0, cloudCreates = 0;
+    window.tap = {
+      env: { USER_DATA_PATH: 'tapfile://usr' },
+      getFileSystemManager: function () { return { writeFile: function (o) { cloudWrites++; if (o.success) o.success({}); } }; },
+      getCloudSaveManager: function () {
+        return {
+          getArchiveList: function (o) { o.success({ saves: [] }); },
+          createArchive: function (o) { cloudCreates++; if (o.success) o.success({}); },
+          updateArchive: function (o) { cloudCreates++; if (o.success) o.success({}); }
+        };
+      }
+    };
+    var hadCloud = D.cloudSaveAvailable();
+    D.cloudUpload();
+    ok('TapTap cloud save upload path works with bridge', hadCloud && cloudWrites === 1 && cloudCreates === 1, cloudWrites + '/' + cloudCreates);
+    delete window.tap;
+
+    var setBtnP = document.getElementById('setBtn'); if (setBtnP) setBtnP.click();
+    await sleep(20);
+    var fbBtn = document.getElementById('setFeedback'); if (fbBtn) fbBtn.click();
+    await sleep(20);
+    var fbSheet = document.getElementById('feedbackSheet');
+    ok('feedback sheet opens with diagnostics', !!fbSheet && !fbSheet.hidden && /版本：v/.test(fbSheet.textContent) && !!document.getElementById('feedbackCopy'));
+    if (fbSheet) fbSheet.hidden = true;
+    var setCloseP = document.getElementById('setClose'); if (setCloseP) setCloseP.click();
+
+    localStorage.setItem('meow_house_tab_lock_v1', JSON.stringify({ id: 'other_tab', at: Date.now() }));
+    var gotLock = D.acquireTabLock(false);
+    ok('multi-tab lock blocks secondary writer', gotLock === false && document.getElementById('tabLockOverlay') && !document.getElementById('tabLockOverlay').hidden);
+    D.acquireTabLock(true);
+    ok('multi-tab takeover restores write permission', D.getTabLockOwner() === true && document.getElementById('tabLockOverlay').hidden);
 
     st = fresh();
     D.tick();
