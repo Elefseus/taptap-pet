@@ -80,12 +80,12 @@ const pageTests = `(async function () {
     var setBtn2 = document.getElementById('setBtn'); if (setBtn2) setBtn2.click();
     await sleep(40);
     var vlText = (document.getElementById('setBody') || {}).textContent || '';
-    ok('settings shows version log entry and v1.15', vlText.indexOf('版本更新日志') >= 0 && vlText.indexOf('v1.15') >= 0);
+    ok('settings shows version log entry and v1.16', vlText.indexOf('版本更新日志') >= 0 && vlText.indexOf('v1.16') >= 0);
     var vlBtn = document.getElementById('setVersionLog'); if (vlBtn) vlBtn.click();
     await sleep(50);
     var vsh = document.getElementById('versionSheet');
     var vtxt = vsh ? vsh.textContent : '';
-    ok('version sheet opens with all versions', !!vsh && !vsh.hidden && vsh.querySelectorAll('.fun-card').length >= 10 && vtxt.indexOf('v1.0') >= 0 && vtxt.indexOf('v1.15') >= 0 && vtxt.indexOf('当前') >= 0);
+    ok('version sheet opens with all versions', !!vsh && !vsh.hidden && vsh.querySelectorAll('.fun-card').length >= 10 && vtxt.indexOf('v1.0') >= 0 && vtxt.indexOf('v1.16') >= 0 && vtxt.indexOf('当前') >= 0);
     ok('version log contains history entries', vtxt.indexOf('首次发布') >= 0 && vtxt.indexOf('长线体验大修') >= 0 && vtxt.indexOf('金色小鱼与放置深度') >= 0);
     if (vsh) { var vc = document.getElementById('versionClose'); if (vc) vc.click(); }
     var setClose2 = document.getElementById('setClose'); if (setClose2) setClose2.click();
@@ -421,9 +421,15 @@ const pageTests = `(async function () {
     var funWork = document.querySelector('#funSeg [data-funseg="work"]'); if (funWork) funWork.click();
     await sleep(20);
     ok('workshop shows auto-pet upgrade', /自动猫爪/.test(document.getElementById('workList').textContent));
-    var petsBefore = st.pets, moodBefore = st.mood;
+    var apUp2 = D.upgradeById('autopet');
+    ok('auto-pet price is fixed and cheap', apUp2.fixed === true && D.upgradePrice(apUp2) === 500, D.upgradePrice(apUp2));
+    st.workshop = { scratch: 50 };
+    D.updatePricePeaks();
+    ok('auto-pet price stays fixed at high production', D.upgradePrice(apUp2) === 500, D.upgradePrice(apUp2));
+    var petsBefore = st.pets, moodBefore = st.mood, coinsBefore = st.coins, expBefore = st.exp;
     D.autoPetTick(Date.now() + 7000);
     ok('auto-pet clicks cat periodically', st.pets > petsBefore && st.mood > moodBefore, 'pets=' + st.pets + ' mood=' + st.mood);
+    ok('auto-pet does not produce coins or exp', st.coins === coinsBefore && st.exp === expBefore, 'coins=' + st.coins + ' exp=' + st.exp);
     var petsB2 = st.pets;
     D.applyAutoPets(3);
     ok('offline auto-pet grants pet rewards', st.pets === petsB2 + 3, st.pets);

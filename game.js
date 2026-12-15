@@ -138,7 +138,7 @@
     { id: 'charm',      name: '幸运御守',   ico: '🧧', price: 6500, cur: 'coins', desc: '金色小鱼出现概率 +8%，Buff 延长至 45 秒' },
     { id: 'aquarium',   name: '生态鱼缸',   ico: '🐠', price: 18,   cur: 'fish',  desc: '小鱼干收益 +20%' },
     { id: 'planetarium',name: '星空投影仪', ico: '🌌', price: 9000, cur: 'coins', desc: '离线上限 +2 小时' },
-    { id: 'autopet',    name: '自动猫爪',   ico: '🖱️', price: 6000, cur: 'coins', desc: '自动抚摸猫猫：每 6 秒点击一次（离线也会累计）' },
+    { id: 'autopet',    name: '自动猫爪',   ico: '🖱️', price: 500, cur: 'coins', fixed: true, desc: '前期减负：每 6 秒自动抚摸一次，只增加少量心情与亲密度（不产出金币/经验，离线也累计）' },
     { id: 'vitamin',    name: '常备维生素', ico: '💊', price: 7000, cur: 'coins', desc: '健康自然恢复 +50%，健康流失 -20%' },
     { id: 'vault',       name: '黄金存钱罐', ico: '🐷', price: 150000,  cur: 'coins', desc: '所有金币收益 +20%' },
     { id: 'greenhouse',  name: '猫薄荷温室', ico: '🌱', price: 300000,  cur: 'coins', desc: '所有经验收益 +25%' },
@@ -510,8 +510,12 @@
   ];
 
   /* ---------------- 版本更新日志 ---------------- */
-  var GAME_VERSION = 'v1.15';
+  var GAME_VERSION = 'v1.16';
   var VERSION_LOG = [
+    { version: 'v1.16', date: '2026-12-15', title: '自动猫爪定位调整', changes: [
+      '自动猫爪改为固定 500 金币，不再随等级或工坊产出涨价；转生后重新购买即可在新一轮前期使用。',
+      '自动猫爪每 6 秒只增加少量心情与亲密度，不再提供金币、经验或连击奖励，离线同样只累计这些基础收益；越到后期存在感越低。'
+    ] },
     { version: 'v1.15', date: '2026-12-15', title: '等级无上限、起始等级强化、怪物固定攻击与自动猫爪', changes: [
       '等级不再有上限：取消转生等级上限与经验封顶，等级可以持续提升，旧存档等级原样保留。',
       '新增转生强化「轮回起点」：每级让转生后的起始等级 +3（最高 Lv.31）；试炼仍从 Lv.1 开始；自动转生会等到比起始等级高 10 级（至少 Lv.30）再触发。',
@@ -646,6 +650,7 @@
   var dirty = true;
   var sleeping = false;
   var lastPetAt = 0;
+  var lastAutoPetAt = 0;
   var petCombo = 0;
   var petReactTimer = 0;
   var bubbleTimer = 0;
@@ -1901,22 +1906,28 @@
   function autoEnabled(id) { return !S.autoToggles || S.autoToggles[id] !== false; }
   function applyAutoPets(n) {
     if (!(n > 0)) return;
-    var petBuff = Date.now() < goldPetUntil ? 2 : 1;
+    var aid = S.activeCat;
     for (var i = 0; i < n; i++) {
-      petCombo++;
       S.pets++;
-      if (petCombo % 3 === 1) gainCoins(petBuff * (1 + (activeSkill().petCoin || 0)) * (S.upgrades.scratch ? 1.5 : 1));
-      S.mood = clamp(S.mood + 2.2 * petBuff, 0, 100);
-      addAff(petBuff);
+      S.mood = clamp(S.mood + 1.5, 0, 100);
+      S.affinity[aid] = (S.affinity[aid] || 0) + 1;
       bump('pet');
-      addExp(petBuff);
     }
+  }
+  function autoPetOnce() {
+    S.pets++;
+    S.mood = clamp(S.mood + 1.5, 0, 100);
+    S.affinity[S.activeCat] = (S.affinity[S.activeCat] || 0) + 1;
+    bump('pet');
+    petReact();
+    dirty = true;
   }
   function autoPetTick(now) {
     if (!S || !S.upgrades || !S.upgrades.autopet) return;
     if (activeAway() || S.asleep) return;
-    if (now - lastPetAt < 6000) return;
-    pet();
+    if (now - lastAutoPetAt < 6000) return;
+    lastAutoPetAt = now;
+    autoPetOnce();
   }
   function autoTick(now) {
     var ru = S.rebirthUp || {};
@@ -2844,7 +2855,7 @@
     if (f > (S.pricePeakFish || 0)) S.pricePeakFish = f;
   }
   function upgradePrice(u) {
-    if (u.repeat) return u.price;
+    if (u.repeat || u.fixed) return u.price;
     var rate = priceAnchorRate(u.cur || 'coins');
     return niceShopPrice(Math.max(u.price, Math.ceil(rate * shopPriceSeconds(u))));
   }
@@ -3689,7 +3700,7 @@
       '</div>';
     if (S.upgrades && S.upgrades.autopet) {
       html += '<div class="fun-card"><div class="row-title">🤖 自动猫爪<span class="pill good">已启用</span></div>' +
-        '<div class="mini-note">每 6 秒自动抚摸猫猫一次；离线也会按时间累计心情与亲密度。</div></div>';
+        '<div class="mini-note">固定 500 金币；每 6 秒自动抚摸一次，只增加少量心情与亲密度，不产出金币或经验；离线也累计。</div></div>';
     } else {
       var ap = upgradeById('autopet');
       var apPrice = ap ? upgradePrice(ap) : 0;
@@ -4340,7 +4351,7 @@
     eventNext = 0;
     if (eventEl && eventEl.parentNode) eventEl.parentNode.removeChild(eventEl);
     eventEl = null;
-    onlineSec = 0; lastPetAt = 0; petCombo = 0;
+    onlineSec = 0; lastPetAt = 0; lastAutoPetAt = 0; petCombo = 0;
     activeRebSeg = 'main';
     autoT = { feed: 0, play: 0, bath: 0, explore: 0 };
   }
