@@ -172,10 +172,10 @@
       </section>
 
       <nav class="actions">
-        <button class="act" data-act="feed"><span class="act-ico">🍖</span><span class="act-t">喂食</span><span class="act-c">−5</span></button>
-        <button class="act" data-act="play"><span class="act-ico">🎾</span><span class="act-t">玩耍</span><span class="act-c">+3</span></button>
-        <button class="act" data-act="bath"><span class="act-ico">🛁</span><span class="act-t">洗澡</span><span class="act-c">−2</span></button>
-        <button class="act" data-act="sleep"><span class="act-ico">🌙</span><span class="act-t">睡觉</span><span class="act-c">—</span></button>
+        <button class="act" data-act="feed" title="花费 5 金币，恢复饱食度"><span class="act-ico">🍖</span><span class="act-t">喂食</span><span class="act-c">◉−5</span></button>
+        <button class="act" data-act="play" title="获得 3 金币，增加心情、消耗精力"><span class="act-ico">🎾</span><span class="act-t">玩耍</span><span class="act-c">◉+3</span></button>
+        <button class="act" data-act="bath" title="花费 2 金币，恢复清洁度"><span class="act-ico">🛁</span><span class="act-t">洗澡</span><span class="act-c">◉−2</span></button>
+        <button class="act" data-act="sleep" title="睡觉恢复精力"><span class="act-ico">🌙</span><span class="act-t">睡觉</span><span class="act-c">—</span></button>
       </nav>
 
       <p class="hint" id="hint">点一点猫咪，它会更黏你</p>
@@ -193,7 +193,15 @@
         <button class="seg-btn" data-funseg="games">🎡 乐园</button>
       </div>
       <div id="workList" class="card-list"></div>
-      <div id="rebirthList" class="card-list" hidden></div>
+      <div id="rebirthWrap" class="fun-subwrap" hidden>
+        <div class="seg small" id="rebirthSeg">
+          <button class="seg-btn active" data-rebseg="main">🌟 转生</button>
+          <button class="seg-btn" data-rebseg="trial">🧪 试炼</button>
+          <button class="seg-btn" data-rebseg="up">🔮 强化</button>
+          <button class="seg-btn" data-rebseg="star">✨ 星辰</button>
+        </div>
+        <div id="rebirthList" class="card-list"></div>
+      </div>
       <div id="funList" class="card-list" hidden></div>
     </section>
 

@@ -508,8 +508,15 @@
   ];
 
   /* ---------------- 版本更新日志 ---------------- */
-  var GAME_VERSION = 'v1.13';
+  var GAME_VERSION = 'v1.14';
   var VERSION_LOG = [
+    { version: 'v1.14', date: '2026-12-15', title: '探险指派、自动化开关与界面精简', changes: [
+      '小屋互动按钮现在明确显示金币变化（◉−5 / ◉+3 / ◉−2），并补充了按钮说明。',
+      '探险可以指派任意已拥有的猫咪；派空闲猫咪出门时，陪伴猫会留在小屋继续互动、挑战和接小鱼。',
+      '转生强化的五种自动效果（自动喂食、陪玩、洗澡、探险、转生）可在「转生 → 强化」中单独开关。',
+      '转生界面拆分为「转生 / 试炼 / 强化 / 星辰」四个子页，减少单页元素。',
+      '修复自动睡醒时的浮点误差：精力达到 99 时会稳定醒来并自动补满。'
+    ] },
     { version: 'v1.13', date: '2026-12-15', title: '挑战策略化与节奏调整', changes: [
       '猫猫挑战新增「强攻 / 均衡 / 坚守」战术、猫猫体力与怪物攻击；三种主动技能（猫爪猛击、呼噜疗愈、专注凝视）带冷却，可手动释放。',
       '挑战界面显示战力构成、预计击杀时间与预计存活时间，并给出战术建议；装备现在直接提供战力增伤与减伤。',
@@ -650,6 +657,7 @@
   var quarryGame = { active: false, score: 0, combo: 0, lastHit: 0, timeLeft: 0, timer: 0, lastSpawn: 0, cells: [] };
   var eventEl = null;
   var activeFunSeg = 'work';
+  var activeRebSeg = 'main';
   var autoT = { feed: 0, play: 0, bath: 0, explore: 0 };
   var activeSlot = -1;
   var gameStarted = false;
@@ -697,6 +705,7 @@
       daily: { date: '', counters: {}, tasks: [] },
       achievements: {},
       exped: null,
+      expedCat: '',
       bestGame: 0,
       log: [],
       questIdx: 0,
@@ -718,6 +727,7 @@
       prodAcc: { coins: 0, exp: 0, fish: 0 },
       managers: {},
       autoBuy: { on: false, mode: 'balanced', count: 0 },
+      autoToggles: {},
       gear: { collar: null, hat: null, bell: null },
       gearBag: [],
       gearDust: 0,
@@ -814,6 +824,7 @@
     if (typeof o.totalFeeds !== 'number') o.totalFeeds = 0;
     if (!o.workshop || typeof o.workshop !== 'object') o.workshop = {};
     if (!o.rebirthUp || typeof o.rebirthUp !== 'object') o.rebirthUp = {};
+    if (!o.autoToggles || typeof o.autoToggles !== 'object') o.autoToggles = {};
     if (!o.trials || typeof o.trials !== 'object') o.trials = {};
     if (!o.prodAcc || typeof o.prodAcc !== 'object') o.prodAcc = { coins: 0, exp: 0, fish: 0 };
     if (o.exped && typeof o.exped === 'object') {
@@ -879,6 +890,8 @@
       if (!o.personalities[cid] || !personalityById(o.personalities[cid])) o.personalities[cid] = pick(PERSONALITIES).id;
     });
     if (catById(o.activeCat) === null || o.cats.indexOf(o.activeCat) < 0) o.activeCat = o.cats[0];
+    if (typeof o.expedCat !== 'string' || o.cats.indexOf(o.expedCat) < 0) o.expedCat = '';
+    if (o.exped && typeof o.exped === 'object' && (typeof o.exped.cat !== 'string' || o.cats.indexOf(o.exped.cat) < 0)) o.exped.cat = o.activeCat;
     if (!o.weekly || typeof o.weekly !== 'object' || !Array.isArray(o.weekly.tasks) || !o.weekly.counters || typeof o.weekly.counters !== 'object') o.weekly = { key: '', counters: {}, tasks: [] };
     if (!o.runStats || typeof o.runStats !== 'object') o.runStats = {};
     if (!Array.isArray(o.runGoalsClaimed)) o.runGoalsClaimed = [];
@@ -1161,11 +1174,11 @@
     S.fish = (S.fish || 0) + g;
     return g;
   }
-  function addAff(n) {
-    var p = activePersonality();
+  function addAff(n, catId) {
+    var id = (catId && S.cats.indexOf(catId) >= 0) ? catId : S.activeCat;
+    var p = (S.personalities && S.personalities[id] && personalityById(S.personalities[id])) || PERSONALITIES[0];
     var pm = p.id === 'clingy' ? 1.2 : (p.id === 'aloof' ? 0.9 : 1);
     var add = Math.max(1, Math.round(n * (1 + bonus().aff) * pm));
-    var id = S.activeCat;
     S.affinity[id] = (S.affinity[id] || 0) + add;
   }
   function personalityById(id) {
@@ -1518,7 +1531,7 @@
     for (var seg = 0; seg < 10 && remaining > 1e-7; seg++) {
       var mode = S.asleep ? 'sleep' : 'awake';
       var segDt = remaining;
-      if (mode === 'awake' && !S.exped) {
+      if (mode === 'awake' && !activeAway()) {
         if (S.energy <= 8) { S.asleep = true; sleeping = true; autoSlept = true; continue; }
         var awakeDecay = RATE.energy.awake * (activePersonality().id === 'lazy' ? 0.8 : 1);
         var tTired = (S.energy - 8) / Math.max(0.001, -awakeDecay);
@@ -1537,15 +1550,15 @@
         total.coins += got.coins; total.exp += got.exp; total.fish += got.fish;
         remaining -= segDt;
       }
-      if (S.asleep && S.energy >= 99) { S.asleep = false; sleeping = false; }
-      else if (!S.asleep && !S.exped && S.energy <= 8) { S.asleep = true; sleeping = true; autoSlept = true; }
+      if (S.asleep && S.energy >= 98.999999) { S.energy = 99; S.asleep = false; sleeping = false; }
+      else if (!S.asleep && !activeAway() && S.energy <= 8) { S.asleep = true; sleeping = true; autoSlept = true; }
       if (segDt <= 0 && remaining > 1e-7) {
-        if (S.asleep && S.energy >= 99) { S.asleep = false; sleeping = false; }
-        else if (!S.asleep && !S.exped && S.energy <= 8) { S.asleep = true; sleeping = true; autoSlept = true; }
+        if (S.asleep && S.energy >= 98.999999) { S.energy = 99; S.asleep = false; sleeping = false; }
+        else if (!S.asleep && !activeAway() && S.energy <= 8) { S.asleep = true; sleeping = true; autoSlept = true; }
         else { break; }
       }
     }
-    if (autoSlept && !quietMode && gameStarted && !S.exped) say('有点困了…先睡一会儿', 2200);
+    if (autoSlept && !quietMode && gameStarted && !activeAway()) say('有点困了…先睡一会儿', 2200);
     advance.lastGain = { sec: dt * 3600, coins: total.coins, exp: total.exp, fish: total.fish };
     checkTrial();
     S.t = now;
@@ -1880,24 +1893,27 @@
     var changed = autoManagePass();
     if (changed) { dirty = true; save(); }
   }
+  function autoEnabled(id) { return !S.autoToggles || S.autoToggles[id] !== false; }
   function autoTick(now) {
     var ru = S.rebirthUp || {};
     if (!ru.autoFeed && !ru.autoPlay && !ru.autoBath && !ru.autoExplore && !ru.autoRebirth) return;
-    if (S.exped || S.asleep) return;
+    if (activeAway() || S.asleep) return;
     var did = false;
-    if (ru.autoFeed && S.sat < 55 && S.coins >= 5 && now - autoT.feed > 20000) { autoT.feed = now; ACTIONS.feed(); did = true; }
-    if (ru.autoPlay && S.mood < 70 && S.energy >= 12 && now - autoT.play > 25000) { autoT.play = now; ACTIONS.play(); did = true; }
-    if (ru.autoBath && S.clean < 60 && S.coins >= (S.upgrades.washer ? 1 : 2) && now - autoT.bath > 40000) { autoT.bath = now; ACTIONS.bath(); did = true; }
-    if (ru.autoExplore && !S.exped && now - autoT.explore > 45000) {
+    if (ru.autoFeed && autoEnabled('autoFeed') && S.sat < 55 && S.coins >= 5 && now - autoT.feed > 20000) { autoT.feed = now; ACTIONS.feed(); did = true; }
+    if (ru.autoPlay && autoEnabled('autoPlay') && S.mood < 70 && S.energy >= 12 && now - autoT.play > 25000) { autoT.play = now; ACTIONS.play(); did = true; }
+    if (ru.autoBath && autoEnabled('autoBath') && S.clean < 60 && S.coins >= (S.upgrades.washer ? 1 : 2) && now - autoT.bath > 40000) { autoT.bath = now; ACTIONS.bath(); did = true; }
+    if (ru.autoExplore && autoEnabled('autoExplore') && !S.exped && now - autoT.explore > 45000) {
       var lv = levelInfo(S.exp).lv, pz = null;
       for (var i = 0; i < ZONES.length; i++) if (lv >= ZONES[i].minLv) pz = ZONES[i];
       if (pz && !canDispatch(pz)) { autoT.explore = now; dispatch(pz.id); did = true; }
     }
-    if (ru.autoRebirth && !S.trial && (S.rebirths || 0) >= 1 && levelInfo(S.exp).lv >= 30) { doRebirth(null, true); did = true; }
+    if (ru.autoRebirth && autoEnabled('autoRebirth') && !S.trial && (S.rebirths || 0) >= 1 && levelInfo(S.exp).lv >= 30) { doRebirth(null, true); did = true; }
     if (did) save();
   }
   function offlineAutoExplore(awayMs, ru) {
-    if (!S || !ru || !ru.autoExplore || S.asleep || S.trial || S.exped) return 0;
+    if (!S || !ru || !ru.autoExplore || !autoEnabled('autoExplore') || S.trial || S.exped) return 0;
+    var cid = expedCatPick();
+    if (S.asleep && cid === S.activeCat) return 0;
     var lv = levelInfo(S.exp).lv, z = null;
     for (var i = 0; i < ZONES.length; i++) if (lv >= ZONES[i].minLv) z = ZONES[i];
     if (!z) return 0;
@@ -1905,10 +1921,12 @@
     var maxCycles = Math.min(30, Math.floor(awayMs / Math.max(60000, dur)));
     var cycles = 0;
     for (var c = 0; c < maxCycles; c++) {
-      if (S.energy < 15 || S.sat < 20 || S.asleep) break;
-      S.energy = clamp(S.energy - 15, 0, 100);
-      S.sat = clamp(S.sat - 15, 0, 100);
-      S.exped = { zone: z.id, startAt: 0, endAt: 0, total: dur, eventTimes: [], eventIdx: 0, pendingEvent: null };
+      if (cid === S.activeCat) {
+        if (S.energy < 15 || S.sat < 20 || S.asleep) break;
+        S.energy = clamp(S.energy - 15, 0, 100);
+        S.sat = clamp(S.sat - 15, 0, 100);
+      }
+      S.exped = { zone: z.id, startAt: 0, endAt: 0, total: dur, eventTimes: [], eventIdx: 0, pendingEvent: null, cat: cid };
       finishExped(false, true);
       cycles++;
     }
@@ -1918,12 +1936,12 @@
     var report = { care: { feed: 0, play: 0, bath: 0 }, managerBuys: 0, autoExploreRuns: 0, autoRebirth: 0, catsGained: 0, gearGained: 0, eventsPending: false };
     var ru = S.rebirthUp || {};
     var guard = 0;
-    if (!S.asleep && !S.exped) {
+    if (!S.asleep && !activeAway()) {
       while (guard++ < 30) {
         var acted = false;
-        if (ru.autoFeed && S.sat < 55 && S.coins >= 5) { var f0 = S.totalFeeds; ACTIONS.feed(); if (S.totalFeeds > f0) { report.care.feed++; acted = true; } }
-        if (ru.autoBath && S.clean < 60 && S.coins >= (S.upgrades.washer ? 1 : 2)) { var b0 = S.totalBaths; ACTIONS.bath(); if (S.totalBaths > b0) { report.care.bath++; acted = true; } }
-        if (ru.autoPlay && S.mood < 70 && S.energy >= 12) { var p0 = S.totalPlays; ACTIONS.play(); if (S.totalPlays > p0) { report.care.play++; acted = true; } }
+        if (ru.autoFeed && autoEnabled('autoFeed') && S.sat < 55 && S.coins >= 5) { var f0 = S.totalFeeds; ACTIONS.feed(); if (S.totalFeeds > f0) { report.care.feed++; acted = true; } }
+        if (ru.autoBath && autoEnabled('autoBath') && S.clean < 60 && S.coins >= (S.upgrades.washer ? 1 : 2)) { var b0 = S.totalBaths; ACTIONS.bath(); if (S.totalBaths > b0) { report.care.bath++; acted = true; } }
+        if (ru.autoPlay && autoEnabled('autoPlay') && S.mood < 70 && S.energy >= 12) { var p0 = S.totalPlays; ACTIONS.play(); if (S.totalPlays > p0) { report.care.play++; acted = true; } }
         if (!acted) break;
       }
     }
@@ -1934,10 +1952,10 @@
       }
       report.managerBuys = (S.autoBuy.count || 0) - buysBefore;
     }
-    if (ru.autoExplore && !before.hadExped && !S.trial) {
+    if (ru.autoExplore && autoEnabled('autoExplore') && !before.hadExped && !S.trial) {
       report.autoExploreRuns = offlineAutoExplore(awayMs, ru);
     }
-    if (ru.autoRebirth && !S.trial && !S.exped && (S.rebirths || 0) >= 1 && levelInfo(S.exp).lv >= 30) {
+    if (ru.autoRebirth && autoEnabled('autoRebirth') && !S.trial && !S.exped && (S.rebirths || 0) >= 1 && levelInfo(S.exp).lv >= 30) {
       doRebirth(null, true);
       report.autoRebirth = 1;
     }
@@ -1971,7 +1989,7 @@
     clean:  ['我很干净的哦', '香香的～']
   };
   function ambientLine() {
-    if (S.asleep || S.exped) return null;
+    if (S.asleep || activeAway()) return null;
     var w = worst();
     if (w[1] < 30) {
       if (w[0] === 'sat') return pick(LINES.hungry);
@@ -2065,7 +2083,7 @@
   /* ---------------- 动作 ---------------- */
   var ACTIONS = {
     feed: function () {
-      if (S.exped) return say('猫猫出门探险啦，等它回来～');
+      if (activeAway()) return say('猫猫出门探险啦，等它回来～');
       if (S.asleep) return say('嘘…它在睡觉');
       if (S.coins < 5) return say('金币不够啦，多陪它玩玩');
       if (S.sat >= 96) return say('我吃饱啦，再吃要胖了');
@@ -2081,7 +2099,7 @@
       say(pick(['好香！谢谢～', '吧唧吧唧…', '还要还要！']));
     },
     play: function () {
-      if (S.exped) return say('猫猫出门探险啦，等它回来～');
+      if (activeAway()) return say('猫猫出门探险啦，等它回来～');
       if (S.asleep) return say('嘘…它在睡觉');
       if (S.energy < 12) return say('太困了，玩不动…让它睡会儿');
       var eCost = 9 - (S.upgrades.wand ? 2 : 0);
@@ -2097,7 +2115,7 @@
       say(pick(['再来再来！', '接住啦！', '喵哈哈～']));
     },
     bath: function () {
-      if (S.exped) return say('猫猫出门探险啦，等它回来～');
+      if (activeAway()) return say('猫猫出门探险啦，等它回来～');
       if (S.asleep) return say('嘘…它在睡觉');
       var cost = S.upgrades.washer ? 1 : 2;
       if (S.coins < cost) return say('金币不够买泡泡了');
@@ -2113,7 +2131,7 @@
       say(pick(['泡泡好多！', '洗完香香的', '别弄到耳朵里啦']));
     },
     sleep: function () {
-      if (S.exped) return say('猫猫出门探险啦，等它回来～');
+      if (activeAway()) return say('猫猫出门探险啦，等它回来～');
       S.asleep = !S.asleep;
       sleeping = S.asleep;
       if (S.asleep) {
@@ -2153,7 +2171,7 @@
   }
   function pet() {
     var now = Date.now();
-    if (S.exped) { say('猫猫出门探险啦～'); return; }
+    if (activeAway()) { say('猫猫出门探险啦～'); return; }
     if (S.asleep) { say(pick(['（翻了个身）zzZ', '唔…再睡五分钟…', '（把脸埋进爪子里）zzZ'])); floatText('💤', 'up'); return; }
     if (now - lastPetAt < 420) return;
     lastPetAt = now;
@@ -2185,7 +2203,7 @@
     sfx('click');
     burst(r.fx || 'spark', 6);
     floatText(r.fx === 'bubble' ? '💧' : '✨', 'up');
-    if (!S.exped) say(r.cat || ('这个' + d.name + '好可爱～'), 2300);
+    if (!activeAway()) say(r.cat || ('这个' + d.name + '好可爱～'), 2300);
   }
   function signRewardIndex(streak) { return (Math.max(1, streak) - 1) % 7; }
   function signIn() {
@@ -2206,12 +2224,22 @@
   }
 
   /* ---------------- 探险 ---------------- */
+  function expedCatPick() {
+    var cid = S.expedCat;
+    if (!cid || S.cats.indexOf(cid) < 0) cid = S.activeCat;
+    return cid;
+  }
+  function activeAway() {
+    return !!(S && S.exped && (S.exped.cat || S.activeCat) === S.activeCat);
+  }
   function canDispatch(zone) {
     if (S.exped) return '猫猫正在探险中';
-    if (S.asleep) return '它在睡觉，先叫醒它';
     if (levelInfo(S.exp).lv < zone.minLv) return '需要 Lv.' + zone.minLv + ' 解锁';
-    if (S.sat < 20) return '太饿了，先喂点东西';
-    if (S.energy < 15) return '精力不足，让它休息一下';
+    if (expedCatPick() === S.activeCat) {
+      if (S.asleep) return '它在睡觉，先叫醒它';
+      if (S.sat < 20) return '太饿了，先喂点东西';
+      if (S.energy < 15) return '精力不足，让它休息一下';
+    }
     return '';
   }
   function dispatch(zoneId) {
@@ -2219,15 +2247,19 @@
     if (!z) return;
     var err = canDispatch(z);
     if (err) { toast(err); say(err); return; }
+    var cid = expedCatPick();
     var now = Date.now();
     var dur = z.mins * 60000 * (S.upgrades.pack ? 0.85 : 1);
-    S.sat = clamp(S.sat - 15, 0, 100);
-    S.energy = clamp(S.energy - 15, 0, 100);
-    S.exped = { zone: z.id, startAt: now, endAt: now + dur, total: dur, eventTimes: [0.25, 0.55, 0.82].map(function (r) { return now + dur * r; }), eventIdx: 0, pendingEvent: null };
+    if (cid === S.activeCat) {
+      S.sat = clamp(S.sat - 15, 0, 100);
+      S.energy = clamp(S.energy - 15, 0, 100);
+    }
+    S.exped = { zone: z.id, startAt: now, endAt: now + dur, total: dur, eventTimes: [0.25, 0.55, 0.82].map(function (r) { return now + dur * r; }), eventIdx: 0, pendingEvent: null, cat: cid };
     ensureDaily();
     save();
-    say('出发去' + z.name + '啦！');
-    toast('🧭 出发去' + z.name + '，' + fmtMins(z.mins) + '后回来');
+    var ec = catById(cid);
+    say((cid === S.activeCat ? '出发去' : '让' + (ec ? ec.name : '猫猫') + '出发去') + z.name + '啦！');
+    toast('🧭 ' + (ec ? ec.name : '猫猫') + '出发去' + z.name + '，' + fmtMins(z.mins) + '后回来');
     burst('spark', 8);
     refreshCurrent();
   }
@@ -2238,12 +2270,14 @@
     if (!z) { S.exped = null; return; }
     var now = Date.now();
     var ratio = early ? clamp((now - e.startAt) / Math.max(1, e.endAt - e.startAt), 0, 1) : 1;
-    var p = activePersonality();
+    var explorerId = (e.cat && S.cats.indexOf(e.cat) >= 0) ? e.cat : S.activeCat;
+    var p = (S.personalities && S.personalities[explorerId] && personalityById(S.personalities[explorerId])) || PERSONALITIES[0];
+    var explorerSkill = catSkillOf(explorerId);
     var lg = lineageById(S.lineage);
     var gbx = gearBonus(), rbx = relicBonus();
     var lv = levelInfo(S.exp).lv;
     var lvScale = 1 + Math.max(0, lv - 1) * 0.06;
-    var exploreBonus = (p.id === 'curious' ? 1.10 : 1) * (1 + ((lg && lg.explore) || 0)) * (1 + 0.10 * ((S.stardustUp && S.stardustUp.explore) || 0)) * (1 + (activeSkill().explore || 0)) * (1 + (gbx.explore || 0)) * (1 + (rbx.explore || 0)) * ((S.trials && S.trials.gourmetTrial) ? 1.15 : 1);
+    var exploreBonus = (p.id === 'curious' ? 1.10 : 1) * (1 + ((lg && lg.explore) || 0)) * (1 + 0.10 * ((S.stardustUp && S.stardustUp.explore) || 0)) * (1 + (explorerSkill.explore || 0)) * (1 + (gbx.explore || 0)) * (1 + (rbx.explore || 0)) * ((S.trials && S.trials.gourmetTrial) ? 1.15 : 1);
     S.exped = null;
     function rnd(a) { return Math.floor(a[0] + Math.random() * (a[1] - a[0] + 1)); }
     var coins = Math.round(rnd(z.coins) * coinMult() * (1 + (S.upgrades.bell ? 0.20 : 0)) * exploreBonus * lvScale * ratio);
@@ -2254,14 +2288,14 @@
     S.totalCoins = (S.totalCoins || 0) + coins;
     S.fish = (S.fish || 0) + fish;
     S.totalExplores = (S.totalExplores || 0) + 1;
-    addAff(Math.max(1, Math.round(12 * ratio)));
+    addAff(Math.max(1, Math.round(12 * ratio)), explorerId);
     bump('explore');
     var expGain = addExp(expBase);
 
     var newCat = null;
     if (!early && z.cats && z.cats.length) {
-      var affLv = affLevel(S.affinity[S.activeCat] || 0);
-      var chance = (z.catChance + Math.min(0.15, (S.catPity || 0) * 0.005)) * (p.id === 'curious' ? 1.25 : 1) * (p.id === 'aloof' ? 1.5 : 1) * (1 + ((lg && lg.catChance) || 0)) * (1 + (activeSkill().catChance || 0)) * (1 + (rbx.catChance || 0)) * (1 + affLv * 0.03) * (S.upgrades.camera ? 1.10 : 1);
+      var affLv = affLevel(S.affinity[explorerId] || 0);
+      var chance = (z.catChance + Math.min(0.15, (S.catPity || 0) * 0.005)) * (p.id === 'curious' ? 1.25 : 1) * (p.id === 'aloof' ? 1.5 : 1) * (1 + ((lg && lg.catChance) || 0)) * (1 + (explorerSkill.catChance || 0)) * (1 + (rbx.catChance || 0)) * (1 + affLv * 0.03) * (S.upgrades.camera ? 1.10 : 1);
       var unowned = z.cats.filter(function (id) { return S.cats.indexOf(id) < 0; });
       if (Math.random() < chance) {
         if (unowned.length) {
@@ -2559,7 +2593,7 @@
 
   function tickEvent(now) {
     if (eventEl) return;
-    if (currentTab !== 'home' || S.exped) return;
+    if (currentTab !== 'home' || activeAway()) return;
     if (!eventNext) { eventNext = now + 22000; return; }
     if (now < eventNext) return;
     spawnEvent();
@@ -2879,12 +2913,23 @@
     return parts.join(' · ');
   }
 
+  function expedCatPickerHtml() {
+    var pick = expedCatPick();
+    var owned = S.cats.map(function (id) { return catById(id); }).filter(Boolean);
+    return '<div class="exped-cat-card"><div class="row-title">🐾 指派探险猫猫</div>' +
+      '<div class="mini-note">选择出发的猫咪。陪伴中的猫也可以去；派空闲猫咪出门时，主猫会留在小屋继续互动。</div>' +
+      '<div class="exped-cat-row">' + owned.map(function (c) {
+        var on = c.id === pick;
+        return '<button class="exped-cat-btn' + (on ? ' on' : '') + '" data-expedcat="' + c.id + '"><b>' + c.emoji + ' ' + c.name + '</b><small>' + (c.id === S.activeCat ? '陪伴中' : '空闲') + '</small></button>';
+      }).join('') + '</div></div>';
+  }
   function renderExplore() {
     var box = $('expedBox');
     var list = $('zoneList');
     if (!box || !list) return;
     if (S.exped) {
       var z = zoneById(S.exped.zone);
+      var exCat = catById(S.exped.cat || S.activeCat);
       ensureExpedPlan(S.exped);
       var left = S.exped.endAt - Date.now();
       var evHtml = '';
@@ -2899,6 +2944,7 @@
       }
       box.innerHTML = '<div class="exped-card"><div class="row-title">' + z.ico + ' ' + z.name + ' · 探险中' + (z.dungeon ? ' · 地牢' : '') + '</div>' +
         '<div class="exped-desc">' + z.desc + '</div>' +
+        '<div class="exped-desc" style="margin-top:3px">探险猫猫：' + (exCat ? exCat.emoji + ' ' + exCat.name : '猫猫') + ((S.exped.cat || S.activeCat) === S.activeCat ? '（陪伴中）' : '（空闲）') + '</div>' +
         (S.exped.pendingEvent ? '<div class="exped-timer">事件待处理</div>' : (left <= 0 ? '<div class="exped-timer">等待结算</div>' : '<div class="exped-timer" id="expedTimer">' + fmtTime(left) + '</div>')) +
         '<div class="exped-bar"><i id="expedBar" style="width:' + clamp((1 - left / S.exped.total) * 100, 0, 100).toFixed(1) + '%"></i></div>' +
         '<div class="exped-desc" style="margin-top:6px">回来后奖励会自动发放，离线也会计时哦～</div>' +
@@ -2906,7 +2952,7 @@
         evHtml +
         '<div class="fun-row" style="margin-top:8px"><button class="btn ghost small" data-recall="1">⚡ 提前召回</button></div></div>';
     } else {
-      box.innerHTML = '';
+      box.innerHTML = expedCatPickerHtml();
     }
     var li = levelInfo(S.exp).lv;
     var html = ZONES.map(function (z) {
@@ -3014,7 +3060,7 @@
     if (!S || !isUnlocked('challenge')) return;
     var c = S.challenge;
     if (!c || !c.active || c.defeated) return;
-    if (S.exped || S.asleep) return;
+    if (activeAway() || S.asleep) return;
     var now = Date.now();
     var stance = CHALLENGE_STANCES[c.stance] || CHALLENGE_STANCES.balance;
     var maxHp = challengeCatHp();
@@ -3041,6 +3087,7 @@
     if (c.active) {
       c.active = false; toast('⏸ 已暂停挑战');
     } else {
+      if (activeAway()) { toast('猫猫正在探险，归来后再挑战吧'); return; }
       if (c.defeated) { c.defeated = false; c.enemyHp = challengeMaxHp(c.stage); }
       if (!(c.hp > 0)) c.hp = challengeCatHp();
       if (!(c.enemyHp > 0)) c.enemyHp = challengeMaxHp(c.stage);
@@ -3173,7 +3220,7 @@
       b.textContent = sk.ico + ' ' + sk.name + (left > 0 ? ' (' + left + 's)' : '');
     });
     var btn = $('chToggle'); if (btn) btn.textContent = c.active ? '⏸ 暂停挑战' : (c.defeated ? '▶ 重新挑战' : '▶ 开始挑战');
-    var note = $('chNote'); if (note) note.textContent = S.exped ? '猫猫正在探险，归来后继续战斗。' : (S.asleep ? '猫猫正在睡觉，醒来后继续战斗。' : (focus ? '专注凝视生效中：伤害 +50%，承伤 -20%。' : '每击败 1 层：随机设施精通 XP；每 10 层：一件装备。'));
+    var note = $('chNote'); if (note) note.textContent = activeAway() ? '猫猫正在探险，归来后继续战斗。' : (S.asleep ? '猫猫正在睡觉，醒来后继续战斗。' : (focus ? '专注凝视生效中：伤害 +50%，承伤 -20%。' : '每击败 1 层：随机设施精通 XP；每 10 层：一件装备。'));
   }
 
 
@@ -3427,8 +3474,8 @@
       }).join('');
     }
 
-    // 探险状态
-    var away = !!S.exped;
+    // 探险状态：只有当前陪伴猫出门时，小屋才切换到探险状态
+    var away = activeAway();
     el.stage.classList.toggle('exped', away);
 
     // 按钮可用性
@@ -3578,9 +3625,9 @@
       if (sg === 'games') b.textContent = locked ? '🔒 Lv.' + unlockLv('games') + ' 乐园' : '🎡 乐园';
     });
     if (activeFunSeg === 'games' && !isUnlocked('games')) activeFunSeg = 'work';
-    var w = $('workList'), r = $('rebirthList'), f = $('funList');
+    var w = $('workList'), rw = $('rebirthWrap'), f = $('funList');
     if (w) w.hidden = activeFunSeg !== 'work';
-    if (r) r.hidden = activeFunSeg !== 'rebirth';
+    if (rw) rw.hidden = activeFunSeg !== 'rebirth';
     if (f) f.hidden = activeFunSeg !== 'games';
     if (activeFunSeg === 'work') renderWork();
     else if (activeFunSeg === 'rebirth') renderRebirth();
@@ -3649,88 +3696,103 @@
     if (!box) return;
     var lv = levelInfo(S.exp).lv;
     var gain = rebirthGain();
+    var seg = activeRebSeg || 'main';
+    var segWrap = $('rebirthSeg');
+    if (segWrap) segWrap.querySelectorAll('.seg-btn').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-rebseg') === seg); });
     var html = '';
-    html += '<div class="fun-card"><div class="row-title">🌟 转生<span class="pill">猫爪印 x' + fmtNum(S.paw || 0) + '</span></div>' +
-      '<div class="mini-note">转生会重置等级、金币、小鱼干、道具、工坊与探险；保留猫咪、装饰、成就、亲密度、试炼奖励和猫爪印。</div>' +
-      '<div class="mini-note">⚔️ 转生与永久强化会提高工坊产出，从而提升「猫猫挑战」的战力，冲击更高层数。</div>' +
-      '<div class="mini-note">当前等级上限 Lv.' + levelCapNow() + ' · 不转生最高 Lv.20，每次转生上限 +15（最高 Lv.100）。</div>' +
-      '<div class="work-rates"><div class="rate"><span>当前等级</span><b>Lv.' + lv + '</b></div>' +
-      '<div class="rate"><span>本轮可得</span><b>' + (lv >= 20 ? fmtNum(gain) + ' 爪印' : 'Lv.20 解锁') + '</b></div>' +
-      '<div class="rate"><span>已转生</span><b>' + (S.rebirths || 0) + ' 次</b></div></div>';
-    if (S.trial) {
-      var at = trialById(S.trial);
-      html += '<div class="trial-active">进行中：' + (at.ico || '🧪') + ' ' + at.name + ' · Lv.' + lv + '/' + at.target + '</div>' +
-        '<button class="btn ghost" data-abandon="1">放弃试炼</button>';
+    if (seg === 'trial') {
+      html = '<div class="fun-card"><div class="row-title">🧪 试炼挑战</div>' +
+        ((S.rebirths || 0) < 1 ? '<div class="mini-note">🔒 完成 1 次转生后解锁。试炼会重置本轮进度，并在限制条件下冲击目标等级。</div>' : '') +
+        TRIALS.map(function (tr) {
+          var done = S.trials && S.trials[tr.id];
+          var active = S.trial === tr.id;
+          var needLineage = tr.lineage && S.lineage !== tr.lineage;
+          var lgName = tr.lineage ? ((lineageById(tr.lineage) || {}).name || tr.lineage) : '';
+          return '<div class="trial-card' + (done ? ' done' : '') + '">' +
+            '<div class="trial-head"><b>' + (tr.ico || '🧪') + ' ' + tr.name + '</b>' +
+            (done ? '<span class="pill ok">已通关</span>' : active ? '<span class="pill">Lv.' + lv + '/' + tr.target + '</span>' : (needLineage ? '<span class="pill gray">需' + lgName + '</span>' : '')) + '</div>' +
+            '<div class="mini-note">' + tr.desc + ' · 奖励：' + tr.rewardText + (tr.lineage ? ' · 血统：' + lgName : '') + '</div>' +
+            (!done && (S.rebirths || 0) >= 1 && !S.trial && !needLineage ? '<button class="btn ghost small" data-trial="' + tr.id + '">开始试炼</button>' : '') +
+            '</div>';
+        }).join('') + '</div>';
+    } else if (seg === 'up') {
+      var AUTO_UP_IDS = { autoFeed: 1, autoPlay: 1, autoBath: 1, autoExplore: 1, autoRebirth: 1 };
+      html = '<div class="fun-card"><div class="row-title">🔮 永久强化<span class="pill">猫爪印 x' + fmtNum(S.paw || 0) + '</span></div>' +
+        '<div class="mini-note">自动化强化购买后可以随时开启或关闭；关闭不会失去已购买的强化。</div>' +
+        REBIRTH_UPS.map(function (up) {
+          var ulv = (S.rebirthUp && S.rebirthUp[up.id]) || 0;
+          var maxed = ulv >= up.max;
+          var cost = maxed ? 0 : rebirthUpCost(up, ulv);
+          var isAuto = !!AUTO_UP_IDS[up.id];
+          var autoOn = isAuto && autoEnabled(up.id);
+          var status = up.max > 1 ? 'Lv.' + ulv + '/' + up.max : (ulv ? (isAuto ? (autoOn ? '已开启' : '已关闭') : '已拥有') : '未拥有');
+          var action = maxed ? (isAuto ? '<button class="btn ' + (autoOn ? 'ghost' : 'primary') + ' small" data-autotoggle="' + up.id + '">' + (autoOn ? '⏸ 关闭自动' : '▶ 开启自动') + '</button>' : '') :
+            '<button class="btn primary small' + ((S.paw || 0) < cost ? ' off' : '') + '" data-buyrebirth="' + up.id + '">' + fmtNum(cost) + ' 🐾 升级</button>';
+          return '<div class="reb-card' + (maxed ? ' done' : '') + '">' +
+            '<div class="trial-head"><b>' + (up.ico || '✨') + ' ' + up.name + '</b><span class="pill">' + status + '</span></div>' +
+            '<div class="mini-note">' + up.desc + '</div>' + action + '</div>';
+        }).join('') + '</div>';
+    } else if (seg === 'star') {
+      var canStar = (S.rebirths || 0) >= 3 && lv >= 20;
+      html = '<div class="fun-card"><div class="row-title">✨ 星尘祭坛<span class="pill">星尘 x' + fmtNum(S.stardust || 0) + '</span></div>' +
+        '<div class="mini-note">第二层转生：需要完成 3 次转生并达到 Lv.20。星尘升华会重置等级、金币、工坊、探险、猫爪印与转生次数，保留猫咪、专精、装备、血统、成就与星尘升级。</div>' +
+        '<div class="work-rates"><div class="rate"><span>升华可得</span><b>' + fmtNum(starGain()) + ' 星尘</b></div>' +
+        '<div class="rate"><span>已升华</span><b>' + (S.starReset || 0) + ' 次</b></div></div>' +
+        '<button class="btn primary' + (canStar ? '' : ' off') + '" data-star="1"' + (canStar ? '' : ' disabled') + '>' + (canStar ? '✨ 星尘升华 · 获得 ' + fmtNum(starGain()) + ' 星尘（再点确认）' : '✨ 星尘升华（需 3 次转生 + Lv.20）') + '</button>' +
+        STAR_UPGRADES.map(function (up) {
+          var lv2 = (S.stardustUp && S.stardustUp[up.id]) || 0;
+          var maxed = lv2 >= up.max;
+          var cost = maxed ? 0 : starCost(up, lv2);
+          return '<div class="reb-card' + (maxed ? ' done' : '') + '"><div class="trial-head"><b>' + up.ico + ' ' + up.name + '</b><span class="pill">' +
+            (maxed ? '已满级' : 'Lv.' + lv2 + '/' + up.max) + '</span></div>' +
+            '<div class="mini-note">' + up.desc + '</div>' +
+            (maxed ? '' : '<button class="btn primary small' + ((S.stardust || 0) < cost ? ' off' : '') + '" data-buystar="' + up.id + '">' + fmtNum(cost) + ' 星尘 升级</button>') +
+            '</div>';
+        }).join('') + '</div>';
+    } else {
+      html += '<div class="fun-card"><div class="row-title">🌟 转生<span class="pill">猫爪印 x' + fmtNum(S.paw || 0) + '</span></div>' +
+        '<div class="mini-note">转生会重置等级、金币、小鱼干、道具、工坊与探险；保留猫咪、装饰、成就、亲密度、试炼奖励和猫爪印。</div>' +
+        '<div class="mini-note">⚔️ 转生与永久强化会提高工坊产出，从而提升「猫猫挑战」的战力，冲击更高层数。</div>' +
+        '<div class="mini-note">当前等级上限 Lv.' + levelCapNow() + ' · 不转生最高 Lv.20，每次转生上限 +15（最高 Lv.100）。</div>' +
+        '<div class="mini-note">试炼、永久强化与星尘祭坛已拆分到上方标签，按需切换即可。</div>' +
+        '<div class="work-rates"><div class="rate"><span>当前等级</span><b>Lv.' + lv + '</b></div>' +
+        '<div class="rate"><span>本轮可得</span><b>' + (lv >= 20 ? fmtNum(gain) + ' 爪印' : 'Lv.20 解锁') + '</b></div>' +
+        '<div class="rate"><span>已转生</span><b>' + (S.rebirths || 0) + ' 次</b></div></div>';
+      if (S.trial) {
+        var at = trialById(S.trial);
+        html += '<div class="trial-active">进行中：' + (at.ico || '🧪') + ' ' + at.name + ' · Lv.' + lv + '/' + at.target + '</div>' +
+          '<button class="btn ghost" data-abandon="1">放弃试炼</button>';
+      }
+      html += '</div>';
+
+      var curLg = lineageById(S.lineage);
+      var pickLg = lineageById(S.nextLineage || S.lineage) || LINEAGES[0];
+      html += '<div class="fun-card"><div class="row-title">🧬 血统选择<span class="pill">当前：' + (curLg ? curLg.ico + ' ' + curLg.name : '尚未选择') + '</span></div>' +
+        '<div class="mini-note">选择下一世血统，血统从下一次转生开始生效；不同血统会改变后续的成长方向。</div>' +
+        '<div class="lineage-grid">' + LINEAGES.map(function (lg) {
+          return '<button class="lineage-btn' + (pickLg && pickLg.id === lg.id ? ' on' : '') + '" data-picklineage="' + lg.id + '"><b>' + lg.ico + ' ' + lg.name + '</b><small>' + lg.desc + '</small></button>';
+        }).join('') + '</div>' +
+        (S.trial ? '' : '<button class="btn primary' + (lv < 20 ? ' off' : '') + '" data-rebirth="1"' + (lv < 20 ? ' disabled' : '') + '>' + (lv >= 20 ? '🌟 以「' + pickLg.name + '」转生' : '达到 Lv.20 后可转生') + '</button>') +
+        '</div>';
+
+      var rgs = runGoals();
+      var rgDone = S.runGoalsClaimed || [];
+      html += '<div class="fun-card"><div class="row-title">📜 本轮目标 <span class="pill">第 ' + ((S.runCount || 0) + 1) + ' 轮</span></div>' +
+        rgs.map(function (g, gi) {
+          var cur = Math.min(g.target, g.cur(S));
+          var done = cur >= g.target;
+          var claimed = rgDone.indexOf(gi) >= 0;
+          return '<div class="task-card' + (done ? ' done' : '') + (claimed ? ' claimed' : '') + '" style="margin-top:6px"><div class="task-ico">' + g.ico + '</div><div class="task-main">' +
+            '<div class="task-title">' + g.text + '</div><div class="task-desc">奖励：◉' + g.coins + ' · ✨' + g.exp + (g.fish ? ' · 🐟' + g.fish : '') + '（受收益倍率影响）</div>' +
+            '<div class="task-prog"><i style="width:' + (cur / g.target * 100) + '%"></i></div></div><div class="row-side">' +
+            (claimed ? '<span class="pill good">已领取</span>' : (done ? '<button class="btn good" data-claimrun="' + gi + '">领取</button>' : '<span class="task-reward">' + cur + '/' + g.target + '</span>')) + '</div></div>';
+        }).join('') + '</div>';
     }
-    html += '</div>';
-
-    var curLg = lineageById(S.lineage);
-    var pickLg = lineageById(S.nextLineage || S.lineage) || LINEAGES[0];
-    html += '<div class="fun-card"><div class="row-title">🧬 血统选择<span class="pill">当前：' + (curLg ? curLg.ico + ' ' + curLg.name : '尚未选择') + '</span></div>' +
-      '<div class="mini-note">选择下一世血统，血统从下一次转生开始生效；不同血统会改变后续的成长方向。</div>' +
-      '<div class="lineage-grid">' + LINEAGES.map(function (lg) {
-        return '<button class="lineage-btn' + (pickLg && pickLg.id === lg.id ? ' on' : '') + '" data-picklineage="' + lg.id + '"><b>' + lg.ico + ' ' + lg.name + '</b><small>' + lg.desc + '</small></button>';
-      }).join('') + '</div>' +
-      (S.trial ? '' : '<button class="btn primary' + (lv < 20 ? ' off' : '') + '" data-rebirth="1"' + (lv < 20 ? ' disabled' : '') + '>' + (lv >= 20 ? '🌟 以「' + pickLg.name + '」转生' : '达到 Lv.20 后可转生') + '</button>') +
-      '</div>';
-
-    html += '<div class="fun-card"><div class="row-title">🧪 试炼挑战</div>' +
-      ((S.rebirths || 0) < 1 ? '<div class="mini-note">🔒 完成 1 次转生后解锁。试炼会重置本轮进度，并在限制条件下冲击目标等级。</div>' : '') +
-      TRIALS.map(function (tr) {
-        var done = S.trials && S.trials[tr.id];
-        var active = S.trial === tr.id;
-        var needLineage = tr.lineage && S.lineage !== tr.lineage;
-        var lgName = tr.lineage ? ((lineageById(tr.lineage) || {}).name || tr.lineage) : '';
-        return '<div class="trial-card' + (done ? ' done' : '') + '">' +
-          '<div class="trial-head"><b>' + (tr.ico || '🧪') + ' ' + tr.name + '</b>' +
-          (done ? '<span class="pill ok">已通关</span>' : active ? '<span class="pill">Lv.' + lv + '/' + tr.target + '</span>' : (needLineage ? '<span class="pill gray">需' + lgName + '</span>' : '')) + '</div>' +
-          '<div class="mini-note">' + tr.desc + ' · 奖励：' + tr.rewardText + (tr.lineage ? ' · 血统：' + lgName : '') + '</div>' +
-          (!done && (S.rebirths || 0) >= 1 && !S.trial && !needLineage ? '<button class="btn ghost small" data-trial="' + tr.id + '">开始试炼</button>' : '') +
-          '</div>';
-      }).join('') + '</div>';
-
-    html += '<div class="fun-card"><div class="row-title">🔮 永久强化<span class="pill">猫爪印 x' + fmtNum(S.paw || 0) + '</span></div>' +
-      REBIRTH_UPS.map(function (up) {
-        var ulv = (S.rebirthUp && S.rebirthUp[up.id]) || 0;
-        var maxed = ulv >= up.max;
-        var cost = maxed ? 0 : rebirthUpCost(up, ulv);
-        return '<div class="reb-card' + (maxed ? ' done' : '') + '">' +
-          '<div class="trial-head"><b>' + (up.ico || '✨') + ' ' + up.name + '</b><span class="pill">' +
-          (up.max > 1 ? 'Lv.' + ulv + '/' + up.max : (ulv ? '已拥有' : '未拥有')) + '</span></div>' +
-          '<div class="mini-note">' + up.desc + '</div>' +
-          (maxed ? '' : '<button class="btn primary small' + ((S.paw || 0) < cost ? ' off' : '') + '" data-buyrebirth="' + up.id + '">' + fmtNum(cost) + ' 🐾 升级</button>') +
-          '</div>';
-      }).join('') + '</div>';
-    var rgs = runGoals();
-    var rgDone = S.runGoalsClaimed || [];
-    html += '<div class="fun-card"><div class="row-title">📜 本轮目标 <span class="pill">第 ' + ((S.runCount || 0) + 1) + ' 轮</span></div>' +
-      rgs.map(function (g, gi) {
-        var cur = Math.min(g.target, g.cur(S));
-        var done = cur >= g.target;
-        var claimed = rgDone.indexOf(gi) >= 0;
-        return '<div class="task-card' + (done ? ' done' : '') + (claimed ? ' claimed' : '') + '" style="margin-top:6px"><div class="task-ico">' + g.ico + '</div><div class="task-main">' +
-          '<div class="task-title">' + g.text + '</div><div class="task-desc">奖励：◉' + g.coins + ' · ✨' + g.exp + (g.fish ? ' · 🐟' + g.fish : '') + '（受收益倍率影响）</div>' +
-          '<div class="task-prog"><i style="width:' + (cur / g.target * 100) + '%"></i></div></div><div class="row-side">' +
-          (claimed ? '<span class="pill good">已领取</span>' : (done ? '<button class="btn good" data-claimrun="' + gi + '">领取</button>' : '<span class="task-reward">' + cur + '/' + g.target + '</span>')) + '</div></div>';
-      }).join('') + '</div>';
-    var canStar = (S.rebirths || 0) >= 3 && lv >= 20;
-    html += '<div class="fun-card"><div class="row-title">✨ 星尘祭坛<span class="pill">星尘 x' + fmtNum(S.stardust || 0) + '</span></div>' +
-      '<div class="mini-note">第二层转生：需要完成 3 次转生并达到 Lv.20。星尘升华会重置等级、金币、工坊、探险、猫爪印与转生次数，保留猫咪、专精、装备、血统、成就与星尘升级。</div>' +
-      '<div class="work-rates"><div class="rate"><span>升华可得</span><b>' + fmtNum(starGain()) + ' 星尘</b></div>' +
-      '<div class="rate"><span>已升华</span><b>' + (S.starReset || 0) + ' 次</b></div></div>' +
-      '<button class="btn primary' + (canStar ? '' : ' off') + '" data-star="1"' + (canStar ? '' : ' disabled') + '>' + (canStar ? '✨ 星尘升华 · 获得 ' + fmtNum(starGain()) + ' 星尘（再点确认）' : '✨ 星尘升华（需 3 次转生 + Lv.20）') + '</button>' +
-      STAR_UPGRADES.map(function (up) {
-        var lv2 = (S.stardustUp && S.stardustUp[up.id]) || 0;
-        var maxed = lv2 >= up.max;
-        var cost = maxed ? 0 : starCost(up, lv2);
-        return '<div class="reb-card' + (maxed ? ' done' : '') + '"><div class="trial-head"><b>' + up.ico + ' ' + up.name + '</b><span class="pill">' +
-          (maxed ? '已满级' : 'Lv.' + lv2 + '/' + up.max) + '</span></div>' +
-          '<div class="mini-note">' + up.desc + '</div>' +
-          (maxed ? '' : '<button class="btn primary small' + ((S.stardust || 0) < cost ? ' off' : '') + '" data-buystar="' + up.id + '">' + fmtNum(cost) + ' 星尘 升级</button>') +
-          '</div>';
-      }).join('') + '</div>';
     box.innerHTML = html;
+    box.scrollTop = 0;
   }
+
+
 
   function updateExpedTimer() {
     if (currentTab !== 'explore' || !S.exped) return;
@@ -3979,7 +4041,7 @@
   function mgOpen() {
     if (!S) return;
     if (!isUnlocked('mini')) { toast('🔒 达到 Lv.' + unlockLv('mini') + ' 解锁「接小鱼」'); return; }
-    if (S.exped) { toast('猫猫探险中，回来再玩吧'); return; }
+    if (activeAway()) { toast('猫猫探险中，回来再玩吧'); return; }
     if (S.asleep) { toast('猫咪睡着啦，先叫醒它'); return; }
     if (S.energy < 5) { toast('精力不足，先让它休息一下'); return; }
     var ov = $('minigame');
@@ -4237,6 +4299,7 @@
     if (eventEl && eventEl.parentNode) eventEl.parentNode.removeChild(eventEl);
     eventEl = null;
     onlineSec = 0; lastPetAt = 0; petCombo = 0;
+    activeRebSeg = 'main';
     autoT = { feed: 0, play: 0, bath: 0, explore: 0 };
   }
 
@@ -4809,11 +4872,18 @@
       activeFunSeg = seg;
       renderFunTab();
     });
+    var rebirthSeg = $('rebirthSeg');
+    if (rebirthSeg) rebirthSeg.addEventListener('click', function (e) {
+      var b = e.target.closest('.seg-btn');
+      if (!b || !b.getAttribute('data-rebseg')) return;
+      activeRebSeg = b.getAttribute('data-rebseg');
+      renderRebirth();
+    });
 
     // 面板按钮（事件委托）
     var views = $('views');
     if (views) views.addEventListener('click', function (e) {
-      var t = e.target.closest('[data-go],[data-claimtask],[data-claimach],[data-claimquest],[data-claimweekly],[data-claimrun],[data-buyup],[data-buydeco],[data-buycat],[data-setcat],[data-spin],[data-gacha],[data-buyprod],[data-buytick],[data-rebirth],[data-buyrebirth],[data-trial],[data-abandon],[data-recall],[data-autobu],[data-autobuymode],[data-buystar],[data-picklineage],[data-star],[data-expedchoice],[data-quarry],[data-reforge],[data-equipgear],[data-shattergear]');
+      var t = e.target.closest('[data-go],[data-expedcat],[data-claimtask],[data-claimach],[data-claimquest],[data-claimweekly],[data-claimrun],[data-buyup],[data-buydeco],[data-buycat],[data-setcat],[data-spin],[data-gacha],[data-buyprod],[data-buytick],[data-rebirth],[data-buyrebirth],[data-trial],[data-abandon],[data-recall],[data-autotoggle],[data-autobu],[data-autobuymode],[data-buystar],[data-picklineage],[data-star],[data-expedchoice],[data-quarry],[data-reforge],[data-equipgear],[data-shattergear]');
       if (!t) return;
       if (t.hasAttribute('data-recall')) { recallExped(); return; }
       if (t.hasAttribute('data-autobu')) { S.autoBuy.on = !S.autoBuy.on; toast(S.autoBuy.on ? '🤖 店长自动升级已开启' : '店长自动升级已关闭'); save(); renderWork(); return; }
@@ -4821,9 +4891,19 @@
       if (t.hasAttribute('data-star')) { tryStarReset(); return; }
       if (t.hasAttribute('data-quarry')) { openQuarry(); return; }
       var v;
+      if ((v = t.getAttribute('data-autotoggle'))) {
+        if (!S.autoToggles) S.autoToggles = {};
+        S.autoToggles[v] = !autoEnabled(v);
+        save();
+        var upT = REBIRTH_UPS.filter(function (x) { return x.id === v; })[0];
+        toast((autoEnabled(v) ? '▶ 已开启自动：' : '⏸ 已关闭自动：') + (upT ? upT.name : v));
+        renderRebirth();
+        return;
+      }
       if ((v = t.getAttribute('data-buystar'))) { buyStarUp(v); return; }
       if ((v = t.getAttribute('data-picklineage'))) { S.nextLineage = v; save(); renderRebirth(); return; }
       if ((v = t.getAttribute('data-expedchoice'))) { resolveExpedChoice(parseInt(v, 10)); return; }
+      if ((v = t.getAttribute('data-expedcat'))) { S.expedCat = v; save(); renderExplore(); return; }
       if ((v = t.getAttribute('data-go'))) dispatch(v);
       else if ((v = t.getAttribute('data-claimtask'))) claimTask(parseInt(v, 10));
       else if ((v = t.getAttribute('data-claimach'))) claimAch(v);
@@ -5048,6 +5128,7 @@
       priceAnchorRate: priceAnchorRate, updatePricePeaks: updatePricePeaks, upgradePrice: upgradePrice, decoPrice: decoPrice,
       upgradeById: upgradeById, decoById: decoById, buyUpgrade: buyUpgrade, buyDeco: buyDeco,
       combatPower: combatPower, challengeTick: challengeTick, toggleChallenge: toggleChallenge, renderChallenge: renderChallenge,
+      dispatch: dispatch, finishExped: finishExped, expedCatPick: expedCatPick, activeAway: activeAway, autoEnabled: autoEnabled, autoTick: autoTick,
       challengeCatHp: challengeCatHp, challengeGearScore: challengeGearScore, useChallengeSkill: useChallengeSkill, setChallengeStance: setChallengeStance,
       levelCapNow: levelCapNow, levelInfo: levelInfo, addExp: addExp, challengeCooldownLeft: challengeCooldownLeft,
       signIn: signIn, openSignSheet: openSignSheet, renderTasks: renderTasks, renderRebirth: renderRebirth,

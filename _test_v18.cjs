@@ -80,12 +80,12 @@ const pageTests = `(async function () {
     var setBtn2 = document.getElementById('setBtn'); if (setBtn2) setBtn2.click();
     await sleep(40);
     var vlText = (document.getElementById('setBody') || {}).textContent || '';
-    ok('settings shows version log entry and v1.13', vlText.indexOf('版本更新日志') >= 0 && vlText.indexOf('v1.13') >= 0);
+    ok('settings shows version log entry and v1.14', vlText.indexOf('版本更新日志') >= 0 && vlText.indexOf('v1.14') >= 0);
     var vlBtn = document.getElementById('setVersionLog'); if (vlBtn) vlBtn.click();
     await sleep(50);
     var vsh = document.getElementById('versionSheet');
     var vtxt = vsh ? vsh.textContent : '';
-    ok('version sheet opens with all versions', !!vsh && !vsh.hidden && vsh.querySelectorAll('.fun-card').length >= 10 && vtxt.indexOf('v1.0') >= 0 && vtxt.indexOf('v1.13') >= 0 && vtxt.indexOf('当前') >= 0);
+    ok('version sheet opens with all versions', !!vsh && !vsh.hidden && vsh.querySelectorAll('.fun-card').length >= 10 && vtxt.indexOf('v1.0') >= 0 && vtxt.indexOf('v1.14') >= 0 && vtxt.indexOf('当前') >= 0);
     ok('version log contains history entries', vtxt.indexOf('首次发布') >= 0 && vtxt.indexOf('长线体验大修') >= 0 && vtxt.indexOf('金色小鱼与放置深度') >= 0);
     if (vsh) { var vc = document.getElementById('versionClose'); if (vc) vc.click(); }
     var setClose2 = document.getElementById('setClose'); if (setClose2) setClose2.click();
@@ -335,6 +335,56 @@ const pageTests = `(async function () {
 
     st = fresh(function (s) { s.exp = D.newExpForLevel(40); s.rebirths = 0; });
     ok('legacy level above new cap is preserved', D.levelInfo(st.exp).lv === 40 && D.levelCapNow() === 40, 'lv=' + D.levelInfo(st.exp).lv + ' cap=' + D.levelCapNow());
+
+    var feedCostEl = document.querySelector('.act[data-act="feed"] .act-c');
+    ok('home action shows coin symbol and tooltip', !!feedCostEl && feedCostEl.textContent.indexOf('◉') >= 0 && (document.querySelector('.act[data-act="feed"]').getAttribute('title') || '').indexOf('金币') >= 0);
+
+    st = fresh(function (s) { s.rebirthUp = { autoFeed: 1, autoPlay: 1 }; s.autoToggles = {}; s.paw = 20; });
+    D.renderRebirth();
+    var rlist = document.getElementById('rebirthList');
+    ok('rebirth main tab shows goals', /本轮目标/.test(rlist.textContent));
+    var rt = document.querySelector('#rebirthSeg [data-rebseg="trial"]'); if (rt) rt.click();
+    ok('rebirth trial tab shows trials', /试炼挑战/.test(rlist.textContent));
+    var ru = document.querySelector('#rebirthSeg [data-rebseg="up"]'); if (ru) ru.click();
+    ok('rebirth upgrade tab shows upgrades', /永久强化/.test(rlist.textContent));
+    var autoBtn = document.querySelector('[data-autotoggle="autoFeed"]');
+    ok('automation toggle appears for owned upgrade', !!autoBtn && /关闭自动/.test(autoBtn.textContent));
+    if (autoBtn) autoBtn.click();
+    ok('automation toggle turns autoFeed off', D.autoEnabled('autoFeed') === false && D.getState().autoToggles.autoFeed === false);
+    var autoBtn2 = document.querySelector('[data-autotoggle="autoFeed"]'); if (autoBtn2) autoBtn2.click();
+    ok('automation toggle turns autoFeed back on', D.autoEnabled('autoFeed') === true);
+    var rs = document.querySelector('#rebirthSeg [data-rebseg="star"]'); if (rs) rs.click();
+    ok('rebirth star tab shows star altar', /星尘祭坛/.test(rlist.textContent));
+    var rm = document.querySelector('#rebirthSeg [data-rebseg="main"]'); if (rm) rm.click();
+    ok('rebirth returns to main tab', /本轮目标/.test(rlist.textContent));
+
+    st = fresh(function (s) { s.rebirthUp = { autoFeed: 1 }; s.autoToggles = { autoFeed: false }; s.sat = 30; s.coins = 100; s.mood = 80; s.energy = 80; s.asleep = false; });
+    var sat0 = st.sat;
+    D.autoTick(Date.now());
+    ok('disabled automation does not feed', st.sat === sat0, st.sat);
+    st.autoToggles.autoFeed = true;
+    D.autoTick(Date.now() + 1000);
+    ok('enabled automation feeds again', st.sat > sat0, st.sat);
+
+    st = fresh(function (s) { s.cats = ['orange', 'shorthair']; s.affinity = { orange: 0, shorthair: 0 }; s.expedCat = ''; s.exp = D.newExpForLevel(5); });
+    var expTab = document.querySelector('.tab[data-tab="explore"]'); if (expTab) expTab.click();
+    await sleep(20);
+    var pickBtns = document.querySelectorAll('#expedBox [data-expedcat]');
+    ok('explore shows cat picker', pickBtns.length === 2 && !!document.querySelector('#expedBox [data-expedcat="shorthair"]'));
+    var idleBtn = document.querySelector('#expedBox [data-expedcat="shorthair"]'); if (idleBtn) idleBtn.click();
+    ok('idle cat can be selected for expedition', D.getState().expedCat === 'shorthair');
+    D.dispatch('yard');
+    var ex = D.getState().exped;
+    ok('idle cat dispatched and active cat stays home', !!ex && ex.cat === 'shorthair' && D.activeAway() === false, ex && ex.cat);
+    ok('expedition shows assigned cat', /美短/.test(document.getElementById('expedBox').textContent));
+
+    st = fresh(function (s) {
+      s.cats = ['orange', 'shorthair']; s.affinity = { orange: 0, shorthair: 0 };
+      s.exped = { zone: 'yard', startAt: 0, endAt: 0, total: 1, eventTimes: [], eventIdx: 0, pendingEvent: null, cat: 'shorthair' };
+    });
+    var affOrange0 = st.affinity.orange || 0, affShort0 = st.affinity.shorthair || 0;
+    D.finishExped(true, true);
+    ok('expedition affinity goes to assigned cat', (st.affinity.shorthair || 0) > affShort0 && (st.affinity.orange || 0) === affOrange0, 'orange=' + st.affinity.orange + ' shorthair=' + st.affinity.shorthair);
 
     st = fresh();
     D.tick();
