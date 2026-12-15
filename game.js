@@ -8,6 +8,8 @@
   var ACTIVE_SLOT_KEY = 'meow_house_active_slot';
   var SETTINGS_KEY = 'meow_house_settings';
   var MAX_OFFLINE = 8 * 3600 * 1000;     // 离线基础上限 8 小时
+  var OFFLINE_BANK_MAX = 7 * 24 * 3600 * 1000; // 超出基础离线上限后最多再累积 7 天
+  var OFFLINE_BANK_RATE = 0.25;           // 超出基础上限后的离线银行比例
   var TICK = 1000;
   var SAVE_V = 5;
   var LEVEL_CAP = Infinity; // 等级没有上限
@@ -86,7 +88,9 @@
     { id: 'coins', name: '财运星辉', ico: '✨', base: 12, growth: 1.5, max: 10, desc: '金币收益 +12%/级' },
     { id: 'exp', name: '智慧星辉', ico: '📘', base: 12, growth: 1.5, max: 10, desc: '经验收益 +12%/级' },
     { id: 'explore', name: '远行星图', ico: '🗺️', base: 15, growth: 1.55, max: 10, desc: '探险奖励 +10%/级' },
-    { id: 'offline', name: '长夜星辉', ico: '🌙', base: 18, growth: 1.6, max: 6, desc: '离线上限 +1 小时/级' }
+    { id: 'offline', name: '长夜星辉', ico: '🌙', base: 18, growth: 1.6, max: 6, desc: '离线上限 +1 小时/级' },
+    { id: 'challengeHp', name: '挑战体魄', ico: '🛡️', base: 18, growth: 1.6, max: 10, desc: '猫猫挑战体力 +12%/级' },
+    { id: 'challengeAtk', name: '破魔利爪', ico: '🗡️', base: 20, growth: 1.65, max: 10, desc: '猫猫挑战伤害 +10%/级' }
   ];
   var MASTERY_CHECKPOINTS = [
     { lv: 10, coins: 0.10, exp: 0, fish: 0, prod: 0, desc: '金币收益 +10%' },
@@ -510,8 +514,13 @@
   ];
 
   /* ---------------- 版本更新日志 ---------------- */
-  var GAME_VERSION = 'v1.18';
+  var GAME_VERSION = 'v1.19';
   var VERSION_LOG = [
+    { version: 'v1.19', date: '2026-12-15', title: '挑战曲线优化与离线银行', changes: [
+      '猫猫挑战 50 层后怪物 HP 成长从 1.18× 放缓到 1.15×、攻击成长从 1.06× 放缓到 1.04×，避免中期出现无解硬墙。',
+      '星尘祭坛新增「挑战体魄」（挑战体力 +12%/级）与「破魔利爪」（挑战伤害 +10%/级）；每通过 25 层额外获得星尘。',
+      '离线超出基础上限的时间按 25% 进入「离线银行」，最多额外累积 7 天；工坊显示离线收益预览，归来报告列出离线银行收益。'
+    ] },
     { version: 'v1.18', date: '2026-12-15', title: '自动猫爪升级费用递增', changes: [
       '自动猫爪解锁仍为 500 金币，之后每级费用递增：Lv.2 750、Lv.3 1,100、Lv.4 1,700、Lv.5 2,500……Lv.10 19,000（升满共 56,550 金币）。',
       '升级价格只随自动猫爪自身等级变化，仍然不随玩家等级或工坊产出上涨。'
@@ -1536,9 +1545,18 @@
     return eRate;
   }
   function advance(now) {
-    var dt = clamp(now - S.t, 0, offlineCapMs()) / 3600000; // 小时
-    if (dt <= 0) { S.t = now; return dt; }
-    var remaining = dt, total = { coins: 0, exp: 0, fish: 0 };
+    var rawMs = Math.max(0, now - S.t);
+    var capMs = offlineCapMs();
+    var fullHours = Math.min(rawMs, capMs) / 3600000;
+    var bankHours = Math.min(Math.max(0, rawMs - capMs), OFFLINE_BANK_MAX) / 3600000;
+    if (fullHours <= 0 && bankHours <= 0) {
+      advance.lastGain = { sec: 0, coins: 0, exp: 0, fish: 0 };
+      advance.lastBank = { sec: 0, coins: 0, exp: 0, fish: 0 };
+      S.t = now;
+      return 0;
+    }
+    var remaining = fullHours, total = { coins: 0, exp: 0, fish: 0 };
+    var bankGain = { coins: 0, exp: 0, fish: 0 };
     var autoSlept = false;
     for (var seg = 0; seg < 10 && remaining > 1e-7; seg++) {
       var mode = S.asleep ? 'sleep' : 'awake';
@@ -1570,11 +1588,17 @@
         else { break; }
       }
     }
+    if (bankHours > 0) {
+      var bg = applyProduction(bankHours * 3600 * OFFLINE_BANK_RATE);
+      total.coins += bg.coins; total.exp += bg.exp; total.fish += bg.fish;
+      bankGain = bg;
+    }
     if (autoSlept && !quietMode && gameStarted && !activeAway()) say('有点困了…先睡一会儿', 2200);
-    advance.lastGain = { sec: dt * 3600, coins: total.coins, exp: total.exp, fish: total.fish };
+    advance.lastGain = { sec: (fullHours + bankHours * OFFLINE_BANK_RATE) * 3600, coins: total.coins, exp: total.exp, fish: total.fish };
+    advance.lastBank = { sec: bankHours * 3600, coins: bankGain.coins, exp: bankGain.exp, fish: bankGain.fish };
     checkTrial();
     S.t = now;
-    return dt;
+    return fullHours;
   }
 
   /* ---------------- 放置工坊 / 转生 / 试炼 ---------------- */
@@ -3093,7 +3117,9 @@
   }
   function challengeMaxHp(stage) {
     stage = Math.max(1, Math.floor(stage || 1));
-    var hp = 140 * Math.pow(1.18, stage - 1);
+    var hp = stage <= 50
+      ? 140 * Math.pow(1.18, stage - 1)
+      : 140 * Math.pow(1.18, 49) * Math.pow(1.15, stage - 50);
     if (stage % 10 === 0) hp *= 1.8;
     return Math.max(50, Math.round(hp));
   }
@@ -3110,12 +3136,15 @@
   function challengeCatHp() {
     var lv = levelInfo(S.exp).lv;
     var gs = challengeGearScore();
-    var hp = 160 + lv * 14 + ((S.rebirths || 0) * 40) + ((S.starReset || 0) * 80) + ((typeof S.health === 'number' ? S.health : 100) * 3) + gs.def * 500;
+    var hp = 160 + lv * 55 + ((S.rebirths || 0) * 80) + ((S.starReset || 0) * 120) + ((typeof S.health === 'number' ? S.health : 100) * 3) + gs.def * 800;
+    hp *= 1 + 0.12 * (((S.stardustUp && S.stardustUp.challengeHp) || 0));
     return Math.max(100, Math.round(hp));
   }
   function challengeEnemyAtk(stage) {
-    stage = Math.max(1, stage || 1);
-    var atk = 34 * Math.pow(1.06, stage - 1);
+    stage = Math.max(1, Math.floor(stage || 1));
+    var atk = stage <= 50
+      ? 34 * Math.pow(1.06, stage - 1)
+      : 34 * Math.pow(1.06, 49) * Math.pow(1.04, stage - 50);
     if (stage % 10 === 0) atk *= 1.35;
     return Math.max(1, Math.round(atk));
   }
@@ -3125,7 +3154,8 @@
     var base = 12 + lv * 6 + totalWorkshopLv() * 2 + (S.rebirths || 0) * 25 + (S.starReset || 0) * 100 + trialCountOf(S) * 15;
     var fromProd = ps.coins + ps.exp * 4 + ps.fish * 80;
     var gs = challengeGearScore();
-    return { base: base, prod: fromProd, gearAtk: gs.atk, gearDef: gs.def, total: Math.max(1, Math.floor((base + fromProd) * (1 + gs.atk))) };
+    var starAtk = 1 + 0.10 * (((S.stardustUp && S.stardustUp.challengeAtk) || 0));
+    return { base: base, prod: fromProd, gearAtk: gs.atk, gearDef: gs.def, starAtk: starAtk, total: Math.max(1, Math.floor((base + fromProd) * (1 + gs.atk) * starAtk)) };
   }
   function combatPower() { return combatPowerParts().total; }
   function challengeWin(stage) {
@@ -3137,9 +3167,17 @@
     var maxHp = challengeCatHp();
     if (c.hp > 0) c.hp = Math.min(maxHp, c.hp + Math.round(maxHp * 0.10));
     addMasteryXpRandom(2 + Math.floor(stage / 5));
+    var extraReward = '';
+    if (stage % 25 === 0) {
+      var dustGain = 1 + Math.floor(stage / 50);
+      S.stardust = (S.stardust || 0) + dustGain;
+      extraReward = '星尘 +' + dustGain;
+    }
     if (stage % 10 === 0) {
       var gearMsg = acquireGear(makeGear(stage >= 50 ? 0.20 : 0.08));
-      if (!quietMode) toast('⚔️ 挑战第 ' + stage + ' 层奖励：' + gearMsg);
+      if (!quietMode) toast('⚔️ 挑战第 ' + stage + ' 层奖励：' + gearMsg + (extraReward ? ' · ' + extraReward : ''));
+    } else if (extraReward && !quietMode) {
+      toast('⚔️ 挑战第 ' + stage + ' 层奖励：' + extraReward);
     }
   }
   function challengeCooldownLeft(kind) {
@@ -3236,7 +3274,7 @@
     if (!(c.enemyHp > 0)) c.enemyHp = challengeMaxHp(c.stage);
     var mob = challengeMob(c.stage);
     box.innerHTML = '<div class="fun-card"><div class="row-title">⚔️ 猫猫挑战<span class="pill">最高 ' + fmtNum(c.best || 0) + ' 层</span></div>' +
-      '<div class="mini-note">猫猫会自动战斗；切换战术并手动释放技能。击败 1 层得随机设施精通 XP，每 10 层掉一件装备。怪物攻击力随层数增长，高等级怪物可能一击击倒低等级猫猫。</div>' +
+      '<div class="mini-note">猫猫会自动战斗；切换战术并手动释放技能。击败 1 层得随机设施精通 XP，每 10 层掉一件装备，每 25 层得星尘。怪物成长在 50 层后放缓，高等级怪物仍可能击倒等级不足的猫猫。</div>' +
       '<div class="ch-arena">' +
         '<div class="ch-side"><div class="ch-emoji" id="chIco">' + mob.ico + '</div><div class="ch-name" id="chMobName">' + mob.name + '</div><div class="mini-note" id="chStage">第 ' + fmtNum(c.stage) + ' 层' + (mob.boss ? ' · 首领' : '') + '</div></div>' +
         '<div class="ch-vs">VS</div>' +
@@ -3283,7 +3321,7 @@
     var dmgSec = Math.max(1, Math.round(enemyAtk * taken));
     var catTxt = $('chCatHpText'); if (catTxt) catTxt.textContent = c.defeated ? '体力 0 / ' + fmtNum(maxHp) + ' · 已累倒' : '体力 ' + fmtNum(Math.ceil(hp)) + ' / ' + fmtNum(maxHp) + ' · 承伤 ' + fmtNum(dmgSec) + '/秒';
     el = $('chPower'); if (el) el.textContent = fmtNum(parts.total);
-    el = $('chPowerBreak'); if (el) el.textContent = '战力构成：养成 +' + fmtNum(parts.base) + ' · 工坊 +' + fmtNum(parts.prod) + ' · 装备增伤 +' + Math.round(parts.gearAtk * 100) + '% · 装备减伤 ' + Math.round(gs.def * 100) + '%';
+    el = $('chPowerBreak'); if (el) el.textContent = '战力构成：养成 +' + fmtNum(parts.base) + ' · 工坊 +' + fmtNum(parts.prod) + ' · 装备增伤 +' + Math.round(parts.gearAtk * 100) + '%' + (parts.starAtk > 1 ? ' · 破魔利爪 +' + Math.round((parts.starAtk - 1) * 100) + '%' : '') + ' · 装备减伤 ' + Math.round(gs.def * 100) + '%';
     el = $('chBest'); if (el) el.textContent = fmtNum(c.best || 0) + ' 层';
     el = $('chKills'); if (el) el.textContent = fmtNum(c.kills || 0);
     var dps = Math.max(1, parts.total * stance.dmg * (focus ? 1.5 : 1));
@@ -3315,7 +3353,7 @@
       b.textContent = sk.ico + ' ' + sk.name + (left > 0 ? ' (' + left + 's)' : '');
     });
     var btn = $('chToggle'); if (btn) btn.textContent = c.active ? '⏸ 暂停挑战' : (c.defeated ? '▶ 重新挑战' : '▶ 开始挑战');
-    var note = $('chNote'); if (note) note.textContent = activeAway() ? '猫猫正在探险，归来后继续战斗。' : (S.asleep ? '猫猫正在睡觉，醒来后继续战斗。' : (focus ? '专注凝视生效中：伤害 +50%，承伤 -20%。' : '每击败 1 层：随机设施精通 XP；每 10 层：一件装备。'));
+    var note = $('chNote'); if (note) note.textContent = activeAway() ? '猫猫正在探险，归来后继续战斗。' : (S.asleep ? '猫猫正在睡觉，醒来后继续战斗。' : (focus ? '专注凝视生效中：伤害 +50%，承伤 -20%。' : '每击败 1 层：随机设施精通 XP；每 10 层：装备；每 25 层：星尘。'));
   }
 
 
@@ -3743,6 +3781,7 @@
       '<div class="rate"><span>🐟 小鱼干/秒</span><b>' + (ps.fish > 0 ? fmtNum(ps.fish) : '—') + '</b></div>' +
       '</div>' +
       '<div class="mini-note">生产速度 ×' + m.toFixed(2) + ' · 离线也持续产出，最多 ' + (offH % 1 === 0 ? offH : offH.toFixed(1)) + ' 小时</div>' +
+      '<div class="mini-note">离线 ' + (offH % 1 === 0 ? offH : offH.toFixed(1)) + ' 小时预计：◉' + fmtNum(ps.coins * offH * 3600) + ' · ✨' + fmtNum(ps.exp * offH * 3600) + ' · 🐟' + fmtNum(ps.fish * offH * 3600) + '；超出上限按 ' + Math.round(OFFLINE_BANK_RATE * 100) + '% 进入离线银行（最多额外 ' + (OFFLINE_BANK_MAX / 86400000) + ' 天）</div>' +
       '<div class="fun-row"><span class="mini-note">⏱ 时间齿轮 Lv.' + (S.ticks || 0) + '/15（生产 +' + ((S.ticks || 0) * 12) + '%）</span>' +
       '<button class="btn primary' + ((S.ticks || 0) >= 15 || S.coins < tickCost() ? ' off' : '') + '" data-buytick="1"' + ((S.ticks || 0) >= 15 ? ' disabled' : '') + '>' + ((S.ticks || 0) >= 15 ? '已满级' : '⚡ 升级 ' + fmtNum(tickCost()) + ' ◉') + '</button></div>' +
       '<div class="mini-note">🧠 专精池总等级 ' + masteryTotalLevels() + ' · ' + masteryPoolText() + '</div>' +
@@ -4206,7 +4245,7 @@
       advance(now);
       var awayMsT = clamp(now - bt.t, 0, offlineCapMs());
       var repT = runOfflineAuto(bt, awayMsT, now);
-      repT.awayMs = awayMsT; repT.cappedMs = now - bt.t; repT.gain = advance.lastGain || { coins: 0, exp: 0, fish: 0 };
+      repT.awayMs = awayMsT; repT.cappedMs = now - bt.t; repT.gain = advance.lastGain || { coins: 0, exp: 0, fish: 0 }; repT.bank = advance.lastBank || null;
       checkExpedEvent(now);
       checkExped(now);
       repT.eventsPending = !!(S.exped && S.exped.pendingEvent);
@@ -4491,6 +4530,7 @@
       report.awayMs = awayMs;
       report.cappedMs = now0 - before.t;
       report.gain = advance.lastGain || { coins: 0, exp: 0, fish: 0 };
+      report.bank = advance.lastBank || null;
       report.before = before;
     }
     checkExpedEvent(now0);
@@ -4859,8 +4899,9 @@
     var care = r.care || { feed: 0, play: 0, bath: 0 };
     var lines = [];
     lines.push('<div class="fun-card"><div class="row-title">💤 离开 ' + fmtTime(r.awayMs || 0) + '</div>');
-    if (r.cappedMs && r.cappedMs > (r.awayMs || 0) + 60000) lines.push('<div class="mini-note">离线上限已生效，只结算了 ' + fmtTime(r.awayMs || 0) + '（当前上限 ' + (offlineCapMs() / 3600000).toFixed(1) + ' 小时）</div>');
+    if (r.cappedMs && r.cappedMs > (r.awayMs || 0) + 60000) lines.push('<div class="mini-note">⏳ 离线上限 ' + (offlineCapMs() / 3600000).toFixed(1) + ' 小时；超出时间按 ' + Math.round(OFFLINE_BANK_RATE * 100) + '% 进入离线银行（最多额外 ' + (OFFLINE_BANK_MAX / 86400000) + ' 天）</div>');
     lines.push('<div class="mini-note">工坊产出：◉' + fmtNum(gain.coins || 0) + ' · ✨' + fmtNum(gain.exp || 0) + ' · 🐟' + fmtNum(gain.fish || 0) + '</div>');
+    if (r.bank && (r.bank.sec > 0 || r.bank.coins || r.bank.exp || r.bank.fish)) lines.push('<div class="mini-note">🏦 离线银行：额外 ' + fmtTime(r.bank.sec || 0) + ' 按 ' + Math.round(OFFLINE_BANK_RATE * 100) + '% 结算 → ◉' + fmtNum(r.bank.coins || 0) + ' · ✨' + fmtNum(r.bank.exp || 0) + ' · 🐟' + fmtNum(r.bank.fish || 0) + '</div>');
     if (care.feed || care.play || care.bath) lines.push('<div class="mini-note">自动照料：喂食 ' + care.feed + ' 次 · 陪玩 ' + care.play + ' 次 · 洗澡 ' + care.bath + ' 次</div>');
     if (r.autoPets) lines.push('<div class="mini-note">🤖 自动猫爪抚摸：' + r.autoPets + ' 次</div>');
     if (r.managerBuys) lines.push('<div class="mini-note">店长自动升级：' + r.managerBuys + ' 次</div>');
@@ -5247,7 +5288,7 @@
       makeGear: makeGear, acquireGear: acquireGear, equipGearFromBag: equipGearFromBag, shatterGearFromBag: shatterGearFromBag, reforgeGear: reforgeGear,
       doRebirth: doRebirth, startTrial: startTrial, checkTrial: checkTrial, bonus: bonus, prodPerSec: prodPerSec,
       get gear() { return gearBonus(); }, get activeSkill() { return activeSkill(); }, get relics() { return relicBonus(); },
-      get offlineCapMs() { return offlineCapMs(); }, get quiet() { return quietMode; }, set quiet(v) { quietMode = !!v; },
+      get offlineCapMs() { return offlineCapMs(); }, get offlineBankRate() { return OFFLINE_BANK_RATE; }, get offlineBankMax() { return OFFLINE_BANK_MAX; }, challengeMaxHp: challengeMaxHp, get quiet() { return quietMode; }, set quiet(v) { quietMode = !!v; },
       DEFAULT_SETTINGS: DEFAULT_SET, startNewRun: function () { S = defaultState(); }
     };
   }

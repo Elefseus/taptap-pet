@@ -80,12 +80,12 @@ const pageTests = `(async function () {
     var setBtn2 = document.getElementById('setBtn'); if (setBtn2) setBtn2.click();
     await sleep(40);
     var vlText = (document.getElementById('setBody') || {}).textContent || '';
-    ok('settings shows version log entry and v1.18', vlText.indexOf('版本更新日志') >= 0 && vlText.indexOf('v1.18') >= 0);
+    ok('settings shows version log entry and v1.19', vlText.indexOf('版本更新日志') >= 0 && vlText.indexOf('v1.19') >= 0);
     var vlBtn = document.getElementById('setVersionLog'); if (vlBtn) vlBtn.click();
     await sleep(50);
     var vsh = document.getElementById('versionSheet');
     var vtxt = vsh ? vsh.textContent : '';
-    ok('version sheet opens with all versions', !!vsh && !vsh.hidden && vsh.querySelectorAll('.fun-card').length >= 10 && vtxt.indexOf('v1.0') >= 0 && vtxt.indexOf('v1.18') >= 0 && vtxt.indexOf('当前') >= 0);
+    ok('version sheet opens with all versions', !!vsh && !vsh.hidden && vsh.querySelectorAll('.fun-card').length >= 10 && vtxt.indexOf('v1.0') >= 0 && vtxt.indexOf('v1.19') >= 0 && vtxt.indexOf('当前') >= 0);
     ok('version log contains history entries', vtxt.indexOf('首次发布') >= 0 && vtxt.indexOf('长线体验大修') >= 0 && vtxt.indexOf('金色小鱼与放置深度') >= 0);
     if (vsh) { var vc = document.getElementById('versionClose'); if (vc) vc.click(); }
     var setClose2 = document.getElementById('setClose'); if (setClose2) setClose2.click();
@@ -134,6 +134,21 @@ const pageTests = `(async function () {
     var offSheet = document.getElementById('offlineSheet');
     ok('offline report sheet shown', !!offSheet && !offSheet.hidden && /欢迎回来/.test(offSheet.textContent));
     if (offSheet && !offSheet.hidden) { var oc = document.getElementById('offlineClose'); if (oc) oc.click(); }
+
+    st = fresh();
+    st.workshop = { scratch: 50 }; st.coins = 0; st.exp = 0; st.asleep = false; st.t = Date.now() - 8 * 3600 * 1000;
+    D.advance(Date.now());
+    var coins8 = st.coins;
+    st = fresh();
+    st.workshop = { scratch: 50 }; st.coins = 0; st.exp = 0; st.asleep = false; st.t = Date.now() - 12 * 3600 * 1000;
+    D.advance(Date.now());
+    var coins12 = st.coins;
+    ok('offline bank pays partial beyond cap', coins12 > coins8 && coins12 < coins8 * 1.5, coins8 + ' -> ' + coins12);
+
+    st = fresh(function (s) { s.exp = D.newExpForLevel(10); s.workshop = { scratch: 10 }; });
+    var funTab2 = document.querySelector('.tab[data-tab="fun"]'); if (funTab2) funTab2.click();
+    await sleep(20);
+    ok('work view shows offline preview and bank hint', /离线银行/.test((document.getElementById('workList') || {}).textContent || ''));
 
     st = fresh();
     st.daily.onlineAt = Date.now() - 400000;
@@ -295,6 +310,22 @@ const pageTests = `(async function () {
     st.gear = { collar: null, hat: null, bell: null };
     st.gear.collar = { slot: 'collar', rarity: 6, value: 24, name: '神话·项圈', affix: null };
     ok('equipment raises combat power', D.combatPower() > powerBeforeGear, powerBeforeGear + ' -> ' + D.combatPower());
+
+    st = fresh(function (s) { s.exp = D.newExpForLevel(100); s.upgrades = {}; s.gear = { collar: null, hat: null, bell: null }; s.stardustUp = {}; });
+    var chHpBase = D.challengeCatHp(), chPowBase = D.combatPower();
+    st.stardustUp = { challengeHp: 10, challengeAtk: 10 };
+    ok('challenge star upgrades raise hp and power', D.challengeCatHp() > chHpBase && D.combatPower() > chPowBase, chHpBase + '->' + D.challengeCatHp() + ' / ' + chPowBase + '->' + D.combatPower());
+    var atk100 = D.challengeEnemyAtk(100);
+    var expAtk100 = Math.round(34 * Math.pow(1.06, 49) * Math.pow(1.04, 50) * 1.35);
+    ok('challenge enemy attack softens after 50', atk100 === expAtk100 && atk100 < 7000, 'atk100=' + atk100);
+    var hp100 = D.challengeMaxHp(100);
+    var expHp100 = Math.round(140 * Math.pow(1.18, 49) * Math.pow(1.15, 50) * 1.8);
+    ok('challenge enemy hp softens after 50', hp100 === expHp100 && hp100 < 140 * Math.pow(1.18, 99) * 1.8, 'hp100=' + hp100);
+    st = fresh(function (s) { s.exp = D.newExpForLevel(15); });
+    var ch5 = st.challenge;
+    ch5.stage = 25; ch5.enemyHp = 1; ch5.hp = D.challengeCatHp(); ch5.active = true; ch5.defeated = false;
+    D.challengeTick();
+    ok('challenge grants stardust every 25 floors', ch5.stage === 26 && (st.stardust || 0) >= 1, 'stage=' + ch5.stage + ' stardust=' + st.stardust);
 
     st = fresh(function (s) {
       s.exp = D.newExpForLevel(12);
