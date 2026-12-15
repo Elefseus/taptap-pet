@@ -510,8 +510,12 @@
   ];
 
   /* ---------------- 版本更新日志 ---------------- */
-  var GAME_VERSION = 'v1.17';
+  var GAME_VERSION = 'v1.18';
   var VERSION_LOG = [
+    { version: 'v1.18', date: '2026-12-15', title: '自动猫爪升级费用递增', changes: [
+      '自动猫爪解锁仍为 500 金币，之后每级费用递增：Lv.2 750、Lv.3 1,100、Lv.4 1,700、Lv.5 2,500……Lv.10 19,000（升满共 56,550 金币）。',
+      '升级价格只随自动猫爪自身等级变化，仍然不随玩家等级或工坊产出上涨。'
+    ] },
     { version: 'v1.17', date: '2026-12-15', title: '自动猫爪可升级', changes: [
       '自动猫爪可升级到 Lv.10：每级缩短自动点击间隔，从 6 秒缩短到约 0.41 秒，高等级每秒可以点击多次（间隔可低于 1 秒）。',
       '每次自动点击固定产出 ◉2 金币、✨1 经验与少量心情/亲密度，不受收益倍率影响；金币和经验只支撑前期，中后期可忽略。',
@@ -1924,6 +1928,13 @@
     var v = sec >= 1 ? Math.round(sec * 10) / 10 : Math.round(sec * 100) / 100;
     return v + ' 秒';
   }
+  function autoPetCost(lv) {
+    lv = Math.max(0, Math.min(autoPetMaxLevel() - 1, Math.floor(lv || 0)));
+    var cost = 500 * Math.pow(1.5, lv);
+    if (cost >= 10000) return Math.round(cost / 1000) * 1000;
+    if (cost >= 1000) return Math.round(cost / 100) * 100;
+    return Math.round(cost / 50) * 50;
+  }
   function applyAutoPets(n) {
     if (!(n > 0)) return;
     var clicks = Math.min(300, Math.floor(n));
@@ -2907,8 +2918,9 @@
     if (id === 'autopet') {
       var apLv = autoPetLevel();
       if (apLv >= autoPetMaxLevel()) { toast('自动猫爪已经满级'); return; }
-      if (S.coins < 500) { toast('资源不足～'); return; }
-      S.coins -= 500;
+      var apCost = autoPetCost(apLv);
+      if (S.coins < apCost) { toast('资源不足～'); return; }
+      S.coins -= apCost;
       S.upgrades.autopet = apLv + 1;
       lastAutoPetAt = Date.now();
       toast('自动猫爪升到 Lv.' + (apLv + 1) + '：每 ' + autoPetIntervalText(autoPetInterval(apLv + 1)) + ' 秒点击一次');
@@ -3747,10 +3759,11 @@
         '<div class="mini-note">每 ' + autoPetIntervalText(autoPetInterval(apLv)) + ' 秒自动抚摸一次；每次固定 ◉2 金币、✨1 经验与少量心情/亲密度（不受收益倍率影响）。</div></div>';
     } else {
       var apCur = apLv > 0 ? ('当前 Lv.' + apLv + '：每 ' + autoPetIntervalText(autoPetInterval(apLv)) + ' 秒点击一次；') : '';
+      var apCost = autoPetCost(apLv);
       html += '<div class="fun-card"><div class="row-title">🖱️ 自动猫爪<span class="pill">' + (apLv > 0 ? 'Lv.' + apLv + '/' + apMax : '可解锁') + '</span></div>' +
         '<div class="mini-note">' + apCur + '下一级 Lv.' + (apLv + 1) + '：每 ' + autoPetIntervalText(autoPetInterval(apLv + 1)) + ' 秒点击一次（间隔可低于 1 秒）。</div>' +
-        '<div class="mini-note">每次固定 ◉2 金币、✨1 经验与少量心情/亲密度，不受收益倍率影响；升级固定 500 金币，不随玩家等级或工坊产出涨价，适合前期减负。</div>' +
-        '<div class="fun-row"><button class="btn primary' + (S.coins < 500 ? ' off' : '') + '" data-buyup="autopet">◉ 500 ' + (apLv > 0 ? '升级到 Lv.' + (apLv + 1) : '解锁') + '</button></div></div>';
+        '<div class="mini-note">每次固定 ◉2 金币、✨1 经验与少量心情/亲密度，不受收益倍率影响；解锁后升级花费逐级增加，但不随玩家等级或工坊产出涨价，适合前期减负。</div>' +
+        '<div class="fun-row"><button class="btn primary' + (S.coins < apCost ? ' off' : '') + '" data-buyup="autopet">◉ ' + fmtNum(apCost) + ' ' + (apLv > 0 ? '升级到 Lv.' + (apLv + 1) : '解锁') + '</button></div></div>';
     }
     PRODUCERS.forEach(function (p) {
       var lv = (S.workshop && S.workshop[p.id]) || 0;
@@ -5226,7 +5239,7 @@
       priceAnchorRate: priceAnchorRate, updatePricePeaks: updatePricePeaks, upgradePrice: upgradePrice, decoPrice: decoPrice,
       upgradeById: upgradeById, decoById: decoById, buyUpgrade: buyUpgrade, buyDeco: buyDeco,
       combatPower: combatPower, challengeTick: challengeTick, toggleChallenge: toggleChallenge, renderChallenge: renderChallenge,
-      dispatch: dispatch, finishExped: finishExped, expedCatPick: expedCatPick, activeAway: activeAway, autoEnabled: autoEnabled, autoTick: autoTick, autoPetTick: autoPetTick, applyAutoPets: applyAutoPets, autoPetLevel: autoPetLevel, autoPetInterval: autoPetInterval,
+      dispatch: dispatch, finishExped: finishExped, expedCatPick: expedCatPick, activeAway: activeAway, autoEnabled: autoEnabled, autoTick: autoTick, autoPetTick: autoPetTick, applyAutoPets: applyAutoPets, autoPetLevel: autoPetLevel, autoPetInterval: autoPetInterval, autoPetCost: autoPetCost,
       challengeCatHp: challengeCatHp, challengeGearScore: challengeGearScore, challengeEnemyAtk: challengeEnemyAtk, useChallengeSkill: useChallengeSkill, setChallengeStance: setChallengeStance,
       levelCapNow: levelCapNow, levelInfo: levelInfo, addExp: addExp, challengeCooldownLeft: challengeCooldownLeft,
       signIn: signIn, openSignSheet: openSignSheet, renderTasks: renderTasks, renderRebirth: renderRebirth,
