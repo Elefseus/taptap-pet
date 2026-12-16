@@ -626,8 +626,14 @@
   ];
 
   /* ---------------- 版本更新日志 ---------------- */
-  var GAME_VERSION = 'v1.22';
+  var GAME_VERSION = 'v1.22.1';
   var VERSION_LOG = [
+    { version: 'v1.22.1', date: '2026-12-16', title: '商店定价修复：停止价格膨胀', changes: [
+      '商店道具与装饰的定价改用稳定产量，排除每日/每周专注、招财羁绊、健康波动和金色小鱼等加成，价格不再反复上涨。',
+      '装饰不再保留历史最高价，临时加成结束后价格会回落；转生后按新的当前产量重新定价。',
+      '整体缩短商店回本秒数：金币道具和鱼干道具约 15–150 秒，金币兑换小鱼干从 300 秒降到 180 秒。',
+      '保留动态定价与高价值物品，商店不会在中期被一次性买空。'
+    ] },
     { version: 'v1.22', date: '2026-12-16', title: '核心玩法扩展：猫猫职业、猫咖营业与肉鸽挑战', changes: [
       '13 只猫咪加入职业定位（招财/战士/探险/治疗/学者）、同职业羁绊与主动技能；亲密度 Lv.2 解锁主动技能与猫咪故事。',
       '猫猫挑战每 5 层三选一肉鸽祝福，祝福保留至本轮转生结束（最多 12 个）；新增挑战周榜、好友挑战名片与本地好友榜。',
@@ -3534,29 +3540,38 @@
   function shopPriceSeconds(item) {
     var base = item.price || 0;
     if (item.cur === 'fish') {
-      if (base <= 10) return 30;
-      if (base <= 35) return 60;
-      if (base <= 60) return 90;
-      if (base <= 110) return 120;
-      if (base <= 150) return 180;
-      if (base <= 260) return 240;
-      if (base <= 400) return 360;
-      return 480;
+      if (base <= 10) return 15;
+      if (base <= 35) return 30;
+      if (base <= 60) return 45;
+      if (base <= 110) return 60;
+      if (base <= 150) return 80;
+      if (base <= 260) return 100;
+      if (base <= 400) return 120;
+      return 150;
     }
-    if (base <= 700) return 30;
-    if (base <= 1500) return 45;
-    if (base <= 2600) return 75;
-    if (base <= 4500) return 120;
-    if (base <= 9000) return 180;
-    if (base <= 40000) return 240;
-    if (base <= 150000) return 300;
-    if (base <= 350000) return 420;
-    return 600;
+    if (base <= 700) return 15;
+    if (base <= 1500) return 25;
+    if (base <= 2600) return 35;
+    if (base <= 4500) return 50;
+    if (base <= 9000) return 70;
+    if (base <= 40000) return 90;
+    if (base <= 150000) return 110;
+    if (base <= 350000) return 130;
+    return 150;
   }
   function priceAnchorRate(cur) {
     var b = totalProdBase();
+    /* 定价使用“稳定产量”：剔除每日/每周专注、招财羁绊与健康波动，避免价格随临时加成反复上涨 */
+    var fc = focusBuff('coins'); if (fc) b.coins /= 1 + fc;
+    var fe = focusBuff('exp'); if (fe) b.exp /= 1 + fe;
+    var ff = focusBuff('fish'); if (ff) b.fish /= 1 + ff;
     var m = prodMult();
+    var hf = healthFactor();
+    if (hf > 0) m /= hf;
+    m /= 1 + professionBond('merchant');
+    m /= 1 + weeklyFocusBonus('prod');
     if (Date.now() < goldProdUntil) m /= 2;
+    if (!(m > 0)) m = 0.01;
     if (cur === 'fish') return b.fish * m * fishRate();
     if (cur === 'exp') return b.exp * m * expMult();
     return b.coins * m * coinMult();
@@ -3569,15 +3584,14 @@
     if (f > (S.pricePeakFish || 0)) S.pricePeakFish = f;
   }
   function upgradePrice(u) {
-    if (u.id === 'fish_exchange') return niceShopPrice(Math.max(u.price, Math.ceil(priceAnchorRate('coins') * 300)));
+    if (u.id === 'fish_exchange') return niceShopPrice(Math.max(u.price, Math.ceil(priceAnchorRate('coins') * 180)));
     if (u.repeat || u.fixed) return u.price;
     var rate = priceAnchorRate(u.cur || 'coins');
     return niceShopPrice(Math.max(u.price, Math.ceil(rate * shopPriceSeconds(u))));
   }
   function decoPrice(d) {
+    /* 装饰按当前稳定产量定价，不再保留历史最高价；即使曾享受临时加成，价格也会回落 */
     var rate = priceAnchorRate(d.cur || 'coins');
-    var peak = d.cur === 'fish' ? (S.pricePeakFish || 0) : (S.pricePeakCoins || 0);
-    rate = Math.max(rate, peak);
     return niceShopPrice(Math.max(d.price, Math.ceil(rate * shopPriceSeconds(d))));
   }
   function canAfford(item, price) {
@@ -4601,7 +4615,7 @@
   function renderShop() {
     var ul = $('shopList');
     if (!ul) return;
-    ul.innerHTML = '<div class="mini-note">💡 永久道具的价格会随当前工坊产出上涨；「可重复购买」的补给保持固定价格。鱼干可兑换装备粉尘，多余金币可兑换小鱼干。</div>' + UPGRADES.filter(function (u) { return u.id !== 'autopet'; }).map(function (u) {
+    ul.innerHTML = '<div class="mini-note">💡 永久道具与装饰按当前稳定产量定价，回本时间已缩短；每日/每周专注、招财羁绊和健康波动不会推高价格。转生后价格会随当前产量回落。「可重复购买」的补给保持固定价格。</div>' + UPGRADES.filter(function (u) { return u.id !== 'autopet'; }).map(function (u) {
       var owned = !!S.upgrades[u.id] && !u.repeat;
       var price = upgradePrice(u);
       var can = canAfford(u, price);

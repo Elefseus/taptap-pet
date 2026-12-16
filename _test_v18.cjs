@@ -678,6 +678,19 @@ const pageTests = `(async function () {
     ok('share card code roundtrips', decoded && decoded.n === '好友猫' && decoded.b === 33);
     ok('challenge board renders', D.challengeBoardHtml().indexOf('挑战周榜') >= 0);
 
+    st = fresh(function (s) { s.workshop = { scratch: 50 }; s.exp = D.newExpForLevel(20); s.coins = 0; s.upgrades = {}; });
+    var shopBowl = D.upgradeById('bowl');
+    var priceNoFocus = D.upgradePrice(shopBowl);
+    st.dailyFocus = { date: new Date().getFullYear() + '-' + String(new Date().getMonth() + 1).padStart(2, '0') + '-' + String(new Date().getDate()).padStart(2, '0'), id: 'coins' };
+    var priceWithFocus = D.upgradePrice(shopBowl);
+    ok('daily focus does not inflate shop prices', priceWithFocus === priceNoFocus, priceNoFocus + ' -> ' + priceWithFocus);
+    var plant = D.decoById('plant2');
+    var plantBefore = D.decoPrice(plant);
+    st.pricePeakCoins = 999999999;
+    var plantAfter = D.decoPrice(plant);
+    ok('decoration price ignores historical peak inflation', plantAfter === plantBefore, plantBefore + ' -> ' + plantAfter);
+    ok('shop dynamic pricing remains active', priceNoFocus > shopBowl.price, priceNoFocus + ' vs base ' + shopBowl.price);
+
     var setBtnP = document.getElementById('setBtn'); if (setBtnP) setBtnP.click();
     await sleep(20);
     var fbBtn = document.getElementById('setFeedback'); if (fbBtn) fbBtn.click();
