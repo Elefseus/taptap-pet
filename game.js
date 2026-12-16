@@ -2,6 +2,20 @@
 (function () {
   'use strict';
 
+  /* 调试/测试：URL 加 ?seed=123 可固定随机数，便于复现随机事件 */
+  try {
+    var seedMatch = /(?:\?|&)seed=(\d+)/.exec(location.search || '');
+    if (seedMatch) {
+      var seedState = parseInt(seedMatch[1], 10) >>> 0;
+      Math.random = function () {
+        seedState = (seedState + 0x6D2B79F5) >>> 0;
+        var t = seedState;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+  } catch (e) {}
   var SAVE_KEY = 'meow_house_save_v1';
   var SLOT_KEYS = [SAVE_KEY, 'meow_house_save_slot_2', 'meow_house_save_slot_3'];
   var SLOT_BAK_KEYS = SLOT_KEYS.map(function (k) { return k + '_bak'; });
@@ -64,6 +78,27 @@
     { id: 'qilin',   name: '小麒麟', emoji: '🐲', rarity: 5, price: 0,   cur: 'coins', how: '云端遗迹偶遇',   fur: ['#ffcf8a', '#f2a94e', '#fff0cf'], bonus: { coins: 0.15, exp: 0.15 },     desc: '金币与经验 +15%' }
   ];
 
+  var CAT_STORIES = {
+    orange: '橘座是在纸箱里睡着的橘猫，醒来后把整间小屋都当成了自己的沙发。',
+    shorthair: '美短喜欢在窗台上观察飞鸟，也喜欢偷偷把你的毛线球藏进角落。',
+    cream: '奶盖总在午后晒太阳，蓬松的尾巴像一团刚打发的奶油。',
+    charcoal: '煤球看起来高冷，其实每天都会在门口等你回家。',
+    snow: '雪团怕水却爱干净，最喜欢在泡泡浴机旁边打转。',
+    calico: '三花是在公园长椅上遇见的流浪猫，现在已经是小屋里的社交达人。',
+    siamese: '暹罗总爱在旧书店里翻书，据说能听懂半本童话。',
+    ragdoll: '布偶被抱起来就会放松成一条猫，是小镇上最温柔的访客。',
+    blue: '蓝胖在码头等过很多船，也等过很多鱼干。',
+    gold: '金渐层相信每一枚硬币都会带来好运，走路都带着招财的节奏。',
+    starry: '星野来自月光森林，尾巴尖上总像落着一点星光。',
+    ghost: '幽灵喜欢在夜里飘过屋顶，偶尔会把你的钥匙藏起来。',
+    qilin: '小麒麟守护着云端遗迹，传说它出现的地方会有好事发生。'
+  };
+  var DEX_REWARDS = [
+    { id: 'dex3', need: 3, coins: 500, exp: 150, dust: 10, label: '收集 3 只猫咪' },
+    { id: 'dex6', need: 6, coins: 1500, exp: 400, dust: 20, label: '收集 6 只猫咪' },
+    { id: 'dex10', need: 10, coins: 5000, exp: 1200, fish: 3, dust: 40, label: '收集 10 只猫咪' },
+    { id: 'dexAll', need: 13, coins: 10000, exp: 3000, fish: 10, dust: 80, label: '收集全部 13 只猫咪' }
+  ];
   var GEAR_SLOTS = [
     { id: 'collar', name: '项圈', ico: '📿', stat: 'coins', label: '金币收益' },
     { id: 'hat', name: '帽子', ico: '🎩', stat: 'exp', label: '经验收益' },
@@ -187,7 +222,11 @@
     { id: 'orrery',    name: '行星仪',     ico: '🪐', price: 90000,  cur: 'coins', style: { left: '86%', top: '34%' } },
     { id: 'sunflower', name: '向日葵花圃', ico: '🌻', price: 160000, cur: 'coins', style: { left: '2%',  bottom: '50%' } },
     { id: 'throne',    name: '猫王宝座',   ico: '👑', price: 320000, cur: 'coins', style: { left: '46%', top: '5%' } },
-    { id: 'diamond',   name: '钻石猫窝',   ico: '💎', price: 350,    cur: 'fish',  style: { left: '60%', bottom: '12%' } }
+    { id: 'diamond',   name: '钻石猫窝',   ico: '💎', price: 350,    cur: 'fish',  style: { left: '60%', bottom: '12%' } },
+    { id: 'bookshelf', name: '猫猫书架',   ico: '📚', price: 26000,  cur: 'coins', style: { left: '14%', top: '18%' } },
+    { id: 'telescope', name: '观星望远镜', ico: '🔭', price: 65000,  cur: 'coins', style: { right: '8%', bottom: '30%' } },
+    { id: 'cafeSet',   name: '猫咖桌椅',   ico: '☕', price: 120,    cur: 'fish',  style: { left: '30%', bottom: '30%' } },
+    { id: 'sakura',    name: '樱花拱门',   ico: '🌸', price: 220,    cur: 'fish',  style: { left: '50%', top: '18%' } }
   ];
 
   var DECO_REACTIONS = {
@@ -523,8 +562,19 @@
   ];
 
   /* ---------------- 版本更新日志 ---------------- */
-  var GAME_VERSION = 'v1.20';
+  var GAME_VERSION = 'v1.21';
   var VERSION_LOG = [
+    { version: 'v1.21', date: '2026-12-16', title: '长线目标、Boss 机制与体验完善', changes: [
+      '自动猫爪满级后的视觉与粒子反馈节流为每 2.5 秒最多一次，点击、金币、经验与离线结算数量不变。',
+      'TapTap 云存档支持自动同步（每分钟最多一次）、云端较新提示与手动恢复；设置中可开关自动云同步，并补充关键行为埋点。',
+      '离开 7 天以上新增可领取「回归礼盒」；存档管理新增本地快照，导入文件前显示等级/爪印/猫咪数量预览。',
+      '猫猫挑战首领新增狂暴、再生、铁甲、蓄力四种机制；新增最多 2 只支援猫（提升战力、体力与探险收益）和推荐层数估算。',
+      '装备背包新增锁定、稀有度筛选、低稀有度批量分解，以及 3 套配装方案保存与切换。',
+      '工坊新增每日订单：交付金币、小鱼干或装备粉尘，换取其他资源；每日 0 点刷新。',
+      '任务页新增月度赛季目标与奖励；首页新增「下一步」建议条，可直接跳转对应玩法。',
+      '新增 13 只猫咪的图鉴故事、图鉴收集奖励与 4 件新装饰。',
+      '调试模式支持 ?seed= 固定随机数，便于复现随机事件。'
+    ] },
     { version: 'v1.20', date: '2026-12-15', title: 'P0 体验优化：导航精简、方针兑换与 TapTap 接入', changes: [
       '底部导航精简为 5 个标签：小屋 / 经营（工坊、商店、转生、乐园）/ 冒险（探险、挑战）/ 任务 / 图鉴。',
       '新增猫屋方针（均衡 / 经营 / 探险 / 挑战），提供不同收益偏重与代价；切换后 5 分钟内不能再次切换。',
@@ -687,6 +737,9 @@
   var sleeping = false;
   var lastPetAt = 0;
   var lastAutoPetAt = 0;
+  var lastAutoPetFxAt = 0;
+  var lastCloudAutoAt = 0, cloudSyncing = false, cloudNewerDetected = false, cloudConflictChecked = false, lastLocalSaveAt = 0, lastCloudStatusText = '';
+  var gearFilter = 'all';
   var petCombo = 0;
   var petReactTimer = 0;
   var bubbleTimer = 0;
@@ -842,10 +895,49 @@
     }
     return null;
   }
-  function cloudUpload() {
-    if (!gameStarted || activeSlot < 0) return;
+  function cloudArchiveTime(a) {
+    if (!a) return 0;
+    return Number(a.lastModifiedTime || a.modifiedTime || a.updatedTime || a.updateTime || a.mtime || a.time || 0) || 0;
+  }
+  function cloudConflictCheck() {
+    if (cloudConflictChecked || !gameStarted || activeSlot < 0) return;
     var api = cloudSaveManager();
-    if (!api) { toast('当前环境不支持 TapTap 云存档'); return; }
+    if (!api) return;
+    cloudConflictChecked = true;
+    var slotName = 'meow_slot_' + (activeSlot + 1);
+    try {
+      api.cloud.getArchiveList({ success: function (res) {
+        var slot = cloudFindSlot(cloudArchives(res), slotName);
+        var ct = cloudArchiveTime(slot);
+        if (ct && ct > (lastLocalSaveAt || 0) + 10000) {
+          cloudNewerDetected = true;
+          lastCloudStatusText = '云端可能较新，请到设置里检查并恢复';
+          toast('☁️ 发现云端存档较新，去 设置 → 存档管理 查看');
+          trackEvent('cloud_conflict', { slot: activeSlot + 1 });
+        }
+      }, fail: function () {} });
+    } catch (e) {}
+  }
+  function cloudAutoTick(now) {
+    if (!gameStarted || activeSlot < 0) return;
+    if (!SET || SET.autoCloud === false) return;
+    if (!cloudSaveAvailable()) return;
+    if (!cloudConflictChecked) cloudConflictCheck();
+    if (cloudNewerDetected || cloudSyncing) return;
+    if (now - lastCloudAutoAt < 60000) return;
+    if (Date.now() < pendingCloudRestoreUntil) return;
+    lastCloudAutoAt = now;
+    cloudUpload(true);
+  }
+  function cloudUpload(silent) {
+    if (!gameStarted || activeSlot < 0) return;
+    if (cloudSyncing) return;
+    var api = cloudSaveManager();
+    if (!api) { if (!silent) toast('当前环境不支持 TapTap 云存档'); return; }
+    cloudSyncing = true;
+    setTimeout(function () { cloudSyncing = false; }, 12000);
+    cloudNewerDetected = false;
+    lastCloudStatusText = '上传中…';
     save();
     var slotName = 'meow_slot_' + (activeSlot + 1);
     var path = api.base + '/meow_house_slot_' + activeSlot + '.json';
@@ -857,15 +949,15 @@
             var opts = {
               archiveMetaData: { name: slotName, summary: 'Lv.' + levelInfo(S.exp).lv + ' · ' + (S.name || '咪咪'), playtime: Math.floor(((S.totalFeeds || 0) + (S.totalPlays || 0)) * 30) },
               archiveFilePath: path,
-              success: function () { toast('☁️ 云存档上传成功'); trackEvent('cloud_upload', { slot: activeSlot + 1 }); },
-              fail: function () { toast('☁️ 云存档上传失败，请稍后再试'); }
+              success: function () { cloudSyncing = false; lastCloudStatusText = '已上传 ' + new Date().toLocaleTimeString(); trackEvent('cloud_upload', { slot: activeSlot + 1, auto: !!silent }); if (!silent) toast('☁️ 云存档上传成功'); },
+              fail: function () { cloudSyncing = false; lastCloudStatusText = '上传失败'; if (!silent) toast('☁️ 云存档上传失败，请稍后再试'); }
             };
             if (existing) { opts.archiveUUID = existing.uuid || existing.archiveUUID; api.cloud.updateArchive(opts); }
             else api.cloud.createArchive(opts);
-          }, fail: function () { toast('☁️ 读取云端存档列表失败'); } });
-        } catch (e) { toast('☁️ 云存档初始化失败'); }
-      }, fail: function () { toast('☁️ 写入临时存档失败'); } });
-    } catch (e) { toast('☁️ 当前环境不支持 TapTap 云存档'); }
+          }, fail: function () { cloudSyncing = false; lastCloudStatusText = '读取云端列表失败'; if (!silent) toast('☁️ 读取云端存档列表失败'); } });
+        } catch (e) { cloudSyncing = false; if (!silent) toast('☁️ 云存档初始化失败'); }
+      }, fail: function () { cloudSyncing = false; lastCloudStatusText = '写入临时存档失败'; if (!silent) toast('☁️ 写入临时存档失败'); } });
+    } catch (e) { cloudSyncing = false; if (!silent) toast('☁️ 当前环境不支持 TapTap 云存档'); }
   }
   function cloudRestore() {
     if (!gameStarted || activeSlot < 0) return;
@@ -1016,6 +1108,12 @@
       policy: 'balance',
       policyAt: 0,
       lastBackupAt: 0,
+      supportCats: [],
+      gearPresets: [],
+      ordersClaimed: [],
+      season: { key: '', best: 0, claimed: [] },
+      returnGift: null,
+      dexClaimed: [],
       challenge: { stage: 1, best: 0, enemyHp: 0, active: false, kills: 0, hp: 0, stance: 'balance', defeated: false, burstAt: 0, healAt: 0, focusAt: 0, focusUntil: 0 },
       masteryXp: {},
       lineage: '',
@@ -1029,6 +1127,29 @@
   }
 
   /* ---------------- 存档 ---------------- */
+  function saveLocalSnapshot() {
+    if (!S || activeSlot < 0) return;
+    try {
+      var raw = localStorage.getItem(SLOT_KEYS[activeSlot]);
+      if (!raw) { toast('当前存档尚未写入'); return; }
+      localStorage.setItem('meow_snapshot_' + activeSlot, JSON.stringify({ at: Date.now(), raw: raw }));
+      toast('📸 已保存本地快照');
+      renderSettings();
+    } catch (e) { toast('快照保存失败'); }
+  }
+  function restoreLocalSnapshot() {
+    if (!S || activeSlot < 0) return;
+    var snap = null;
+    try { snap = JSON.parse(localStorage.getItem('meow_snapshot_' + activeSlot) || 'null'); } catch (e) {}
+    if (!snap || !snap.raw) { toast('还没有本地快照'); return; }
+    if (typeof window.confirm === 'function' && !window.confirm('恢复本地快照会覆盖当前进度，确定吗？')) return;
+    var restored = null;
+    try { restored = normalizeSave(JSON.parse(snap.raw)); } catch (e) {}
+    if (!restored) { toast('快照数据损坏'); return; }
+    S = restored;
+    save(); applySettings(); paint(); refreshCurrent(); renderSettings();
+    toast('📸 已恢复本地快照');
+  }
   function save() {
     if (activeSlot < 0 || !tabLockOwner) return;
     try {
@@ -1039,6 +1160,7 @@
         try { localStorage.setItem(SLOT_BAK_KEYS[activeSlot], prev); } catch (e2) {}
       }
       localStorage.setItem(SLOT_KEYS[activeSlot], json);
+      lastLocalSaveAt = Date.now();
       save._warned = false;
     } catch (e) {
       if (!save._warned) {
@@ -1212,6 +1334,16 @@
     o.challenge.focusAt = Math.max(0, num(o.challenge.focusAt, 0));
     o.challenge.focusUntil = Math.max(0, num(o.challenge.focusUntil, 0));
     if (!(o.challenge.enemyHp > 0)) o.challenge.enemyHp = challengeMaxHp(o.challenge.stage);
+    if (!Array.isArray(o.supportCats)) o.supportCats = [];
+    o.supportCats = o.supportCats.filter(function (id, idx, arr) { return id !== o.activeCat && o.cats.indexOf(id) >= 0 && arr.indexOf(id) === idx; }).slice(0, 2);
+    if (!Array.isArray(o.gearPresets)) o.gearPresets = [];
+    o.gearPresets = o.gearPresets.slice(0, 3).map(function (pr) { return pr && typeof pr === 'object' ? pr : null; });
+    if (!Array.isArray(o.ordersClaimed)) o.ordersClaimed = [];
+    if (!o.season || typeof o.season !== 'object') o.season = { key: '', best: 0, claimed: [] };
+    o.season.best = Math.max(0, Math.floor(num(o.season.best, 0)));
+    o.season.claimed = Array.isArray(o.season.claimed) ? o.season.claimed : [];
+    if (!o.returnGift || typeof o.returnGift !== 'object') o.returnGift = null;
+    if (!Array.isArray(o.dexClaimed)) o.dexClaimed = [];
     o.legacyLevelCap = Math.max(0, Math.floor(num(o.legacyLevelCap, 0)));
     var lvNow = levelInfo(o.exp || 0).lv;
     for (var ui = 0; ui < UNLOCK_DEFS.length; ui++) {
@@ -2084,6 +2216,7 @@
     trackOnce('first_rebirth', 'first_rebirth', { lineage: S.lineage });
     trackEvent('rebirth', { count: S.rebirths, lineage: S.lineage });
     resetRun();
+    trackEvent('rebirth', { count: S.rebirths || 0, gift_paw: g, level: levelInfo(S.exp).lv, paw: S.paw || 0 });
     toast('🌟 转生成功！猫爪印 +' + g + '，这是第 ' + S.rebirths + ' 次轮回');
     say('又长大一次啦，我们从头再来！✨', 3000);
     burst('spark', 20);
@@ -2248,14 +2381,15 @@
     addExpRaw(clicks);
     for (var i = 0; i < clicks; i++) bump('pet');
   }
-  function autoPetOnce() {
+  function autoPetOnce(now) {
+    now = now || Date.now();
     S.pets++;
     S.mood = clamp(S.mood + 1.5, 0, 100);
     S.affinity[S.activeCat] = (S.affinity[S.activeCat] || 0) + 1;
     addCoinsRaw(2);
     addExpRaw(1);
     bump('pet');
-    petReact();
+    if (now - lastAutoPetFxAt >= 2500) { lastAutoPetFxAt = now; petReact(); }
     dirty = true;
   }
   function autoPetTick(now) {
@@ -2267,7 +2401,7 @@
     var guard = 0;
     while (now - lastAutoPetAt >= intervalMs && guard++ < 50) {
       lastAutoPetAt += intervalMs;
-      autoPetOnce();
+      autoPetOnce(now);
     }
   }
   function autoTick(now) {
@@ -2354,7 +2488,22 @@
     quietMode = true;
     var got = applyProduction(hours * 3600);
     quietMode = wasQuiet;
+    if (rawMs >= 7 * 86400000 && (!S.returnGift || S.returnGift.claimed)) S.returnGift = { days: Math.floor(rawMs / 86400000), claimed: false };
     return { hours: hours, days: Math.floor(rawMs / 86400000), coins: got.coins, exp: got.exp, fish: got.fish };
+  }
+  function claimReturnGift() {
+    if (!S.returnGift || S.returnGift.claimed) { toast('暂无可领取的回归礼盒'); return; }
+    var was = quietMode;
+    quietMode = true;
+    var got = applyProduction(1800);
+    quietMode = was;
+    if (!got.coins && !got.exp && !got.fish) { addCoinsRaw(200); addExpRaw(50); got.coins = 200; got.exp = 50; }
+    S.gearDust = (S.gearDust || 0) + 20;
+    S.returnGift.claimed = true;
+    trackEvent('return_gift_claim', { days: S.returnGift.days || 7, coins: got.coins || 0 });
+    toast('🎁 回归礼盒：金币 +' + fmtNum(got.coins || 0) + ' 经验 +' + fmtNum(got.exp || 0) + ' 粉尘 +20');
+    burst('spark', 12);
+    save(); refreshCurrent();
   }
   function offlineReportMuted() { return !!(SET && SET.offlineQuietDate === dayKey(0)); }
 
@@ -2801,9 +2950,57 @@
     toast('已装备：' + gearText(item));
     save(); refreshCurrent();
   }
+  function gearMatchesFilter(it) {
+    if (!it) return false;
+    var r = it.rarity || 1;
+    if (gearFilter === 'low') return r <= 2;
+    if (gearFilter === 'mid') return r >= 3 && r <= 4;
+    if (gearFilter === 'high') return r >= 5;
+    return true;
+  }
+  function cloneGear(item) { return item ? JSON.parse(JSON.stringify(item)) : null; }
+  function saveGearPreset(idx) {
+    if (!S.gearPresets) S.gearPresets = [];
+    var snap = { collar: cloneGear(S.gear && S.gear.collar), hat: cloneGear(S.gear && S.gear.hat), bell: cloneGear(S.gear && S.gear.bell) };
+    if (!snap.collar && !snap.hat && !snap.bell) { toast('当前没有穿戴装备'); return; }
+    S.gearPresets[idx] = snap;
+    toast('💾 已保存配装方案 ' + (idx + 1)); save(); refreshCurrent();
+  }
+  function applyGearPreset(idx) {
+    var preset = S.gearPresets && S.gearPresets[idx];
+    if (!preset) { toast('方案 ' + (idx + 1) + ' 还是空的'); return; }
+    if (!S.gear) S.gear = { collar: null, hat: null, bell: null };
+    if (!Array.isArray(S.gearBag)) S.gearBag = [];
+    var oldItems = [];
+    GEAR_SLOTS.forEach(function (gs) { if (S.gear[gs.id]) oldItems.push(S.gear[gs.id]); });
+    if (S.gearBag.length + oldItems.length > 18) { toast('背包空间不足，无法切换配装'); return; }
+    GEAR_SLOTS.forEach(function (gs) { S.gear[gs.id] = null; });
+    oldItems.forEach(function (it) { S.gearBag.push(it); });
+    GEAR_SLOTS.forEach(function (gs) { if (preset[gs.id]) S.gear[gs.id] = cloneGear(preset[gs.id]); });
+    toast('🎽 已应用配装方案 ' + (idx + 1)); save(); refreshCurrent();
+  }
+  function toggleGearLock(idx) {
+    if (!Array.isArray(S.gearBag) || !S.gearBag[idx]) return;
+    S.gearBag[idx].locked = !S.gearBag[idx].locked;
+    save(); refreshCurrent();
+  }
+  function shatterLowGear() {
+    if (!Array.isArray(S.gearBag)) return;
+    var n = 0, dust = 0;
+    for (var i = S.gearBag.length - 1; i >= 0; i--) {
+      var it = S.gearBag[i];
+      if (!it || it.locked) continue;
+      if ((it.rarity || 1) <= 2) { dust += 5 + (it.rarity || 1) * 3; S.gearBag.splice(i, 1); n++; }
+    }
+    if (!n) { toast('没有可分解的未锁定普通/精良装备'); return; }
+    S.gearDust = (S.gearDust || 0) + dust;
+    toast('♻️ 分解 ' + n + ' 件低稀有度装备，粉尘 +' + dust);
+    save(); refreshCurrent();
+  }
   function shatterGearFromBag(idx) {
     if (!Array.isArray(S.gearBag) || !S.gearBag[idx]) return;
     var item = S.gearBag[idx];
+    if (item.locked) { toast('🔒 已锁定的装备不能分解'); return; }
     S.gearBag.splice(idx, 1);
     var dust = 5 + item.rarity * 3;
     S.gearDust = (S.gearDust || 0) + dust;
@@ -3473,6 +3670,34 @@
     heal:  { id: 'heal',  name: '呼噜疗愈', ico: '💤', cd: 25, desc: '恢复 35% 体力' },
     focus: { id: 'focus', name: '专注凝视', ico: '👀', cd: 30, desc: '8 秒内伤害 +50%、承伤 -20%' }
   };
+  var BOSS_MECHS = [
+    { id: 'rage', name: '狂暴', ico: '💢', desc: '生命低于 50% 时攻击力 +35%' },
+    { id: 'regen', name: '再生', ico: '🌱', desc: '每秒恢复 1.5% 最大生命' },
+    { id: 'shield', name: '铁甲', ico: '🛡️', desc: '受到的伤害 -25%' },
+    { id: 'charge', name: '蓄力', ico: '⚡', desc: '每 4 秒发动一次 2 倍攻击' }
+  ];
+  function bossMechFor(stage) {
+    stage = Math.max(1, Math.floor(stage || 1));
+    if (stage % 10 !== 0) return null;
+    return BOSS_MECHS[Math.floor(stage / 10 - 1) % BOSS_MECHS.length];
+  }
+  function validSupportCats() {
+    if (!S || !Array.isArray(S.supportCats)) return [];
+    return S.supportCats.filter(function (id, idx, arr) { return id !== S.activeCat && S.cats.indexOf(id) >= 0 && arr.indexOf(id) === idx; }).slice(0, 2);
+  }
+  function supportCatCount() { return validSupportCats().length; }
+  function toggleSupportCat(cid) {
+    if (!S || cid === S.activeCat || S.cats.indexOf(cid) < 0) return;
+    var arr = validSupportCats();
+    var idx = arr.indexOf(cid);
+    if (idx >= 0) arr.splice(idx, 1);
+    else if (arr.length >= 2) { toast('最多指派 2 只支援猫'); return; }
+    else arr.push(cid);
+    S.supportCats = arr;
+    var cc = catById(cid) || { name: cid };
+    toast(idx >= 0 ? '已取消支援：' + cc.name : '已指派支援：' + cc.name);
+    save(); renderChallenge();
+  }
   function challengeMob(stage) {
     var tiers = [
       { name: '灰尘团子', ico: '🐛' }, { name: '纸箱怪', ico: '📦' }, { name: '毛线怪', ico: '🧶' },
@@ -3481,7 +3706,8 @@
     ];
     var i = Math.min(tiers.length - 1, Math.floor((Math.max(1, stage) - 1) / 5));
     var boss = stage % 10 === 0;
-    return { name: tiers[i].name + (boss ? '·首领' : ''), ico: tiers[i].ico, boss: boss };
+    var mech = bossMechFor(stage);
+    return { name: tiers[i].name + (boss ? '·首领' : ''), ico: tiers[i].ico, boss: boss, mech: mech };
   }
   function challengeMaxHp(stage) {
     stage = Math.max(1, Math.floor(stage || 1));
@@ -3506,6 +3732,7 @@
     var gs = challengeGearScore();
     var hp = 160 + lv * 55 + ((S.rebirths || 0) * 80) + ((S.starReset || 0) * 120) + ((typeof S.health === 'number' ? S.health : 100) * 3) + gs.def * 800;
     hp *= 1 + 0.12 * (((S.stardustUp && S.stardustUp.challengeHp) || 0));
+    hp *= 1 + 0.04 * supportCatCount();
     if (activePolicy().id === 'challenge') hp *= 1.15;
     return Math.max(100, Math.round(hp));
   }
@@ -3521,6 +3748,7 @@
     var ps = prodPerSec();
     var lv = levelInfo(S.exp).lv;
     var base = 12 + lv * 6 + totalWorkshopLv() * 2 + (S.rebirths || 0) * 25 + (S.starReset || 0) * 100 + trialCountOf(S) * 15;
+    base *= 1 + 0.04 * supportCatCount();
     var fromProd = ps.coins + ps.exp * 4 + ps.fish * 80;
     var gs = challengeGearScore();
     var starAtk = 1 + 0.10 * (((S.stardustUp && S.stardustUp.challengeAtk) || 0));
@@ -3532,7 +3760,11 @@
     var c = S.challenge;
     c.best = Math.max(c.best || 0, stage);
     c.kills = (c.kills || 0) + 1;
+    c.bossTurn = 0;
+    ensureSeason();
+    if (S.season) S.season.best = Math.max(S.season.best || 0, stage);
     trackOnce('first_challenge', 'first_challenge_win', { stage: stage });
+    trackEvent('challenge_clear', { stage: stage, best: c.best });
     if (stage % 10 === 0) trackEvent('challenge_milestone', { stage: stage, best: c.best });
     c.stage = stage + 1;
     c.enemyHp = challengeMaxHp(c.stage);
@@ -3551,6 +3783,28 @@
     } else if (extraReward && !quietMode) {
       toast('⚔️ 挑战第 ' + stage + ' 层奖励：' + extraReward);
     }
+  }
+  function challengeRecommendFloor() {
+    var c = S.challenge || {};
+    var best = c.best || 0;
+    var start = Math.max(1, c.stage || 1);
+    var maxTry = Math.min(300, Math.max(start, best) + 30);
+    var p = combatPower();
+    var hp = challengeCatHp();
+    var gs = challengeGearScore();
+    var rec = 1;
+    for (var s = 1; s <= maxTry; s++) {
+      var mech = bossMechFor(s);
+      var ehp = challengeMaxHp(s);
+      var eatk = challengeEnemyAtk(s) * (mech && mech.id === 'rage' ? 1.1 : 1) * (s % 10 === 0 ? 1.05 : 1);
+      var dps = Math.max(1, p * (mech && mech.id === 'shield' ? 0.75 : 1));
+      var kill = ehp / dps;
+      var dmg = Math.max(1, eatk * (1 - gs.def));
+      var survive = hp / dmg;
+      if (kill <= survive * 0.9) rec = s;
+      else if (s > best + 5) break;
+    }
+    return rec;
   }
   function challengeCooldownLeft(kind) {
     if (!S || !S.challenge) return 0;
@@ -3571,15 +3825,24 @@
     if (!(c.hp > 0)) c.hp = maxHp;
     if (!(c.enemyHp > 0)) c.enemyHp = challengeMaxHp(c.stage);
     var focus = now < (c.focusUntil || 0);
-    c.enemyHp -= combatPower() * stance.dmg * (focus ? 1.5 : 1);
+    var mob = challengeMob(c.stage);
+    var mech = mob.mech ? mob.mech.id : '';
+    var maxEnemyHp = challengeMaxHp(c.stage);
+    if (mech === 'charge') c.bossTurn = (c.bossTurn || 0) + 1;
+    var dealt = combatPower() * stance.dmg * (focus ? 1.5 : 1) * (mech === 'shield' ? 0.75 : 1);
+    c.enemyHp -= dealt;
     if (c.enemyHp <= 0) { challengeWin(c.stage); dirty = true; return; }
+    if (mech === 'regen') c.enemyHp = Math.min(maxEnemyHp, c.enemyHp + maxEnemyHp * 0.015);
     var gs = challengeGearScore();
     var taken = stance.taken * (1 - gs.def) * (focus ? 0.8 : 1);
-    var dmgTaken = Math.max(1, Math.round(challengeEnemyAtk(c.stage) * taken));
+    var dmgMul = 1;
+    if (mech === 'rage' && c.enemyHp < maxEnemyHp * 0.5) dmgMul *= 1.35;
+    if (mech === 'charge' && (c.bossTurn || 0) % 4 === 0) dmgMul *= 2;
+    var dmgTaken = Math.max(1, Math.round(challengeEnemyAtk(c.stage) * dmgMul * taken));
     c.hp = Math.max(0, c.hp - dmgTaken);
     if (stance.regen) c.hp = Math.min(maxHp, c.hp + maxHp * stance.regen);
     if (c.hp <= 0) {
-      c.hp = 0; c.defeated = true; c.active = false; c.enemyHp = challengeMaxHp(c.stage);
+      c.hp = 0; c.defeated = true; c.active = false; c.enemyHp = challengeMaxHp(c.stage); c.bossTurn = 0;
       if (!quietMode) toast('😵 猫猫累倒了，敌人恢复了状态；提升战力或调整战术后再挑战');
     }
     dirty = true;
@@ -3660,6 +3923,13 @@
         '<div class="ch-stat"><span>💥 累计击败</span><b id="chKills">' + fmtNum(c.kills || 0) + '</b></div>' +
       '</div>' +
       '<div class="mini-note" id="chPowerBreak"></div>' +
+      '<div class="mini-note">🐾 支援猫（最多 2 只空闲猫）：每只战力与体力 +4%，探险收益 +4%</div>' +
+      '<div class="fun-row wrap" id="chSupportRow">' + (S.cats.filter(function (cid) { return cid !== S.activeCat; }).map(function (cid) {
+        var cc = catById(cid); if (!cc) return '';
+        var on = validSupportCats().indexOf(cid) >= 0;
+        return '<button class="btn ' + (on ? 'primary' : 'ghost') + ' small" data-supportcat="' + cid + '">' + cc.emoji + ' ' + cc.name + (on ? ' ✓' : '') + '</button>';
+      }).join('') || '<span class="mini-note">暂无其他猫咪可支援</span>') + '</div>' +
+      '<div class="mini-note" id="chForecast"></div>' +
       '<div class="ch-times"><span>⏱ 预计击杀 <b id="chTimeKill">-</b></span><span>❤️ 预计存活 <b id="chTimeSurvive">-</b></span></div>' +
       '<div class="ch-advice" id="chAdvice"></div>' +
       '<div class="ch-stance-row">' + ['assault', 'balance', 'guard'].map(function (k) { var st = CHALLENGE_STANCES[k]; return '<button class="ch-stance-btn" data-challenge-stance="' + k + '"><b>' + st.ico + ' ' + st.name + '</b><small>' + st.desc + '</small></button>'; }).join('') + '</div>' +
@@ -3693,7 +3963,9 @@
     var dmgSec = Math.max(1, Math.round(enemyAtk * taken));
     var catTxt = $('chCatHpText'); if (catTxt) catTxt.textContent = c.defeated ? '体力 0 / ' + fmtNum(maxHp) + ' · 已累倒' : '体力 ' + fmtNum(Math.ceil(hp)) + ' / ' + fmtNum(maxHp) + ' · 承伤 ' + fmtNum(dmgSec) + '/秒';
     el = $('chPower'); if (el) el.textContent = fmtNum(parts.total);
-    el = $('chPowerBreak'); if (el) el.textContent = '战力构成：养成 +' + fmtNum(parts.base) + ' · 工坊 +' + fmtNum(parts.prod) + ' · 装备增伤 +' + Math.round(parts.gearAtk * 100) + '%' + (parts.starAtk > 1 ? ' · 破魔利爪 +' + Math.round((parts.starAtk - 1) * 100) + '%' : '') + ' · 装备减伤 ' + Math.round(gs.def * 100) + '%';
+    el = $('chPowerBreak'); if (el) el.textContent = '战力构成：养成 +' + fmtNum(parts.base) + ' · 工坊 +' + fmtNum(parts.prod) + ' · 装备增伤 +' + Math.round(parts.gearAtk * 100) + '%' + (parts.starAtk > 1 ? ' · 破魔利爪 +' + Math.round((parts.starAtk - 1) * 100) + '%' : '') + ' · 装备减伤 ' + Math.round(gs.def * 100) + '%' + ' · 支援猫 ' + supportCatCount() + '/2';
+    el = $('chForecast'); if (el) el.textContent = '📈 推荐层数：第 ' + fmtNum(challengeRecommendFloor()) + ' 层（按当前战力、体力与承伤估算，不包含技能与首领机制）';
+    el = $('chNote'); if (el) el.textContent = activeAway() ? '猫猫正在探险，归来后继续战斗。' : (S.asleep ? '猫猫正在睡觉，醒来后继续战斗。' : (focus ? '专注凝视生效中：伤害 +50%，承伤 -20%。' : ((mob.mech ? '首领机制：' + mob.mech.ico + ' ' + mob.mech.name + '（' + mob.mech.desc + '）。 ' : '') + '每击败 1 层：随机设施精通 XP；每 10 层：装备；每 25 层：星尘。')));
     el = $('chBest'); if (el) el.textContent = fmtNum(c.best || 0) + ' 层';
     el = $('chKills'); if (el) el.textContent = fmtNum(c.kills || 0);
     var dps = Math.max(1, parts.total * stance.dmg * (focus ? 1.5 : 1));
@@ -3725,11 +3997,50 @@
       b.textContent = sk.ico + ' ' + sk.name + (left > 0 ? ' (' + left + 's)' : '');
     });
     var btn = $('chToggle'); if (btn) btn.textContent = c.active ? '⏸ 暂停挑战' : (c.defeated ? '▶ 重新挑战' : '▶ 开始挑战');
-    var note = $('chNote'); if (note) note.textContent = activeAway() ? '猫猫正在探险，归来后继续战斗。' : (S.asleep ? '猫猫正在睡觉，醒来后继续战斗。' : (focus ? '专注凝视生效中：伤害 +50%，承伤 -20%。' : '每击败 1 层：随机设施精通 XP；每 10 层：装备；每 25 层：星尘。'));
+    // chNote 已在上面写入（包含首领机制说明）
   }
 
 
 
+  function ensureSeason() {
+    if (!S) return null;
+    var key = dayKey(0).slice(0, 7);
+    if (!S.season || typeof S.season !== 'object') S.season = { key: key, best: 0, claimed: [] };
+    if (S.season.key !== key) { S.season.key = key; S.season.best = 0; S.season.claimed = []; }
+    return S.season;
+  }
+  function seasonGoals() {
+    var s = ensureSeason();
+    return [
+      { id: 'clear20', ico: '⚔️', title: '本月挑战达到第 20 层', cur: s.best || 0, target: 20, coins: 2000, exp: 500, dust: 15 },
+      { id: 'clear50', ico: '💥', title: '本月挑战达到第 50 层', cur: s.best || 0, target: 50, coins: 5000, exp: 1500, dust: 30 },
+      { id: 'cats10', ico: '🐾', title: '收集 10 只猫咪', cur: S.cats.length, target: 10, coins: 2000, exp: 600, fish: 3, dust: 20 },
+      { id: 'mastery60', ico: '🧠', title: '设施专精总等级达到 60', cur: masteryTotalLevels(), target: 60, coins: 6000, exp: 1000, fish: 4, dust: 40 }
+    ];
+  }
+  function seasonCardHtml() {
+    var goals = seasonGoals(), claimed = (S.season && S.season.claimed) || [];
+    var html = '<div class="fun-card"><div class="row-title">🏆 月度赛季<span class="pill">' + S.season.key + '</span></div><div class="mini-note">每月 1 日重置；完成目标领取奖励。</div>';
+    goals.forEach(function (g) {
+      var cur = Math.min(g.target, g.cur || 0), done = cur >= g.target, cl = claimed.indexOf(g.id) >= 0;
+      html += '<div class="task-card' + (done ? ' done' : '') + (cl ? ' claimed' : '') + '" style="margin-top:6px"><div class="task-ico">' + g.ico + '</div><div class="task-main"><div class="task-title">' + g.title + '</div><div class="task-desc">奖励：' + (g.coins ? '◉' + g.coins + ' ' : '') + (g.exp ? '✨' + g.exp + ' ' : '') + (g.fish ? '🐟' + g.fish + ' ' : '') + (g.dust ? '尘' + g.dust : '') + '</div><div class="task-prog"><i style="width:' + (cur / g.target * 100) + '%"></i></div></div><div class="row-side">' + (cl ? '<span class="pill good">已领取</span>' : (done ? '<button class="btn good" data-seasonclaim="' + g.id + '">领取</button>' : '<span class="task-reward">' + cur + '/' + g.target + '</span>')) + '</div></div>';
+    });
+    return html + '</div>';
+  }
+  function claimSeasonGoal(id) {
+    var g = seasonGoals().filter(function (x) { return x.id === id; })[0];
+    if (!g) return;
+    var claimed = S.season.claimed || (S.season.claimed = []);
+    if (claimed.indexOf(id) >= 0) { toast('已经领取过啦'); return; }
+    if ((g.cur || 0) < g.target) { toast('目标还没完成'); return; }
+    claimed.push(id);
+    addCoinsRaw(g.coins || 0); addExpRaw(g.exp || 0);
+    if (g.fish) S.fish = (S.fish || 0) + g.fish;
+    if (g.dust) S.gearDust = (S.gearDust || 0) + g.dust;
+    trackEvent('season_claim', { id: id, key: S.season.key });
+    toast('🏆 赛季奖励：' + g.title); burst('spark', 10);
+    save(); refreshCurrent();
+  }
   function renderTasks() {
     ensureDaily();
     var dl = $('dailyList');
@@ -3771,7 +4082,8 @@
         '<div class="task-title">' + t.text + '</div><div class="task-desc">奖励：' + rewardText(t) + '</div>' +
         '<div class="task-prog"><i style="width:' + (cur / t.target * 100) + '%"></i></div></div><div class="row-side">' + btn + '</div></div>';
     }).join('');
-    dl.innerHTML = qhtml + '<div class="fun-row"><span class="mini-note">每日 0 点刷新 · 今日已领取 ' + doneCount + '/3</span><button class="btn ghost small" data-claimalltask="1">一键领取每日/周常</button></div>' + dhtml +
+    var giftHtml = (S.returnGift && !S.returnGift.claimed) ? '<div class="fun-card"><div class="row-title">🎁 回归礼盒<span class="pill">离开 ' + (S.returnGift.days || 7) + ' 天</span></div><div class="mini-note">久等啦！领取 30 分钟工坊产量与装备粉尘 +20。</div><div class="fun-row"><button class="btn primary small" data-claimreturn="1">领取回归礼盒</button></div></div>' : '';
+    dl.innerHTML = seasonCardHtml() + giftHtml + qhtml + '<div class="fun-row"><span class="mini-note">每日 0 点刷新 · 今日已领取 ' + doneCount + '/3</span><button class="btn ghost small" data-claimalltask="1">一键领取每日/周常</button></div>' + dhtml +
       '<div class="mini-note">🗓️ 本周委托 · 周一 0 点刷新 · 已领取 ' + wkDone + '/' + S.weekly.tasks.length + '</div>' + whtml;
 
     var al = $('achList');
@@ -3847,6 +4159,13 @@
     });
     html += '</div><div class="mini-note">装备粉尘：' + fmtNum(S.gearDust || 0) + ' · 套装加成：' + (gb.setBonus ? '+' + (gb.setBonus * 100).toFixed(0) + '% 金币/经验/鱼干' : '无（3 件稀有度均 ≥ 史诗触发）') + '</div>';
     html += '<div class="mini-note">已寻获 ' + (S.gearFound || 0) + ' 件装备' + (S.gearBest ? ' · 最高稀有度：' + (GEAR_RARITIES[S.gearBest - 1] || {}).name : '') + '</div>';
+    html += '<div class="fun-row wrap" style="margin-top:6px">';
+    for (var pi = 0; pi < 3; pi++) {
+      var pr = (S.gearPresets || [])[pi];
+      html += '<button class="btn ghost small" data-gearsave="' + pi + '">💾 保存方案' + (pi + 1) + '</button>';
+      if (pr) html += '<button class="btn primary small" data-gearapply="' + pi + '">🎽 方案' + (pi + 1) + '</button>';
+    }
+    html += '</div><div class="mini-note">配装方案会保存当前三件装备；切换时旧装备放回背包，请留足空位。</div>';
     var ownedRelics = Array.isArray(S.relics) ? S.relics : [];
     html += '<div class="gear-head" style="margin-top:8px"><b>🏺 地区遗物</b><span class="mini-note">' + ownedRelics.length + '/' + RELICS.length + ' · 探险低概率发现</span></div><div class="relic-grid">' +
       RELICS.map(function (r) {
@@ -3861,14 +4180,24 @@
     if (!bag.length) {
       return html + '<div class="gear-empty-state">🎒<br>背包空空的<br><span class="mini-note">探险和地牢会掉落装备；更强的会自动装备</span></div>';
     }
+    html += '<div class="fun-row wrap" style="margin-bottom:4px">' +
+      [['all', '全部'], ['low', '普通/精良'], ['mid', '稀有/史诗'], ['high', '传说/神话']].map(function (f) {
+        return '<button class="btn ' + (gearFilter === f[0] ? 'primary' : 'ghost') + ' small" data-gearfilter="' + f[0] + '">' + f[1] + '</button>';
+      }).join('') + '<button class="btn ghost small" data-shatterlow="1">♻️ 分解低稀有度</button></div>';
+    var shown = 0;
     bag.forEach(function (it, i) {
+      if (!gearMatchesFilter(it)) return;
+      shown++;
       var rar2 = GEAR_RARITIES[it.rarity - 1] || GEAR_RARITIES[0];
       var gs0 = GEAR_SLOTS.filter(function (gs) { return gs.id === it.slot; })[0] || { ico: '🎒' };
       html += '<div class="row-card gear-bag-row"><div class="row-ico">' + gs0.ico + '</div><div class="row-main">' +
         '<div class="row-title" style="color:' + rar2.color + '">' + it.name + ' +' + it.value + '%</div>' +
-        '<div class="row-desc">' + (it.affix ? gearAffixLabel(it) : '无铭文') + '</div></div><div class="row-side">' +
-        '<button class="btn primary small" data-equipgear="' + i + '">装备</button> <button class="btn ghost small" data-shattergear="' + i + '">分解</button></div></div>';
+        '<div class="row-desc">' + (it.affix ? gearAffixLabel(it) : '无铭文') + (it.locked ? ' · 🔒 已锁定' : '') + '</div></div><div class="row-side">' +
+        '<button class="btn primary small" data-equipgear="' + i + '">装备</button> ' +
+        '<button class="btn ghost small" data-gearlock="' + i + '">' + (it.locked ? '🔓 解锁' : '🔒 锁定') + '</button> ' +
+        '<button class="btn ghost small" data-shattergear="' + i + '"' + (it.locked ? ' disabled' : '') + '>分解</button></div></div>';
     });
+    if (!shown) html += '<div class="gear-empty-state">没有符合筛选的装备</div>';
     return html;
   }
   function gearPanelHtml() { return equipPanelHtml() + bagPanelHtml(); }
@@ -3888,6 +4217,30 @@
       else sub.textContent = '已收集 ' + S.cats.length + '/' + CATS.length + ' · 每多收集一只，金币与经验 +2% · 性格会影响互动与探险';
     }
   }
+  function dexCardHtml() {
+    var owned = S.cats ? S.cats.length : 0;
+    var claimed = S.dexClaimed || [];
+    var html = '<div class="fun-card"><div class="row-title">📖 图鉴收集奖励<span class="pill">' + owned + '/13</span></div><div class="mini-note">每只猫咪都有自己的故事；收集达到数量可领取额外奖励。</div>';
+    DEX_REWARDS.forEach(function (r) {
+      var done = owned >= r.need, cl = claimed.indexOf(r.id) >= 0;
+      html += '<div class="task-card' + (done ? ' done' : '') + (cl ? ' claimed' : '') + '" style="margin-top:6px"><div class="task-ico">🎁</div><div class="task-main"><div class="task-title">' + r.label + '</div><div class="task-desc">奖励：◉' + r.coins + ' · ✨' + r.exp + (r.fish ? ' · 🐟' + r.fish : '') + ' · 尘' + r.dust + '</div><div class="task-prog"><i style="width:' + Math.min(100, owned / r.need * 100) + '%"></i></div></div><div class="row-side">' + (cl ? '<span class="pill good">已领取</span>' : (done ? '<button class="btn good" data-dexclaim="' + r.id + '">领取</button>' : '<span class="task-reward">' + owned + '/' + r.need + '</span>')) + '</div></div>';
+    });
+    return html + '</div>';
+  }
+  function claimDexReward(id) {
+    var r = DEX_REWARDS.filter(function (x) { return x.id === id; })[0];
+    if (!r) return;
+    if (!Array.isArray(S.dexClaimed)) S.dexClaimed = [];
+    if (S.dexClaimed.indexOf(id) >= 0) { toast('已经领取过啦'); return; }
+    if ((S.cats ? S.cats.length : 0) < r.need) { toast('还没有收集到足够猫咪'); return; }
+    S.dexClaimed.push(id);
+    addCoinsRaw(r.coins || 0); addExpRaw(r.exp || 0);
+    if (r.fish) S.fish = (S.fish || 0) + r.fish;
+    if (r.dust) S.gearDust = (S.gearDust || 0) + r.dust;
+    trackEvent('dex_claim', { id: id, owned: S.cats ? S.cats.length : 0 });
+    toast('🎁 图鉴奖励已领取：' + r.label); burst('spark', 10);
+    save(); refreshCurrent();
+  }
   function renderCats() {
     var cl = $('catList');
     if (!cl) return;
@@ -3896,7 +4249,7 @@
     var bp = $('bagPanel');
     if (bp) bp.innerHTML = bagPanelHtml();
     syncCatSeg();
-    cl.innerHTML = CATS.map(function (c) {
+    cl.innerHTML = dexCardHtml() + CATS.map(function (c) {
       var has = S.cats.indexOf(c.id) >= 0;
       var active = S.activeCat === c.id;
       var html = '<div class="cat-card' + (has ? ' owned' : ' locked') + (active ? ' active' : '') + '">';
@@ -3904,6 +4257,7 @@
       html += '<div class="cat-name">' + c.name + ' <span style="font-size:9px;color:#f0a24d">' + new Array(c.rarity + 1).join('★') + '</span></div>';
       html += '<div class="cat-bonus">' + c.desc + '</div>';
       if (has) {
+        if (CAT_STORIES[c.id]) html += '<div class="cat-bonus">📖 ' + CAT_STORIES[c.id] + '</div>';
         ensurePersonalities();
         var pdef = personalityById(S.personalities[c.id]) || PERSONALITIES[0];
         var sk = catSkillOf(c.id);
@@ -3932,10 +4286,28 @@
     if (dot) dot.hidden = pendingCount() <= 0;
   }
 
+  function nextStepAdvice() {
+    if (!S) return { ico: '🐾', text: '和小猫打个招呼吧', target: 'home' };
+    var lv = levelInfo(S.exp).lv;
+    if (S.asleep) return { ico: '🌙', text: '猫猫正在睡觉，醒着时去经营或探险吧', target: 'work' };
+    if (S.tutorial && !S.tutorial.done) return { ico: '🎓', text: '完成新手引导，认识你的小猫', target: 'home' };
+    if (S.returnGift && !S.returnGift.claimed) return { ico: '🎁', text: '领取回归礼盒，追上一点进度', target: 'tasks' };
+    if (isUnlocked('challenge') && S.challenge && S.challenge.defeated) return { ico: '⚔️', text: '猫猫挑战累倒了，调整战术后再试一次', target: 'challenge' };
+    if (isUnlocked('challenge') && (!S.challenge || !S.challenge.best)) return { ico: '⚔️', text: '去「挑战」试试身手，赢取装备和精通', target: 'challenge' };
+    if (S.exped && S.exped.active) return { ico: '🧭', text: '探险正在进行，记得回来处理事件', target: 'explore' };
+    if (lv >= 20 && !S.trial) return { ico: '🌟', text: '本轮成长已足够，去「转生」获得猫爪印', target: 'rebirth' };
+    if (typeof pendingCount === 'function' && pendingCount() > 0) return { ico: '📋', text: '有可领取的任务或成就奖励', target: 'tasks' };
+    if (S.gearBag && S.gearBag.length) return { ico: '🎒', text: '背包里有新装备，去看看是否更强', target: 'cats' };
+    return { ico: '🎯', text: '积累金币、探索和挑战，让小屋变得更好', target: 'work' };
+  }
   function paint() {
     if (!S) return;
     var li = levelInfo(S.exp);
     var st = stageOf(li.lv);
+    var ns = nextStepAdvice();
+    var nsIco = $('nextStepIco'), nsTxt = $('nextStepText');
+    if (nsIco) nsIco.textContent = ns.ico;
+    if (nsTxt) nsTxt.textContent = ns.text;
 
     el.petName.textContent = S.name;
     el.stageTag.textContent = st.name;
@@ -4141,6 +4513,49 @@
     else renderFun();
   }
 
+  function dailyOrders() {
+    var lv = levelInfo(S.exp).lv;
+    var tier = Math.floor(lv / 10);
+    var day = dayKey(0);
+    return [
+      { id: day + '-coin', name: '金币订单', ico: '🪙', costType: 'coins', cost: 300 + lv * 90 + tier * 500, coins: 0, exp: 0, fish: 1 + Math.floor(lv / 8), dust: 8 + lv },
+      { id: day + '-fish', name: '小鱼干订单', ico: '🐟', costType: 'fish', cost: 2 + tier, coins: 100 + lv * 40, exp: 30 + lv * 8, fish: 0, dust: 15 + lv * 2 },
+      { id: day + '-dust', name: '粉尘订单', ico: '🧪', costType: 'dust', cost: 12 + lv * 3 + tier * 20, coins: 150 + lv * 50, exp: 40 + lv * 10, fish: 1 + Math.floor(lv / 10), dust: 0 }
+    ];
+  }
+  function orderClaimed(id) { return Array.isArray(S.ordersClaimed) && S.ordersClaimed.indexOf(id) >= 0; }
+  function orderCostText(o) { var unit = o.costType === 'coins' ? '◉' : (o.costType === 'fish' ? '🐟' : '尘'); return unit + fmtNum(o.cost); }
+  function orderRewardText(o) { return (o.coins ? '◉' + fmtNum(o.coins) + ' ' : '') + (o.exp ? '✨' + fmtNum(o.exp) + ' ' : '') + (o.fish ? '🐟' + fmtNum(o.fish) + ' ' : '') + (o.dust ? '尘' + fmtNum(o.dust) : ''); }
+  function canPayOrder(o) {
+    if (o.costType === 'coins') return (S.coins || 0) >= o.cost;
+    if (o.costType === 'fish') return (S.fish || 0) >= o.cost;
+    return (S.gearDust || 0) >= o.cost;
+  }
+  function claimOrder(id) {
+    var o = dailyOrders().filter(function (x) { return x.id === id; })[0];
+    if (!o) return;
+    if (!Array.isArray(S.ordersClaimed)) S.ordersClaimed = [];
+    if (S.ordersClaimed.indexOf(id) >= 0) { toast('这份订单今天已经交付过啦'); return; }
+    if (!canPayOrder(o)) { toast('资源不足，无法交付订单'); return; }
+    if (o.costType === 'coins') S.coins -= o.cost;
+    else if (o.costType === 'fish') S.fish -= o.cost;
+    else S.gearDust -= o.cost;
+    S.ordersClaimed.push(id);
+    if (S.ordersClaimed.length > 120) S.ordersClaimed = S.ordersClaimed.slice(-120);
+    addCoinsRaw(o.coins || 0); addExpRaw(o.exp || 0);
+    if (o.fish) S.fish = (S.fish || 0) + o.fish;
+    if (o.dust) S.gearDust = (S.gearDust || 0) + o.dust;
+    trackEvent('order_claim', { id: id, lv: levelInfo(S.exp).lv });
+    toast('📦 订单完成：' + orderRewardText(o)); save(); refreshCurrent();
+  }
+  function ordersCardHtml() {
+    var html = '<div class="fun-card"><div class="row-title">📦 今日订单<span class="pill">每日刷新</span></div><div class="mini-note">用资源交付订单，换取鱼干、粉尘和经验；每日 0 点刷新。</div>';
+    dailyOrders().forEach(function (o) {
+      var cl = orderClaimed(o.id), can = canPayOrder(o);
+      html += '<div class="task-card' + (cl ? ' claimed' : '') + '" style="margin-top:6px"><div class="task-ico">' + o.ico + '</div><div class="task-main"><div class="task-title">' + o.name + '</div><div class="task-desc">交付 ' + orderCostText(o) + ' → ' + orderRewardText(o) + '</div></div><div class="row-side">' + (cl ? '<span class="pill good">已交付</span>' : '<button class="btn ' + (can ? 'good' : 'ghost') + ' small" data-order="' + o.id + '"' + (can ? '' : ' disabled') + '>交付</button>') + '</div></div>';
+    });
+    return html + '</div>';
+  }
   function renderWork() {
     var box = $('workList');
     if (!box) return;
@@ -4187,6 +4602,7 @@
         '<div class="mini-note">每次固定 ◉2 金币、✨1 经验与少量心情/亲密度，不受收益倍率影响；解锁后升级花费逐级增加，但不随玩家等级或工坊产出涨价，适合前期减负。</div>' +
         '<div class="fun-row"><button class="btn primary' + (S.coins < apCost ? ' off' : '') + '" data-buyup="autopet">◉ ' + fmtNum(apCost) + ' ' + (apLv > 0 ? '升级到 Lv.' + (apLv + 1) : '解锁') + '</button></div></div>';
     }
+    html += ordersCardHtml();
     PRODUCERS.forEach(function (p) {
       var lv = (S.workshop && S.workshop[p.id]) || 0;
       var unlocked = li >= p.minLv;
@@ -4655,6 +5071,7 @@
     checkTrial();
     autoTick(now);
     autoPetTick(now);
+    cloudAutoTick(now);
     challengeTick();
     if (currentTab === 'explore' && activeAdvSeg === 'challenge') updateChallengeHud();
     updatePricePeaks();
@@ -4681,7 +5098,7 @@
     { id: 'sky',   name: '晴空', ico: '☁️' },
     { id: 'peach', name: '蜜桃', ico: '🍑' }
   ];
-  var DEFAULT_SET = { bgm: true, bgmVol: 45, sfx: true, sfxVol: 70, theme: 'warm', anim: 'full', autoEvents: false, offlineQuietDate: '' };
+  var DEFAULT_SET = { bgm: true, bgmVol: 45, sfx: true, sfxVol: 70, theme: 'warm', anim: 'full', autoEvents: false, autoCloud: true, offlineQuietDate: '' };
   var TUT_STEPS = [
     { ico: '🐱', title: '欢迎来到咪咪小屋', text: '这里住着一只等待你照顾的小猫，它有自己的性格和专属技能。摸一摸它、喂饱它，它会慢慢长大，陪你度过很多个悠闲的日子。', target: '' },
     { ico: '🤚', title: '摸摸猫咪', text: '点一点小屋里的猫咪就能抚摸它，不同性格会有不同反应；连续抚摸还能触发连击奖励。每只猫还有一个专属被动技能（图鉴里可查看）。', target: 'petWrap' },
@@ -4834,7 +5251,8 @@
     eventNext = 0;
     if (eventEl && eventEl.parentNode) eventEl.parentNode.removeChild(eventEl);
     eventEl = null;
-    onlineSec = 0; lastPetAt = 0; lastAutoPetAt = Date.now(); petCombo = 0;
+    onlineSec = 0; lastPetAt = 0; lastAutoPetAt = Date.now(); lastAutoPetFxAt = 0; petCombo = 0;
+    lastCloudAutoAt = 0; cloudSyncing = false; cloudNewerDetected = false; cloudConflictChecked = false; lastLocalSaveAt = 0; gearFilter = 'all';
     activeRebSeg = 'main';
     activeFunSeg = 'work';
     activeAdvSeg = 'explore';
@@ -4993,9 +5411,12 @@
     var backTxt = !lastBack ? '尚未导出备份' : (Date.now() - lastBack < 86400000 ? '今天' : Math.floor((Date.now() - lastBack) / 86400000) + ' 天前');
     h += '<div class="set-sec"><div class="set-title">🗂️ 存档管理</div>' +
       '<div class="set-line"><span>已用 ' + usedSlots + '/' + SLOT_KEYS.length + ' 个存档位</span><button type="button" class="btn ghost small" id="setOpenSaves">打开存档管理</button></div>' +
+      '<div class="fun-row wrap" style="margin-top:4px"><button type="button" class="btn ghost small" id="setSnapSave">📸 保存本地快照</button><button type="button" class="btn ghost small" id="setSnapRestore">↩️ 恢复本地快照</button></div>' +
       '<div class="mini-note">切换、删除、备份与导入导出都在单独的存档管理入口里。</div>' +
       '<div class="mini-note">上次导出备份：' + backTxt + ' · 建议每周导出一次。</div>' +
-      ((gameStarted && cloudSaveAvailable()) ? '<div class="fun-row wrap" style="margin-top:4px"><button type="button" class="btn ghost small" id="setCloudUp">☁️ 上传云存档</button><button type="button" class="btn ghost small" id="setCloudDown">☁️ 从云端恢复</button></div><div class="mini-note">使用 TapTap 云存档（单档 ≤10MB，每分钟最多上传 1 次）。</div>' : '') +
+      ((gameStarted && cloudSaveAvailable()) ? '<div class="set-line"><span>自动云同步</span><button type="button" class="switch' + (SET.autoCloud !== false ? ' on' : '') + '" data-toggle="autoCloud" aria-label="自动云同步开关"><i></i></button></div>' +
+        '<div class="fun-row wrap" style="margin-top:4px"><button type="button" class="btn ghost small" id="setCloudUp">☁️ 上传云存档</button><button type="button" class="btn ghost small" id="setCloudDown">☁️ 从云端恢复</button></div>' +
+        '<div class="mini-note">' + (lastCloudStatusText ? '云存档状态：' + lastCloudStatusText + ' · ' : '') + '使用 TapTap 云存档（单档 ≤10MB，每分钟最多上传 1 次）；云端较新时会提示手动恢复，不会自动覆盖。</div>' : '<div class="mini-note">当前环境不支持 TapTap 云存档；普通浏览器保持本地存档。</div>') +
       '</div>';
 
     if (gameStarted) {
@@ -5151,8 +5572,13 @@
     var fr = new FileReader();
     fr.onload = function () {
       var ta = $('ioText');
-      if (ta) ta.value = String(fr.result || '');
-      toast('已读取文件，点击「导入此存档」确认');
+      var txt = String(fr.result || '');
+      var hint = $('ioHint');
+      if (ta) ta.value = txt;
+      var preview = null;
+      try { var parsed = JSON.parse(txt); var norm = normalizeSave(parsed); if (norm) preview = 'Lv.' + levelInfo(norm.exp).lv + ' · 爪印 ' + (norm.paw || 0) + ' · 猫咪 ' + norm.cats.length + '/13'; } catch (e) {}
+      if (hint && preview) hint.textContent = '文件预览：' + preview + '。确认无误后点击「导入此存档」。';
+      toast(preview ? '已读取文件：' + preview : '已读取文件，点击「导入此存档」确认');
     };
     fr.onerror = function () { toast('❌ 文件读取失败'); };
     fr.readAsText(file);
@@ -5400,6 +5826,15 @@
     document.querySelectorAll('.tab').forEach(function (b) {
       b.addEventListener('click', function () { switchTab(b.getAttribute('data-tab')); });
     });
+    var nsBtn = $('nextStep');
+    if (nsBtn) nsBtn.addEventListener('click', function () {
+      var ns = nextStepAdvice();
+      if (ns.target === 'rebirth') { activeFunSeg = 'rebirth'; switchTab('fun'); }
+      else if (ns.target === 'work') { activeFunSeg = 'work'; switchTab('fun'); }
+      else if (ns.target === 'challenge') { switchTab('challenge'); }
+      else if (ns.target === 'explore') { activeAdvSeg = 'explore'; switchTab('explore'); }
+      else switchTab(ns.target || 'home');
+    });
 
     // 任务/商店分段
     var taskSeg = $('taskSeg');
@@ -5459,7 +5894,7 @@
     // 面板按钮（事件委托）
     var views = $('views');
     if (views) views.addEventListener('click', function (e) {
-      var t = e.target.closest('[data-go],[data-expedcat],[data-claimtask],[data-claimach],[data-claimquest],[data-claimweekly],[data-claimrun],[data-buyup],[data-buydeco],[data-buycat],[data-setcat],[data-spin],[data-gacha],[data-buyprod],[data-buytick],[data-rebirth],[data-buyrebirth],[data-trial],[data-abandon],[data-recall],[data-autotoggle],[data-autobu],[data-autobuymode],[data-buystar],[data-picklineage],[data-star],[data-expedchoice],[data-quarry],[data-reforge],[data-equipgear],[data-shattergear],[data-policy],[data-claimalltask],[data-claimallach]');
+      var t = e.target.closest('[data-go],[data-expedcat],[data-claimtask],[data-claimach],[data-claimquest],[data-claimweekly],[data-claimrun],[data-buyup],[data-buydeco],[data-buycat],[data-setcat],[data-spin],[data-gacha],[data-buyprod],[data-buytick],[data-rebirth],[data-buyrebirth],[data-trial],[data-abandon],[data-recall],[data-autotoggle],[data-autobu],[data-autobuymode],[data-buystar],[data-picklineage],[data-star],[data-expedchoice],[data-quarry],[data-reforge],[data-equipgear],[data-shattergear],[data-policy],[data-claimalltask],[data-claimallach],[data-claimreturn],[data-seasonclaim],[data-dexclaim],[data-order],[data-supportcat],[data-gearsave],[data-gearapply],[data-gearlock],[data-shatterlow],[data-gearfilter]');
       if (!t) return;
       if (t.hasAttribute('data-policy')) { setPolicy(t.getAttribute('data-policy')); return; }
       if (t.hasAttribute('data-claimalltask')) { claimAllTasks(); return; }
@@ -5507,6 +5942,16 @@
       else if ((v = t.getAttribute('data-reforge'))) reforgeGear(v);
       else if ((v = t.getAttribute('data-equipgear')) !== null) equipGearFromBag(parseInt(v, 10));
       else if ((v = t.getAttribute('data-shattergear')) !== null) shatterGearFromBag(parseInt(v, 10));
+      else if (t.hasAttribute('data-claimreturn')) claimReturnGift();
+      else if ((v = t.getAttribute('data-seasonclaim'))) claimSeasonGoal(v);
+      else if ((v = t.getAttribute('data-dexclaim'))) claimDexReward(v);
+      else if ((v = t.getAttribute('data-order'))) claimOrder(v);
+      else if ((v = t.getAttribute('data-supportcat'))) toggleSupportCat(v);
+      else if ((v = t.getAttribute('data-gearsave')) !== null) saveGearPreset(parseInt(v, 10));
+      else if ((v = t.getAttribute('data-gearapply')) !== null) applyGearPreset(parseInt(v, 10));
+      else if ((v = t.getAttribute('data-gearlock')) !== null) toggleGearLock(parseInt(v, 10));
+      else if (t.hasAttribute('data-shatterlow')) shatterLowGear();
+      else if ((v = t.getAttribute('data-gearfilter'))) { gearFilter = v; renderCats(); }
     });
 
     if (views) views.addEventListener('change', function (e) {
@@ -5590,13 +6035,15 @@
 
     var setBody = $('setBody');
     if (setBody) setBody.addEventListener('click', function (e) {
-      var tg = e.target.closest('[data-toggle],[data-settheme],[data-setanim],#setOpenSaves,#setRename,#setTut,#setVersionLog,#setFeedback,#setCloudUp,#setCloudDown');
+      var tg = e.target.closest('[data-toggle],[data-settheme],[data-setanim],#setOpenSaves,#setSnapSave,#setSnapRestore,#setRename,#setTut,#setVersionLog,#setFeedback,#setCloudUp,#setCloudDown');
       if (!tg) return;
       var v;
       if (tg.id === 'setFeedback') { openFeedbackSheet(); return; }
       if (tg.id === 'setCloudUp') { cloudUpload(); return; }
       if (tg.id === 'setCloudDown') { cloudRestore(); return; }
       if (tg.id === 'setOpenSaves') { openSaveSheet(); return; }
+      if (tg.id === 'setSnapSave') { saveLocalSnapshot(); return; }
+      if (tg.id === 'setSnapRestore') { restoreLocalSnapshot(); return; }
       if (tg.id === 'setRename') { openRenameSheet(); return; }
       if (tg.id === 'setVersionLog') { openVersionLog(); return; }
       if ((v = tg.getAttribute('data-toggle'))) {
@@ -5724,6 +6171,12 @@
       setPolicy: setPolicy, activePolicy: activePolicy, returnGiftFor: returnGiftFor, offlineReportMuted: offlineReportMuted,
       claimAllTasks: claimAllTasks, claimAllAch: claimAllAch, autoResolveExpedEvents: autoResolveExpedEvents,
       trackEvent: trackEvent, getLocalEvents: localEvents, initAnalytics: initAnalytics, cloudSaveAvailable: cloudSaveAvailable, cloudUpload: cloudUpload, cloudRestore: cloudRestore,
+      claimReturnGift: claimReturnGift, seasonGoals: seasonGoals, claimSeasonGoal: claimSeasonGoal, ensureSeason: ensureSeason,
+      claimDexReward: claimDexReward, dailyOrders: dailyOrders, claimOrder: claimOrder, toggleSupportCat: toggleSupportCat, supportCatCount: supportCatCount,
+      saveGearPreset: saveGearPreset, applyGearPreset: applyGearPreset, toggleGearLock: toggleGearLock, shatterLowGear: shatterLowGear,
+      challengeMob: challengeMob, bossMechFor: bossMechFor, challengeRecommendFloor: challengeRecommendFloor, challengeWin: challengeWin,
+      nextStepAdvice: nextStepAdvice, cloudAutoTick: cloudAutoTick, cloudConflictCheck: cloudConflictCheck,
+      get gearFilter() { return gearFilter; }, get lastCloudStatusText() { return lastCloudStatusText; },
       getTabLockOwner: function () { return tabLockOwner; }, acquireTabLock: acquireTabLock, getTabId: function () { return TAB_ID; }, getSettings: function () { return SET; }
     };
   }

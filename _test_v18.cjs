@@ -80,12 +80,12 @@ const pageTests = `(async function () {
     var setBtn2 = document.getElementById('setBtn'); if (setBtn2) setBtn2.click();
     await sleep(40);
     var vlText = (document.getElementById('setBody') || {}).textContent || '';
-    ok('settings shows version log entry and v1.20', vlText.indexOf('版本更新日志') >= 0 && vlText.indexOf('v1.20') >= 0);
+    ok('settings shows version log entry and v1.21', vlText.indexOf('版本更新日志') >= 0 && vlText.indexOf('v1.21') >= 0);
     var vlBtn = document.getElementById('setVersionLog'); if (vlBtn) vlBtn.click();
     await sleep(50);
     var vsh = document.getElementById('versionSheet');
     var vtxt = vsh ? vsh.textContent : '';
-    ok('version sheet opens with all versions', !!vsh && !vsh.hidden && vsh.querySelectorAll('.fun-card').length >= 10 && vtxt.indexOf('v1.0') >= 0 && vtxt.indexOf('v1.20') >= 0 && vtxt.indexOf('当前') >= 0);
+    ok('version sheet opens with all versions', !!vsh && !vsh.hidden && vsh.querySelectorAll('.fun-card').length >= 10 && vtxt.indexOf('v1.0') >= 0 && vtxt.indexOf('v1.21') >= 0 && vtxt.indexOf('当前') >= 0);
     ok('version log contains history entries', vtxt.indexOf('首次发布') >= 0 && vtxt.indexOf('长线体验大修') >= 0 && vtxt.indexOf('金色小鱼与放置深度') >= 0);
     if (vsh) { var vc = document.getElementById('versionClose'); if (vc) vc.click(); }
     var setClose2 = document.getElementById('setClose'); if (setClose2) setClose2.click();
@@ -574,6 +574,65 @@ const pageTests = `(async function () {
     D.cloudUpload();
     ok('TapTap cloud save upload path works with bridge', hadCloud && cloudWrites === 1 && cloudCreates === 1, cloudWrites + '/' + cloudCreates);
     delete window.tap;
+
+    st = fresh(function (s) {
+      s.coins = 5000; s.fish = 20; s.gearDust = 100; s.cats = ['orange', 'shorthair', 'cream']; s.activeCat = 'orange';
+      s.supportCats = [];
+      s.gearBag = [
+        { slot: 'collar', rarity: 1, value: 5, name: '测试普通', affix: null },
+        { slot: 'hat', rarity: 5, value: 20, name: '测试传说', affix: null }
+      ];
+      s.gear = { collar: { slot: 'collar', rarity: 3, value: 10, name: '测试稀有', affix: null }, hat: null, bell: null };
+      s.challenge = { stage: 1, best: 0, enemyHp: 0, active: false, kills: 0, hp: 0, stance: 'balance', defeated: false, burstAt: 0, healAt: 0, focusAt: 0, focusUntil: 0 };
+    });
+    var beforePower = D.combatPower();
+    D.toggleSupportCat('shorthair');
+    ok('support cat increases combat power', D.supportCatCount() === 1 && D.combatPower() > beforePower, D.combatPower() + '/' + beforePower);
+    D.toggleSupportCat('cream');
+    ok('support cat cap is two', D.supportCatCount() === 2);
+    D.toggleSupportCat('orange');
+    ok('active cat cannot be support', D.supportCatCount() === 2);
+    D.toggleSupportCat('cream'); D.toggleSupportCat('shorthair');
+
+    ok('boss mechanics rotate', D.challengeMob(10).mech && D.challengeMob(10).mech.id === 'rage' && D.bossMechFor(20).id === 'regen' && D.bossMechFor(30).id === 'shield' && D.bossMechFor(40).id === 'charge');
+    ok('challenge recommendation is positive', D.challengeRecommendFloor() >= 1);
+
+    var nowD = new Date();
+    var monthKey = nowD.getFullYear() + '-' + String(nowD.getMonth() + 1).padStart(2, '0');
+    D.getState().season = { key: monthKey, best: 20, claimed: [] };
+    var sg = D.seasonGoals().filter(function (g) { return g.id === 'clear20'; })[0];
+    var sc0 = D.getState().coins;
+    D.claimSeasonGoal('clear20');
+    ok('season goal can be claimed', !!sg && D.getState().season.claimed.indexOf('clear20') >= 0 && D.getState().coins > sc0);
+
+    var ord = D.dailyOrders()[0];
+    var oc = D.getState().coins;
+    D.claimOrder(ord.id);
+    ok('daily order deducts cost and pays reward', D.getState().ordersClaimed.indexOf(ord.id) >= 0 && D.getState().coins !== oc);
+
+    D.getState().returnGift = { days: 7, claimed: false };
+    var rc = D.getState().coins;
+    D.claimReturnGift();
+    ok('return gift claim grants resources', D.getState().returnGift.claimed === true && D.getState().coins > rc);
+
+    D.saveGearPreset(0);
+    ok('gear preset saves equipped gear', !!(D.getState().gearPresets && D.getState().gearPresets[0] && D.getState().gearPresets[0].collar));
+    D.toggleGearLock(0);
+    ok('gear lock toggles', D.getState().gearBag[0].locked === true);
+    D.shatterLowGear();
+    ok('locked low gear survives bulk shatter', D.getState().gearBag.some(function (g) { return g.locked; }));
+    D.toggleGearLock(0);
+    D.shatterLowGear();
+    ok('bulk shatter removes unlocked low gear', D.getState().gearBag.length === 1);
+    D.getState().gear = { collar: null, hat: null, bell: null };
+    D.applyGearPreset(0);
+    ok('gear preset applies', !!(D.getState().gear && D.getState().gear.collar));
+
+    var ns = D.nextStepAdvice();
+    ok('next step advice exists', !!(ns && ns.text && ns.target));
+    var dc = D.getState().coins;
+    D.claimDexReward('dex3');
+    ok('dex reward claims', D.getState().dexClaimed.indexOf('dex3') >= 0 && D.getState().coins > dc);
 
     var setBtnP = document.getElementById('setBtn'); if (setBtnP) setBtnP.click();
     await sleep(20);
