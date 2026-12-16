@@ -745,6 +745,11 @@ body.anim-off *,body.anim-off *::before,body.anim-off *::after{animation:none!im
 .next-step #nextStepIco { font-size:18px; }
 .next-step #nextStepText { flex:1; min-width:0; }
 .next-step .next-step-arrow { font-size:20px; color:#c99a62; line-height:1; }
+.starter-card.on { border-color:var(--accent); box-shadow:0 0 0 2px rgba(255,138,91,.23); transform:translateY(-1px); }
+.deco-item { touch-action:none; }
+.deco-item.dragging { z-index:8; opacity:.82; cursor:grabbing; filter:drop-shadow(0 8px 12px rgba(90,60,30,.35)); }
+.claim-flash { animation:claimFlash 1.2s ease; }
+@keyframes claimFlash { 0%,100% { box-shadow:0 0 0 0 rgba(255,150,80,0); } 40% { box-shadow:0 0 0 5px rgba(255,150,80,.45); } }
 
 
 

@@ -45,6 +45,9 @@ const pageTests = `(async function () {
     ok('starter pick opens', !!starterSheet && !starterSheet.hidden);
     var nameInput = document.getElementById('starterName'); if (nameInput) nameInput.value = '测试猫';
     var pickBtn = document.querySelector('[data-starter="shorthair"]'); if (pickBtn) pickBtn.click();
+    var starterConfirmBtn = document.getElementById('starterConfirm');
+    ok('starter waits for confirm before creating save', !!starterSheet && !starterSheet.hidden && !!starterConfirmBtn && !starterConfirmBtn.disabled);
+    if (starterConfirmBtn) starterConfirmBtn.click();
     await sleep(120);
     var s0 = D.getState();
     ok('new game starts with chosen cat and name', !!s0 && s0.name === '测试猫' && s0.cats.length === 1 && s0.cats[0] === 'shorthair', s0 && (s0.name + ':' + s0.cats.join(',')));
@@ -80,12 +83,12 @@ const pageTests = `(async function () {
     var setBtn2 = document.getElementById('setBtn'); if (setBtn2) setBtn2.click();
     await sleep(40);
     var vlText = (document.getElementById('setBody') || {}).textContent || '';
-    ok('settings shows version log entry and v1.22', vlText.indexOf('版本更新日志') >= 0 && vlText.indexOf('v1.22') >= 0);
+    ok('settings shows version log entry and v1.23', vlText.indexOf('版本更新日志') >= 0 && vlText.indexOf('v1.23') >= 0);
     var vlBtn = document.getElementById('setVersionLog'); if (vlBtn) vlBtn.click();
     await sleep(50);
     var vsh = document.getElementById('versionSheet');
     var vtxt = vsh ? vsh.textContent : '';
-    ok('version sheet opens with all versions', !!vsh && !vsh.hidden && vsh.querySelectorAll('.fun-card').length >= 10 && vtxt.indexOf('v1.0') >= 0 && vtxt.indexOf('v1.22') >= 0 && vtxt.indexOf('当前') >= 0);
+    ok('version sheet opens with all versions', !!vsh && !vsh.hidden && vsh.querySelectorAll('.fun-card').length >= 10 && vtxt.indexOf('v1.0') >= 0 && vtxt.indexOf('v1.23') >= 0 && vtxt.indexOf('当前') >= 0);
     ok('version log contains history entries', vtxt.indexOf('首次发布') >= 0 && vtxt.indexOf('长线体验大修') >= 0 && vtxt.indexOf('金色小鱼与放置深度') >= 0);
     if (vsh) { var vc = document.getElementById('versionClose'); if (vc) vc.click(); }
     var setClose2 = document.getElementById('setClose'); if (setClose2) setClose2.click();
@@ -690,6 +693,47 @@ const pageTests = `(async function () {
     var plantAfter = D.decoPrice(plant);
     ok('decoration price ignores historical peak inflation', plantAfter === plantBefore, plantBefore + ' -> ' + plantAfter);
     ok('shop dynamic pricing remains active', priceNoFocus > shopBowl.price, priceNoFocus + ' vs base ' + shopBowl.price);
+
+    st = fresh(function (s) {
+      s.challenge = { stage: 10, best: 10, enemyHp: 999999, active: true, kills: 0, hp: 1000, stance: 'balance', defeated: false, burstAt: 0, healAt: 0, focusAt: 0, focusUntil: 0, blessings: [], blessingOffer: [], blessingUntil: 0, catSkillAt: 0, catGuardUntil: 0, catFuryUntil: 0 };
+    });
+    D.offerChallengeBlessing();
+    ok('blessing offer sets auto-pick deadline', D.getState().challenge.blessingOffer.length === 3 && D.getState().challenge.blessingUntil > Date.now());
+    D.getState().challenge.blessingUntil = Date.now() - 1;
+    D.challengeBlessingTick(Date.now());
+    ok('expired blessing auto-picks randomly', D.getState().challenge.blessings.length === 1 && D.getState().challenge.blessingOffer.length === 0);
+
+    st = fresh(function (s) { s.coins = 0; s.workshop = {}; s.exp = D.newExpForLevel(5); s.unlocked = { explore: true, mini: true, shop: true, cats: true, fun: true, games: true }; });
+    var funTab = document.querySelector('.tab[data-tab="fun"]'); if (funTab) funTab.click();
+    await sleep(40);
+    var workSeg = document.querySelector('[data-funseg="work"]'); if (workSeg) workSeg.click();
+    await sleep(40);
+    var prodBtn = document.querySelector('#workList [data-buyprod]');
+    var wasOff = !!prodBtn && prodBtn.classList.contains('off');
+    D.getState().coins = 100000000;
+    D.updateWorkAffordability();
+    ok('workshop upgrade button becomes clickable without switching tabs', wasOff && !!prodBtn && !prodBtn.classList.contains('off') && !prodBtn.disabled, JSON.stringify({ wasOff: wasOff, hasBtn: !!prodBtn, cls: prodBtn && prodBtn.className, dis: prodBtn && prodBtn.disabled, view: (document.querySelector('.view.active') || {}).id, workLen: (document.getElementById('workList') || {}).innerHTML ? document.getElementById('workList').innerHTML.length : -1, unlocked: JSON.stringify(D.getState().unlocked) }));
+
+    st = fresh(function (s) { s.pets = 300; s.achievements = {}; });
+    var tasksTab = document.querySelector('.tab[data-tab="tasks"]'); if (tasksTab) tasksTab.click();
+    await sleep(60);
+    var achSeg = document.querySelector('#taskSeg [data-seg="ach"]');
+    var achList = document.getElementById('achList');
+    ok('task tab jumps to claimable achievement', !!achSeg && achSeg.classList.contains('active') && !!achList && !achList.hidden);
+
+    st = fresh(function (s) { s.deco = ['plant2']; s.decoPos = {}; });
+    var decoEl = document.querySelector('.deco-item[data-deco="plant2"]');
+    if (decoEl) {
+      var dr = decoEl.getBoundingClientRect();
+      decoEl.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: dr.left + 2, clientY: dr.top + 2, pointerId: 1 }));
+      await sleep(380);
+      document.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: dr.left + 40, clientY: dr.top + 50, pointerId: 1 }));
+      document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: dr.left + 40, clientY: dr.top + 50, pointerId: 1 }));
+      var dp = D.getState().decoPos && D.getState().decoPos.plant2;
+      ok('decoration can be dragged and position persists', !!dp && typeof dp.x === 'number' && typeof dp.y === 'number', JSON.stringify(dp));
+    } else {
+      ok('decoration can be dragged and position persists', false, 'no deco element');
+    }
 
     var setBtnP = document.getElementById('setBtn'); if (setBtnP) setBtnP.click();
     await sleep(20);

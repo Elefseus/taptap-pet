@@ -626,8 +626,15 @@
   ];
 
   /* ---------------- 版本更新日志 ---------------- */
-  var GAME_VERSION = 'v1.22.1';
+  var GAME_VERSION = 'v1.23';
   var VERSION_LOG = [
+    { version: 'v1.23', date: '2026-12-16', title: '体验修复：祝福自动选择、装饰拖动与工坊按钮刷新', changes: [
+      '挑战祝福 15 秒未选择会自动随机选择，并显示倒计时。',
+      '房间装饰支持长按拖动调整位置，位置随存档保存。',
+      '工坊升级按钮会随金币变化即时刷新可点击状态，无需切换界面。',
+      '新建存档改为先填写名字并选择猫咪类型，点击「确认并开始」后才创建。',
+      '任务红点可直接点击定位：自动切到成就页并滚动到可领取按钮；任务页顶部新增可领取快捷入口。'
+    ] },
     { version: 'v1.22.1', date: '2026-12-16', title: '商店定价修复：停止价格膨胀', changes: [
       '商店道具与装饰的定价改用稳定产量，排除每日/每周专注、招财羁绊、健康波动和金色小鱼等加成，价格不再反复上涨。',
       '装饰不再保留历史最高价，临时加成结束后价格会回落；转生后按新的当前产量重新定价。',
@@ -825,6 +832,7 @@
   var bubbleTimer = 0;
   var currentTab = 'home';
   var decoKey = '';
+  var suppressDecoClickUntil = 0;
   var onlineSec = 0;
   var comboCount = 0;
   var comboLastAt = 0;
@@ -1149,6 +1157,7 @@
       personalities: {},
       upgrades: {},
       deco: [],
+      decoPos: {},
       daily: { date: '', counters: {}, tasks: [] },
       achievements: {},
       exped: null,
@@ -1205,7 +1214,7 @@
       expedRoute: 'balanced',
       challengeWeekBest: 0,
       challengeWeekKey: '',
-      challenge: { stage: 1, best: 0, enemyHp: 0, active: false, kills: 0, hp: 0, stance: 'balance', defeated: false, burstAt: 0, healAt: 0, focusAt: 0, focusUntil: 0, blessings: [], blessingOffer: [], catSkillAt: 0, catGuardUntil: 0, catFuryUntil: 0 },
+      challenge: { stage: 1, best: 0, enemyHp: 0, active: false, kills: 0, hp: 0, stance: 'balance', defeated: false, burstAt: 0, healAt: 0, focusAt: 0, focusUntil: 0, blessings: [], blessingOffer: [], blessingUntil: 0, catSkillAt: 0, catGuardUntil: 0, catFuryUntil: 0 },
       masteryXp: {},
       lineage: '',
       nextLineage: '',
@@ -1308,6 +1317,12 @@
     }
     if (!o.upgrades || typeof o.upgrades !== 'object') o.upgrades = {};
     if (!Array.isArray(o.deco)) o.deco = [];
+    if (!o.decoPos || typeof o.decoPos !== 'object') o.decoPos = {};
+    Object.keys(o.decoPos).forEach(function (k) {
+      var p = o.decoPos[k];
+      if (!p || typeof p.x !== 'number' || typeof p.y !== 'number' || !isFinite(p.x) || !isFinite(p.y)) { delete o.decoPos[k]; return; }
+      o.decoPos[k] = { x: clamp(p.x, 2, 94), y: clamp(p.y, 2, 90) };
+    });
     if (!o.achievements || typeof o.achievements !== 'object') o.achievements = {};
     if (!o.daily || typeof o.daily !== 'object') o.daily = { date: '', counters: {}, tasks: [] };
     if (!Array.isArray(o.log)) o.log = [];
@@ -1449,6 +1464,7 @@
     if (o.challenge) {
       if (!Array.isArray(o.challenge.blessings)) o.challenge.blessings = [];
       if (!Array.isArray(o.challenge.blessingOffer)) o.challenge.blessingOffer = [];
+      o.challenge.blessingUntil = Math.max(0, num(o.challenge.blessingUntil, 0));
       o.challenge.catSkillAt = Math.max(0, num(o.challenge.catSkillAt, 0));
       o.challenge.catGuardUntil = Math.max(0, num(o.challenge.catGuardUntil, 0));
       o.challenge.catFuryUntil = Math.max(0, num(o.challenge.catFuryUntil, 0));
@@ -4104,7 +4120,7 @@
         '<div class="ch-stat"><span>🏆 最高通过</span><b id="chBest">' + fmtNum(c.best || 0) + ' 层</b></div>' +
         '<div class="ch-stat"><span>💥 累计击败</span><b id="chKills">' + fmtNum(c.kills || 0) + '</b></div>' +
       '</div>' +
-      ((c.blessingOffer && c.blessingOffer.length) ? '<div class="fun-card" style="margin-top:6px"><div class="row-title">🎁 选择挑战祝福<span class="pill">三选一</span></div><div class="mini-note">每 5 层出现一次；祝福会保留到本轮转生结束，最多 12 个。</div><div class="fun-row wrap">' + c.blessingOffer.map(function (bid) {
+      ((c.blessingOffer && c.blessingOffer.length) ? '<div class="fun-card" style="margin-top:6px"><div class="row-title">🎁 选择挑战祝福<span class="pill">三选一</span></div><div class="mini-note">每 5 层出现一次；祝福会保留到本轮转生结束，最多 12 个。<span id="chBlessCountdown">15 秒后自动随机选择</span></div><div class="fun-row wrap">' + c.blessingOffer.map(function (bid) {
         var b = CHALLENGE_BLESSINGS.filter(function (x) { return x.id === bid; })[0];
         return b ? '<button class="btn primary small" data-blessing="' + b.id + '">' + b.ico + ' ' + b.name + ' · ' + b.desc + '</button>' : '';
       }).join('') + '</div></div>' : '') +
@@ -4287,8 +4303,9 @@
   function offerChallengeBlessing() {
     var c = S.challenge;
     c.active = false;
-    if ((c.blessings || []).length >= 12) { c.blessingOffer = []; return; }
+    if ((c.blessings || []).length >= 12) { c.blessingOffer = []; c.blessingUntil = 0; return; }
     c.blessingOffer = challengeBlessingPool();
+    c.blessingUntil = c.blessingOffer.length ? Date.now() + 15000 : 0;
   }
   function chooseChallengeBlessing(id) {
     var c = S.challenge;
@@ -4297,10 +4314,22 @@
     if (c.blessings.length >= 12) { c.blessingOffer = []; return; }
     c.blessings.push(id);
     c.blessingOffer = [];
+    c.blessingUntil = 0;
     c.active = true;
     var b = CHALLENGE_BLESSINGS.filter(function (x) { return x.id === id; })[0];
     toast('🎁 获得祝福：' + (b ? b.name : id));
     save(); renderChallenge();
+  }
+  function challengeBlessingTick(now) {
+    var c = S && S.challenge;
+    if (!c || !Array.isArray(c.blessingOffer) || !c.blessingOffer.length) return;
+    if (!c.blessingUntil) c.blessingUntil = now + 15000;
+    var left = Math.max(0, Math.ceil((c.blessingUntil - now) / 1000));
+    var cd = $('chBlessCountdown');
+    if (cd) cd.textContent = left + ' 秒后自动随机选择';
+    if (now < c.blessingUntil) return;
+    var pick = c.blessingOffer[Math.floor(Math.random() * c.blessingOffer.length)];
+    chooseChallengeBlessing(pick);
   }
   function chapterCardHtml() {
     if (!Array.isArray(S.chaptersClaimed)) S.chaptersClaimed = [];
@@ -4581,7 +4610,9 @@
         '<div class="task-prog"><i style="width:' + (cur / t.target * 100) + '%"></i></div></div><div class="row-side">' + btn + '</div></div>';
     }).join('');
     var giftHtml = (S.returnGift && !S.returnGift.claimed) ? '<div class="fun-card"><div class="row-title">🎁 回归礼盒<span class="pill">离开 ' + (S.returnGift.days || 7) + ' 天</span></div><div class="mini-note">久等啦！领取 30 分钟工坊产量与装备粉尘 +20。</div><div class="fun-row"><button class="btn primary small" data-claimreturn="1">领取回归礼盒</button></div></div>' : '';
-    dl.innerHTML = focusCardsHtml() + chapterCardHtml() + seasonCardHtml() + giftHtml + qhtml + '<div class="fun-row"><span class="mini-note">每日 0 点刷新 · 今日已领取 ' + doneCount + '/3</span><button class="btn ghost small" data-claimalltask="1">一键领取每日/周常</button></div>' + dhtml +
+    var jc = pendingCount();
+    var jumpHtml = jc > 0 ? '<div class="fun-row"><button class="btn primary small" data-jumpclaim="1">🎁 有 ' + jc + ' 项可领取 · 点击定位</button></div>' : '';
+    dl.innerHTML = jumpHtml + focusCardsHtml() + chapterCardHtml() + seasonCardHtml() + giftHtml + qhtml + '<div class="fun-row"><span class="mini-note">每日 0 点刷新 · 今日已领取 ' + doneCount + '/3</span><button class="btn ghost small" data-claimalltask="1">一键领取每日/周常</button></div>' + dhtml +
       '<div class="mini-note">🗓️ 本周委托 · 周一 0 点刷新 · 已领取 ' + wkDone + '/' + S.weekly.tasks.length + '</div>' + whtml + diaryCardHtml();
 
     var al = $('achList');
@@ -4850,7 +4881,12 @@
         var d = decoById(id);
         if (!d) return '';
         var stl = '';
-        for (var k in d.style) stl += k + ':' + d.style[k] + ';';
+        var pos = S.decoPos && S.decoPos[id];
+        if (pos && typeof pos.x === 'number' && typeof pos.y === 'number') {
+          stl = 'left:' + pos.x + '%;top:' + pos.y + '%;';
+        } else {
+          for (var k in d.style) stl += k + ':' + d.style[k] + ';';
+        }
         return '<span class="deco-item" data-deco="' + d.id + '" role="button" tabindex="0" style="' + stl + '">' + d.ico + '</span>';
       }).join('');
     }
@@ -5061,6 +5097,63 @@
       html += '<div class="task-card' + (cl ? ' claimed' : '') + '" style="margin-top:6px"><div class="task-ico">' + o.ico + '</div><div class="task-main"><div class="task-title">' + o.name + '</div><div class="task-desc">交付 ' + orderCostText(o) + ' → ' + orderRewardText(o) + '</div></div><div class="row-side">' + (cl ? '<span class="pill good">已交付</span>' : '<button class="btn ' + (can ? 'good' : 'ghost') + ' small" data-order="' + o.id + '"' + (can ? '' : ' disabled') + '>交付</button>') + '</div></div>';
     });
     return html + '</div>';
+  }
+  function updateWorkAffordability() {
+    if (!S || currentTab !== 'fun' || activeFunSeg !== 'work') return;
+    var box = $('workList');
+    if (!box) return;
+    box.querySelectorAll('[data-buyprod]').forEach(function (btn) {
+      var p = producerById(btn.getAttribute('data-buyprod'));
+      if (!p) return;
+      var lv = (S.workshop && S.workshop[p.id]) || 0;
+      var mode = btn.getAttribute('data-buymode') || '1';
+      var cost = producerCost(p, lv);
+      if (mode === '10') {
+        cost = 0;
+        for (var k = 0; k < 10; k++) cost += producerCost(p, lv + k);
+      }
+      var can = S.coins >= cost;
+      btn.classList.toggle('off', !can);
+      btn.disabled = !can;
+    });
+    box.querySelectorAll('[data-buyup]').forEach(function (btn) {
+      var id = btn.getAttribute('data-buyup');
+      var can = false;
+      if (id === 'autopet') can = S.coins >= autoPetCost(autoPetLevel());
+      else {
+        var u = upgradeById(id);
+        if (!u) return;
+        var price = upgradePrice(u);
+        can = u.cur === 'fish' ? S.fish >= price : S.coins >= price;
+      }
+      btn.classList.toggle('off', !can);
+    });
+  }
+  function firstVisibleClaimable() {
+    var nodes = document.querySelectorAll('[data-claimtask],[data-claimweekly],[data-claimrun],[data-claimquest],[data-claimach],[data-seasonclaim],[data-dexclaim],[data-chapterclaim],[data-claimreturn]');
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      if (!n.disabled && !n.closest('[hidden]') && n.getClientRects().length > 0) return n;
+    }
+    return null;
+  }
+  function jumpToClaimable() {
+    if (!S) return;
+    if (currentTab !== 'tasks') switchTab('tasks');
+    var dailySeg = document.querySelector('#taskSeg [data-seg="daily"]');
+    if (dailySeg) dailySeg.click();
+    ensureDaily(); ensureWeekly(); renderTasks();
+    var b = firstVisibleClaimable();
+    if (!b) {
+      var achSeg = document.querySelector('#taskSeg [data-seg="ach"]');
+      if (achSeg) achSeg.click();
+      b = firstVisibleClaimable();
+    }
+    if (!b) { toast('暂无可领取奖励'); return; }
+    try { b.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { b.scrollIntoView(); }
+    b.classList.add('claim-flash');
+    setTimeout(function () { b.classList.remove('claim-flash'); }, 1600);
+    try { b.focus({ preventScroll: true }); } catch (e) {}
   }
   function renderWork() {
     var box = $('workList');
@@ -5579,6 +5672,8 @@
     autoTick(now);
     autoPetTick(now);
     cloudAutoTick(now);
+    challengeBlessingTick(now);
+    updateWorkAffordability();
     challengeTick();
     if (currentTab === 'explore' && activeAdvSeg === 'challenge') updateChallengeHud();
     updatePricePeaks();
@@ -5791,8 +5886,12 @@
     if (currentTab === 'cats') renderCats();
   }
   var pendingStarterSlot = -1;
+  var starterChoice = '';
   function openStarterPick(i) {
     pendingStarterSlot = i;
+    starterChoice = '';
+    var sc = $('starterConfirm'); if (sc) sc.disabled = true;
+    document.querySelectorAll('#starterGrid [data-starter]').forEach(function (x) { x.classList.remove('on'); });
     openSheet('starterPick');
   }
   function createNewSlot(i, catId) {
@@ -5812,6 +5911,8 @@
     st.personalities[catId] = pick(PERSONALITIES).id;
     st.t = Date.now();
     try { localStorage.setItem(SLOT_KEYS[i], JSON.stringify(st)); localStorage.removeItem(SLOT_BAK_KEYS[i]); } catch (e) {}
+    pendingStarterSlot = -1;
+    starterChoice = '';
     closeSheet('starterPick');
     enterSlot(i);
   }
@@ -6310,6 +6411,7 @@
     el.petWrap.addEventListener('click', function (e) { if (e.target === el.petWrap) pet(); });
     if (el.decoLayer) {
       el.decoLayer.addEventListener('click', function (e) {
+        if (Date.now() < suppressDecoClickUntil) { e.preventDefault(); e.stopPropagation(); return; }
         var t = e.target.closest ? e.target.closest('[data-deco]') : null;
         if (t) { e.stopPropagation(); decoInteract(t.getAttribute('data-deco'), t); }
       });
@@ -6317,6 +6419,54 @@
         if (e.key !== 'Enter' && e.key !== ' ') return;
         var t = e.target.closest ? e.target.closest('[data-deco]') : null;
         if (t) { e.preventDefault(); decoInteract(t.getAttribute('data-deco'), t); }
+      });
+      el.decoLayer.addEventListener('pointerdown', function (e) {
+        var node = e.target.closest ? e.target.closest('.deco-item') : null;
+        if (!node) return;
+        var id = node.getAttribute('data-deco');
+        var startX = e.clientX, startY = e.clientY;
+        var timer = null, dragging = false, moved = false, lastX = 0, lastY = 0;
+        timer = setTimeout(function () {
+          // 长按后进入拖动；此时不触发点击互动
+          dragging = true;
+          node.classList.add('dragging');
+        }, 320);
+        function onMove(ev) {
+          if (!dragging) {
+            if (Math.abs(ev.clientX - startX) > 8 || Math.abs(ev.clientY - startY) > 8) { clearTimeout(timer); }
+            return;
+          }
+          moved = true;
+          ev.preventDefault();
+          var rect = el.decoLayer.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          var x = clamp((ev.clientX - rect.left) / rect.width * 100, 2, 94);
+          var y = clamp((ev.clientY - rect.top) / rect.height * 100, 2, 90);
+          lastX = x; lastY = y;
+          node.style.left = x + '%';
+          node.style.top = y + '%';
+          node.style.right = 'auto';
+          node.style.bottom = 'auto';
+        }
+        function onUp() {
+          clearTimeout(timer);
+          document.removeEventListener('pointermove', onMove);
+          document.removeEventListener('pointerup', onUp);
+          document.removeEventListener('pointercancel', onUp);
+          node.classList.remove('dragging');
+          if (dragging && moved) {
+            if (!S.decoPos || typeof S.decoPos !== 'object') S.decoPos = {};
+            S.decoPos[id] = { x: Math.round(lastX * 10) / 10, y: Math.round(lastY * 10) / 10 };
+            suppressDecoClickUntil = Date.now() + 500;
+            save();
+            var dd = decoById(id);
+            toast('已移动装饰：' + (dd ? dd.name : id));
+          }
+          dragging = false;
+        }
+        document.addEventListener('pointermove', onMove, { passive: false });
+        document.addEventListener('pointerup', onUp);
+        document.addEventListener('pointercancel', onUp);
       });
     }
     el.signBtn.addEventListener('click', openSignSheet);
@@ -6332,7 +6482,11 @@
 
     // 标签页
     document.querySelectorAll('.tab').forEach(function (b) {
-      b.addEventListener('click', function () { switchTab(b.getAttribute('data-tab')); });
+      b.addEventListener('click', function () {
+        var tabName = b.getAttribute('data-tab');
+        switchTab(tabName);
+        if (tabName === 'tasks') setTimeout(jumpToClaimable, 0);
+      });
     });
     var nsBtn = $('nextStep');
     if (nsBtn) nsBtn.addEventListener('click', function () {
@@ -6402,7 +6556,7 @@
     // 面板按钮（事件委托）
     var views = $('views');
     if (views) views.addEventListener('click', function (e) {
-      var t = e.target.closest('[data-go],[data-expedcat],[data-claimtask],[data-claimach],[data-claimquest],[data-claimweekly],[data-claimrun],[data-buyup],[data-buydeco],[data-buycat],[data-setcat],[data-spin],[data-gacha],[data-buyprod],[data-buytick],[data-rebirth],[data-buyrebirth],[data-trial],[data-abandon],[data-recall],[data-autotoggle],[data-autobu],[data-autobuymode],[data-buystar],[data-picklineage],[data-star],[data-expedchoice],[data-quarry],[data-reforge],[data-equipgear],[data-shattergear],[data-policy],[data-claimalltask],[data-claimallach],[data-claimreturn],[data-seasonclaim],[data-dexclaim],[data-order],[data-supportcat],[data-gearsave],[data-gearapply],[data-gearlock],[data-shatterlow],[data-gearfilter],[data-blessing],[data-catskill],[data-cafe],[data-chapterclaim],[data-catstory],[data-dailypick],[data-weeklypick],[data-expedroute],[data-expedsquad],[data-sharecard],[data-addfriend]');
+      var t = e.target.closest('[data-go],[data-expedcat],[data-claimtask],[data-claimach],[data-claimquest],[data-claimweekly],[data-claimrun],[data-buyup],[data-buydeco],[data-buycat],[data-setcat],[data-spin],[data-gacha],[data-buyprod],[data-buytick],[data-rebirth],[data-buyrebirth],[data-trial],[data-abandon],[data-recall],[data-autotoggle],[data-autobu],[data-autobuymode],[data-buystar],[data-picklineage],[data-star],[data-expedchoice],[data-quarry],[data-reforge],[data-equipgear],[data-shattergear],[data-policy],[data-claimalltask],[data-claimallach],[data-claimreturn],[data-seasonclaim],[data-dexclaim],[data-order],[data-supportcat],[data-gearsave],[data-gearapply],[data-gearlock],[data-shatterlow],[data-gearfilter],[data-jumpclaim],[data-blessing],[data-catskill],[data-cafe],[data-chapterclaim],[data-catstory],[data-dailypick],[data-weeklypick],[data-expedroute],[data-expedsquad],[data-sharecard],[data-addfriend]');
       if (!t) return;
       if (t.hasAttribute('data-policy')) { setPolicy(t.getAttribute('data-policy')); return; }
       if (t.hasAttribute('data-claimalltask')) { claimAllTasks(); return; }
@@ -6460,6 +6614,7 @@
       else if ((v = t.getAttribute('data-gearlock')) !== null) toggleGearLock(parseInt(v, 10));
       else if (t.hasAttribute('data-shatterlow')) shatterLowGear();
       else if ((v = t.getAttribute('data-gearfilter'))) { gearFilter = v; renderCats(); }
+      else if (t.hasAttribute('data-jumpclaim')) jumpToClaimable();
       else if ((v = t.getAttribute('data-blessing'))) chooseChallengeBlessing(v);
       else if (t.hasAttribute('data-catskill')) useCatSkill();
       else if ((v = t.getAttribute('data-cafe'))) claimCafe(v);
@@ -6615,7 +6770,14 @@
     if (starterGrid) starterGrid.addEventListener('click', function (e) {
       var sb = e.target.closest('[data-starter]');
       if (!sb) return;
-      createNewSlot(pendingStarterSlot, sb.getAttribute('data-starter'));
+      starterChoice = sb.getAttribute('data-starter');
+      starterGrid.querySelectorAll('[data-starter]').forEach(function (x) { x.classList.toggle('on', x === sb); });
+      var sc = $('starterConfirm'); if (sc) sc.disabled = !starterChoice;
+    });
+    var starterConfirm = $('starterConfirm');
+    if (starterConfirm) starterConfirm.addEventListener('click', function () {
+      if (!starterChoice) { toast('请先选择一只猫咪'); return; }
+      createNewSlot(pendingStarterSlot, starterChoice);
     });
 
     // 导入导出
@@ -6696,7 +6858,8 @@
       challengeMob: challengeMob, bossMechFor: bossMechFor, challengeRecommendFloor: challengeRecommendFloor, challengeWin: challengeWin,
       nextStepAdvice: nextStepAdvice, cloudAutoTick: cloudAutoTick, cloudConflictCheck: cloudConflictCheck,
       useCatSkill: useCatSkill, catSkillInfo: catSkillInfo, professionBond: professionBond, professionCount: professionCount,
-      offerChallengeBlessing: offerChallengeBlessing, chooseChallengeBlessing: chooseChallengeBlessing, challengeBlessingCount: challengeBlessingCount,
+      offerChallengeBlessing: offerChallengeBlessing, chooseChallengeBlessing: chooseChallengeBlessing, challengeBlessingCount: challengeBlessingCount, challengeBlessingTick: challengeBlessingTick,
+      updateWorkAffordability: updateWorkAffordability, jumpToClaimable: jumpToClaimable,
       claimChapter: claimChapter, claimCatStory: claimCatStory, focusBuff: focusBuff, weeklyFocusBonus: weeklyFocusBonus,
       dailyFocusId: dailyFocusId, chooseDailyFocus: chooseDailyFocus, weeklyFocusId: weeklyFocusId, chooseWeeklyFocus: chooseWeeklyFocus,
       cafeRewardFor: cafeRewardFor, claimCafe: claimCafe, maybeAddDiary: maybeAddDiary, addDiary: addDiary,
