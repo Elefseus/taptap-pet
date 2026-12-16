@@ -99,6 +99,70 @@
     { id: 'dex10', need: 10, coins: 5000, exp: 1200, fish: 3, dust: 40, label: '收集 10 只猫咪' },
     { id: 'dexAll', need: 13, coins: 10000, exp: 3000, fish: 10, dust: 80, label: '收集全部 13 只猫咪' }
   ];
+
+  var CAT_PROFESSIONS = {
+    merchant: { id: 'merchant', name: '招财', ico: '🪙', bond: '全工坊产出 +5%', activeName: '幸运金币', activeDesc: '恢复 15% 体力，并获得 30 秒金币产量', cd: 45 },
+    warrior:  { id: 'warrior',  name: '战士', ico: '⚔️', bond: '挑战伤害 +5%', activeName: '猫爪猛击', activeDesc: '造成 2.5 倍战力伤害', cd: 45 },
+    explorer: { id: 'explorer', name: '探险', ico: '🧭', bond: '探险收益 +5%', activeName: '灵动护盾', activeDesc: '8 秒内承伤 -40%', cd: 40 },
+    healer:   { id: 'healer',   name: '治疗', ico: '💚', bond: '挑战体力 +5%', activeName: '呼噜疗愈', activeDesc: '恢复 22% 体力', cd: 40 },
+    scholar:  { id: 'scholar',  name: '学者', ico: '📚', bond: '技能冷却 -5%', activeName: '专注凝视', activeDesc: '10 秒内伤害 +50%', cd: 50 }
+  };
+  var CAT_PROFESSION = {
+    orange: 'merchant', gold: 'merchant', qilin: 'merchant',
+    charcoal: 'warrior', ghost: 'warrior',
+    shorthair: 'explorer', blue: 'explorer',
+    cream: 'healer', ragdoll: 'healer', snow: 'healer',
+    calico: 'scholar', siamese: 'scholar', starry: 'scholar'
+  };
+  var CHALLENGE_BLESSINGS = [
+    { id: 'power', name: '利爪祝福', ico: '⚔️', desc: '挑战伤害 +10%' },
+    { id: 'vitality', name: '强健祝福', ico: '❤️', desc: '挑战体力上限 +15%' },
+    { id: 'guard', name: '铁壁祝福', ico: '🛡️', desc: '受到伤害 -8%' },
+    { id: 'haste', name: '迅捷祝福', ico: '⚡', desc: '技能冷却 -15%' },
+    { id: 'regen', name: '回春祝福', ico: '🌿', desc: '每秒回复 1% 体力' }
+  ];
+  var CHAPTERS = [
+    { id: 'ch1', title: '第一章 · 搬进喵屋', story: '你带着一只小猫搬进了这间小屋，第一件事是让它安心。', reward: { coins: 500, exp: 150, dust: 5 }, steps: [
+      { id: 'pets', label: '抚摸猫猫 3 次', target: 3, cur: function (s) { return s.pets || 0; } },
+      { id: 'feed', label: '喂食 3 次', target: 3, cur: function (s) { return s.totalFeeds || 0; } },
+      { id: 'play', label: '陪玩 3 次', target: 3, cur: function (s) { return s.totalPlays || 0; } }
+    ] },
+    { id: 'ch2', title: '第二章 · 猫猫伙伴', story: '小屋渐渐热闹起来，你开始认识每一只猫的脾气。', reward: { coins: 1200, exp: 300, fish: 2, dust: 10 }, steps: [
+      { id: 'cats', label: '收集 3 只猫咪', target: 3, cur: function (s) { return s.cats.length; } },
+      { id: 'pets', label: '累计抚摸 15 次', target: 15, cur: function (s) { return s.pets || 0; } }
+    ] },
+    { id: 'ch3', title: '第三章 · 第一次轮回', story: '你决定让猫猫开启新的轮回，带着猫爪印重新出发。', reward: { coins: 2500, exp: 700, fish: 3, dust: 20 }, steps: [
+      { id: 'rebirth', label: '完成 1 次转生', target: 1, cur: function (s) { return s.rebirths || 0; } },
+      { id: 'challenge', label: '挑战达到第 10 层', target: 10, cur: function (s) { return (s.challenge && s.challenge.best) || 0; } }
+    ] },
+    { id: 'ch4', title: '第四章 · 遗迹探索者', story: '你带着猫猫穿过旧书和月光森林，开始收集遗物。', reward: { coins: 4000, exp: 1200, fish: 5, dust: 30 }, steps: [
+      { id: 'relics', label: '收集 2 件遗物', target: 2, cur: function (s) { return (s.relics || []).length; } },
+      { id: 'challenge', label: '挑战达到第 30 层', target: 30, cur: function (s) { return (s.challenge && s.challenge.best) || 0; } }
+    ] },
+    { id: 'ch5', title: '第五章 · 云端守望', story: '猫猫们已经能独当一面，云端遗迹的钟声在远处响起。', reward: { coins: 6000, exp: 2000, fish: 8, dust: 50 }, steps: [
+      { id: 'star', label: '完成 1 次星尘升华或挑战 50 层', target: 1, cur: function (s) { return (s.starReset || 0) + ((s.challenge && s.challenge.best >= 50) ? 1 : 0); } }
+    ] }
+  ];
+  var DAILY_FOCUS = [
+    { id: 'coins', name: '金币专注', ico: '🪙', desc: '今日金币生产 +10%' },
+    { id: 'exp', name: '经验专注', ico: '✨', desc: '今日经验生产 +10%' },
+    { id: 'fish', name: '小鱼干专注', ico: '🐟', desc: '今日小鱼干生产 +10%' }
+  ];
+  var WEEKLY_FOCUS = [
+    { id: 'prod', name: '工坊专注', ico: '🏭', desc: '本周工坊产出 +6%' },
+    { id: 'explore', name: '探险专注', ico: '🧭', desc: '本周探险收益 +8%' },
+    { id: 'challenge', name: '挑战专注', ico: '⚔️', desc: '本周挑战战力 +5%' }
+  ];
+  var EXPED_ROUTES = {
+    safe: { id: 'safe', name: '稳妥路线', ico: '🛡️', desc: '时长 -15%，收益 -10%', dur: 0.85, reward: 0.90 },
+    balanced: { id: 'balanced', name: '均衡路线', ico: '🧭', desc: '时长与收益正常', dur: 1, reward: 1 },
+    risk: { id: 'risk', name: '冒险路线', ico: '🔥', desc: '时长 +15%，收益 +25%', dur: 1.15, reward: 1.25 }
+  };
+  var CAFE_THEMES = [
+    { id: 'warm', name: '温馨咖啡', ico: '☕', desc: '金币收益更高', match: ['merchant', 'healer'], coins: 1.0, exp: 0.6, fish: 0.4, dust: 0.4 },
+    { id: 'forest', name: '森林茶会', ico: '🌿', desc: '经验与粉尘更多', match: ['explorer', 'healer'], coins: 0.5, exp: 1.0, fish: 0.4, dust: 0.7 },
+    { id: 'star', name: '星空夜宴', ico: '🌌', desc: '小鱼干与粉尘更多', match: ['scholar', 'merchant'], coins: 0.5, exp: 0.6, fish: 1.0, dust: 0.8 }
+  ];
   var GEAR_SLOTS = [
     { id: 'collar', name: '项圈', ico: '📿', stat: 'coins', label: '金币收益' },
     { id: 'hat', name: '帽子', ico: '🎩', stat: 'exp', label: '经验收益' },
@@ -562,8 +626,18 @@
   ];
 
   /* ---------------- 版本更新日志 ---------------- */
-  var GAME_VERSION = 'v1.21';
+  var GAME_VERSION = 'v1.22';
   var VERSION_LOG = [
+    { version: 'v1.22', date: '2026-12-16', title: '核心玩法扩展：猫猫职业、猫咖营业与肉鸽挑战', changes: [
+      '13 只猫咪加入职业定位（招财/战士/探险/治疗/学者）、同职业羁绊与主动技能；亲密度 Lv.2 解锁主动技能与猫咪故事。',
+      '猫猫挑战每 5 层三选一肉鸽祝福，祝福保留至本轮转生结束（最多 12 个）；新增挑战周榜、好友挑战名片与本地好友榜。',
+      '新增每日一次的猫咖营业：3 种主题，主猫职业匹配 +20%，装饰越多收益越高（最高 +50%），并记录猫猫日记。',
+      '新增 5 章主线章节与奖励；猫猫故事成为可领取支线任务。',
+      '离线归来生成猫猫日记，可在任务页查看最近记录。',
+      '每日灵感三选一（金币/经验/小鱼干专注 +10%）；本周专注三选一（工坊/探险/挑战）；选择后当周期内锁定。',
+      '探险可挑选稳妥/均衡/冒险路线，并指派最多 2 只空闲猫加入探险小队；同职业额外加成。',
+      '新增挑战名片分享码与本地好友榜；设置、任务、工坊、挑战与探险页同步更新。'
+    ] },
     { version: 'v1.21', date: '2026-12-16', title: '长线目标、Boss 机制与体验完善', changes: [
       '自动猫爪满级后的视觉与粒子反馈节流为每 2.5 秒最多一次，点击、金币、经验与离线结算数量不变。',
       'TapTap 云存档支持自动同步（每分钟最多一次）、云端较新提示与手动恢复；设置中可开关自动云同步，并补充关键行为埋点。',
@@ -1114,7 +1188,18 @@
       season: { key: '', best: 0, claimed: [] },
       returnGift: null,
       dexClaimed: [],
-      challenge: { stage: 1, best: 0, enemyHp: 0, active: false, kills: 0, hp: 0, stance: 'balance', defeated: false, burstAt: 0, healAt: 0, focusAt: 0, focusUntil: 0 },
+      catStories: [],
+      diary: [],
+      lastDiaryAt: 0,
+      chaptersClaimed: [],
+      dailyFocus: { date: '', id: '' },
+      weeklyFocus: { key: '', id: '' },
+      cafe: { date: '', done: false, theme: 'warm', rewardText: '' },
+      expedSquad: [],
+      expedRoute: 'balanced',
+      challengeWeekBest: 0,
+      challengeWeekKey: '',
+      challenge: { stage: 1, best: 0, enemyHp: 0, active: false, kills: 0, hp: 0, stance: 'balance', defeated: false, burstAt: 0, healAt: 0, focusAt: 0, focusUntil: 0, blessings: [], blessingOffer: [], catSkillAt: 0, catGuardUntil: 0, catFuryUntil: 0 },
       masteryXp: {},
       lineage: '',
       nextLineage: '',
@@ -1344,6 +1429,24 @@
     o.season.claimed = Array.isArray(o.season.claimed) ? o.season.claimed : [];
     if (!o.returnGift || typeof o.returnGift !== 'object') o.returnGift = null;
     if (!Array.isArray(o.dexClaimed)) o.dexClaimed = [];
+    if (!Array.isArray(o.catStories)) o.catStories = [];
+    if (!Array.isArray(o.diary)) o.diary = [];
+    o.lastDiaryAt = Math.max(0, num(o.lastDiaryAt, 0));
+    if (!Array.isArray(o.chaptersClaimed)) o.chaptersClaimed = [];
+    if (!o.dailyFocus || typeof o.dailyFocus !== 'object') o.dailyFocus = { date: '', id: '' };
+    if (!o.weeklyFocus || typeof o.weeklyFocus !== 'object') o.weeklyFocus = { key: '', id: '' };
+    if (!o.cafe || typeof o.cafe !== 'object') o.cafe = { date: '', done: false, theme: 'warm', rewardText: '' };
+    if (!Array.isArray(o.expedSquad)) o.expedSquad = [];
+    if (o.expedRoute !== 'safe' && o.expedRoute !== 'risk') o.expedRoute = 'balanced';
+    o.challengeWeekBest = Math.max(0, Math.floor(num(o.challengeWeekBest, 0)));
+    if (typeof o.challengeWeekKey !== 'string') o.challengeWeekKey = '';
+    if (o.challenge) {
+      if (!Array.isArray(o.challenge.blessings)) o.challenge.blessings = [];
+      if (!Array.isArray(o.challenge.blessingOffer)) o.challenge.blessingOffer = [];
+      o.challenge.catSkillAt = Math.max(0, num(o.challenge.catSkillAt, 0));
+      o.challenge.catGuardUntil = Math.max(0, num(o.challenge.catGuardUntil, 0));
+      o.challenge.catFuryUntil = Math.max(0, num(o.challenge.catFuryUntil, 0));
+    }
     o.legacyLevelCap = Math.max(0, Math.floor(num(o.legacyLevelCap, 0)));
     var lvNow = levelInfo(o.exp || 0).lv;
     for (var ui = 0; ui < UNLOCK_DEFS.length; ui++) {
@@ -2030,6 +2133,8 @@
     if (S.upgrades.observatory) m *= 1.20;
     if (Date.now() < goldProdUntil) m *= 2;
     if (activePolicy().id === 'explore' || activePolicy().id === 'challenge') m *= 0.85;
+    m *= 1 + professionBond('merchant');
+    m *= 1 + weeklyFocusBonus('prod');
     return m;
   }
   function producerRate(p) {
@@ -2045,6 +2150,9 @@
       var p = PRODUCERS[i];
       t[p.out] += producerRate(p);
     }
+    t.coins *= 1 + focusBuff('coins');
+    t.exp *= 1 + focusBuff('exp');
+    t.fish *= 1 + focusBuff('fish');
     return t;
   }
   function prodPerSec() {
@@ -2186,6 +2294,12 @@
       S.challenge.defeated = false;
       S.challenge.enemyHp = challengeMaxHp(S.challenge.stage);
       if (!CHALLENGE_STANCES[S.challenge.stance]) S.challenge.stance = 'balance';
+      S.challenge.blessings = [];
+      S.challenge.blessingOffer = [];
+      S.challenge.catSkillAt = 0;
+      S.challenge.catGuardUntil = 0;
+      S.challenge.catFuryUntil = 0;
+      S.challenge.bossTurn = 0;
     }
     if (eventEl && eventEl.parentNode) eventEl.parentNode.removeChild(eventEl);
     eventEl = null; eventNext = 0;
@@ -2791,12 +2905,13 @@
     if (err) { toast(err); say(err); return; }
     var cid = expedCatPick();
     var now = Date.now();
-    var dur = z.mins * 60000 * (S.upgrades.pack ? 0.85 : 1);
+    var route = EXPED_ROUTES[S.expedRoute] || EXPED_ROUTES.balanced;
+    var dur = z.mins * 60000 * (S.upgrades.pack ? 0.85 : 1) * route.dur;
     if (cid === S.activeCat) {
       S.sat = clamp(S.sat - 15, 0, 100);
       S.energy = clamp(S.energy - 15, 0, 100);
     }
-    S.exped = { zone: z.id, startAt: now, endAt: now + dur, total: dur, eventTimes: [0.25, 0.55, 0.82].map(function (r) { return now + dur * r; }), eventIdx: 0, pendingEvent: null, cat: cid };
+    S.exped = { zone: z.id, startAt: now, endAt: now + dur, total: dur, eventTimes: [0.25, 0.55, 0.82].map(function (r) { return now + dur * r; }), eventIdx: 0, pendingEvent: null, cat: cid, route: route.id, routeMult: route.reward, squad: validExpedSquad().slice(), squadBonus: expedSquadBonus() };
     ensureDaily();
     save();
     var ec = catById(cid);
@@ -2819,7 +2934,7 @@
     var gbx = gearBonus(), rbx = relicBonus();
     var lv = levelInfo(S.exp).lv;
     var lvScale = 1 + Math.max(0, lv - 1) * 0.06;
-    var exploreBonus = (p.id === 'curious' ? 1.10 : 1) * (1 + ((lg && lg.explore) || 0)) * (1 + 0.10 * ((S.stardustUp && S.stardustUp.explore) || 0)) * (1 + ((explorerSkill || {}).explore || 0)) * (1 + (gbx.explore || 0)) * (1 + (rbx.explore || 0)) * ((S.trials && S.trials.gourmetTrial) ? 1.15 : 1) * (activePolicy().id === 'explore' ? 1.30 : (activePolicy().id === 'trade' ? 0.85 : 1));
+    var exploreBonus = (p.id === 'curious' ? 1.10 : 1) * (1 + ((lg && lg.explore) || 0)) * (1 + 0.10 * ((S.stardustUp && S.stardustUp.explore) || 0)) * (1 + ((explorerSkill || {}).explore || 0)) * (1 + (gbx.explore || 0)) * (1 + (rbx.explore || 0)) * ((S.trials && S.trials.gourmetTrial) ? 1.15 : 1) * (activePolicy().id === 'explore' ? 1.30 : (activePolicy().id === 'trade' ? 0.85 : 1)) * (1 + ((e && e.squadBonus) || 0)) * ((e && e.routeMult) || 1) * (1 + professionBond('explorer')) * (1 + weeklyFocusBonus('explore'));
     S.exped = null;
     function rnd(a) { return Math.floor(a[0] + Math.random() * (a[1] - a[0] + 1)); }
     var coins = Math.round(rnd(z.coins) * coinMult() * (1 + (S.upgrades.bell ? 0.20 : 0)) * exploreBonus * lvScale * ratio);
@@ -3578,6 +3693,36 @@
     return parts.join(' · ');
   }
 
+  function validExpedSquad() {
+    var leader = expedCatPick();
+    if (!Array.isArray(S.expedSquad)) return [];
+    return S.expedSquad.filter(function (id, idx, arr) { return id !== leader && id !== S.activeCat && S.cats.indexOf(id) >= 0 && arr.indexOf(id) === idx; }).slice(0, 2);
+  }
+  function toggleExpedSquad(cid) {
+    if (cid === expedCatPick() || cid === S.activeCat || S.cats.indexOf(cid) < 0) return;
+    if (!Array.isArray(S.expedSquad)) S.expedSquad = [];
+    var arr = validExpedSquad();
+    var idx = arr.indexOf(cid);
+    if (idx >= 0) arr.splice(idx, 1);
+    else if (arr.length >= 2) { toast('探险小队最多 2 只支援猫'); return; }
+    else arr.push(cid);
+    S.expedSquad = arr;
+    var cc = catById(cid) || { name: cid };
+    toast(idx >= 0 ? '已移出探险小队：' + cc.name : '已加入探险小队：' + cc.name);
+    save(); renderExplore();
+  }
+  function setExpedRoute(route) {
+    if (!EXPED_ROUTES[route]) return;
+    S.expedRoute = route;
+    save(); renderExplore();
+  }
+  function expedSquadBonus() {
+    var arr = validExpedSquad();
+    var leader = expedCatPick();
+    var bonus = arr.length * 0.05;
+    arr.forEach(function (id) { if (CAT_PROFESSION[id] && CAT_PROFESSION[id] === CAT_PROFESSION[leader]) bonus += 0.05; });
+    return Math.min(0.20, bonus);
+  }
   function expedCatPickerHtml() {
     var pick = expedCatPick();
     var owned = S.cats.map(function (id) { return catById(id); }).filter(Boolean);
@@ -3586,7 +3731,17 @@
       '<div class="exped-cat-row">' + owned.map(function (c) {
         var on = c.id === pick;
         return '<button class="exped-cat-btn' + (on ? ' on' : '') + '" data-expedcat="' + c.id + '"><b>' + c.emoji + ' ' + c.name + '</b><small>' + (c.id === S.activeCat ? '陪伴中' : '空闲') + '</small></button>';
-      }).join('') + '</div></div>';
+      }).join('') + '</div>' +
+      '<div class="mini-note" style="margin-top:6px">🧭 路线选择：稳妥更省时但收益略低，冒险路线更慢但收益更高。</div>' +
+      '<div class="fun-row wrap">' + Object.keys(EXPED_ROUTES).map(function (k) {
+        var r = EXPED_ROUTES[k];
+        return '<button class="btn ' + (S.expedRoute === k ? 'primary' : 'ghost') + ' small" data-expedroute="' + k + '">' + r.ico + ' ' + r.name + ' · ' + r.desc + '</button>';
+      }).join('') + '</div>' +
+      '<div class="mini-note" style="margin-top:6px">🐾 探险小队：最多 2 只空闲猫，每只收益 +5%；与队长同职业额外 +5%。</div>' +
+      '<div class="fun-row wrap">' + (owned.filter(function (c) { return c.id !== pick && c.id !== S.activeCat; }).map(function (c) {
+        var on = validExpedSquad().indexOf(c.id) >= 0;
+        return '<button class="btn ' + (on ? 'primary' : 'ghost') + ' small" data-expedsquad="' + c.id + '">' + c.emoji + ' ' + c.name + (on ? ' ✓' : '') + '</button>';
+      }).join('') || '<span class="mini-note">暂无可加入小队的空闲猫猫</span>') + '</div></div>';
   }
   function renderAdventureTab() {
     if (activeAdvSeg === 'challenge' && !isUnlocked('challenge')) activeAdvSeg = 'explore';
@@ -3733,6 +3888,8 @@
     var hp = 160 + lv * 55 + ((S.rebirths || 0) * 80) + ((S.starReset || 0) * 120) + ((typeof S.health === 'number' ? S.health : 100) * 3) + gs.def * 800;
     hp *= 1 + 0.12 * (((S.stardustUp && S.stardustUp.challengeHp) || 0));
     hp *= 1 + 0.04 * supportCatCount();
+    hp *= 1 + professionBond('healer');
+    hp *= 1 + 0.15 * challengeBlessingCount('vitality');
     if (activePolicy().id === 'challenge') hp *= 1.15;
     return Math.max(100, Math.round(hp));
   }
@@ -3749,6 +3906,8 @@
     var lv = levelInfo(S.exp).lv;
     var base = 12 + lv * 6 + totalWorkshopLv() * 2 + (S.rebirths || 0) * 25 + (S.starReset || 0) * 100 + trialCountOf(S) * 15;
     base *= 1 + 0.04 * supportCatCount();
+    base *= 1 + professionBond('warrior');
+    base *= 1 + weeklyFocusBonus('challenge');
     var fromProd = ps.coins + ps.exp * 4 + ps.fish * 80;
     var gs = challengeGearScore();
     var starAtk = 1 + 0.10 * (((S.stardustUp && S.stardustUp.challengeAtk) || 0));
@@ -3761,6 +3920,9 @@
     c.best = Math.max(c.best || 0, stage);
     c.kills = (c.kills || 0) + 1;
     c.bossTurn = 0;
+    var wkNow = weekKeyNow();
+    if (S.challengeWeekKey !== wkNow) { S.challengeWeekKey = wkNow; S.challengeWeekBest = 0; }
+    S.challengeWeekBest = Math.max(S.challengeWeekBest || 0, stage);
     ensureSeason();
     if (S.season) S.season.best = Math.max(S.season.best || 0, stage);
     trackOnce('first_challenge', 'first_challenge_win', { stage: stage });
@@ -3783,6 +3945,8 @@
     } else if (extraReward && !quietMode) {
       toast('⚔️ 挑战第 ' + stage + ' 层奖励：' + extraReward);
     }
+    if (stage % 5 === 0 && (c.blessings || []).length < 12) offerChallengeBlessing();
+    if (typeof currentTab !== 'undefined' && currentTab === 'explore' && activeAdvSeg === 'challenge') renderChallenge();
   }
   function challengeRecommendFloor() {
     var c = S.challenge || {};
@@ -3812,12 +3976,14 @@
     if (!sk) return 0;
     var c = S.challenge;
     var last = c[kind + 'At'] || 0;
-    return Math.max(0, Math.ceil(((last + sk.cd * 1000) - Date.now()) / 1000));
+    var cd = sk.cd * (1 - professionBond('scholar')) * Math.max(0.4, 1 - 0.15 * challengeBlessingCount('haste'));
+    return Math.max(0, Math.ceil(((last + cd * 1000) - Date.now()) / 1000));
   }
   function challengeTick() {
     if (!S || !isUnlocked('challenge')) return;
     var c = S.challenge;
     if (!c || !c.active || c.defeated) return;
+    if (Array.isArray(c.blessingOffer) && c.blessingOffer.length) return;
     if (activeAway() || S.asleep) return;
     var now = Date.now();
     var stance = CHALLENGE_STANCES[c.stance] || CHALLENGE_STANCES.balance;
@@ -3829,18 +3995,19 @@
     var mech = mob.mech ? mob.mech.id : '';
     var maxEnemyHp = challengeMaxHp(c.stage);
     if (mech === 'charge') c.bossTurn = (c.bossTurn || 0) + 1;
-    var dealt = combatPower() * stance.dmg * (focus ? 1.5 : 1) * (mech === 'shield' ? 0.75 : 1);
+    var dealt = combatPower() * stance.dmg * (focus ? 1.5 : 1) * (mech === 'shield' ? 0.75 : 1) * (1 + 0.10 * challengeBlessingCount('power')) * (now < (c.catFuryUntil || 0) ? 1.5 : 1);
     c.enemyHp -= dealt;
     if (c.enemyHp <= 0) { challengeWin(c.stage); dirty = true; return; }
     if (mech === 'regen') c.enemyHp = Math.min(maxEnemyHp, c.enemyHp + maxEnemyHp * 0.015);
     var gs = challengeGearScore();
-    var taken = stance.taken * (1 - gs.def) * (focus ? 0.8 : 1);
+    var taken = stance.taken * (1 - gs.def) * (focus ? 0.8 : 1) * (1 - Math.min(0.40, 0.08 * challengeBlessingCount('guard'))) * (now < (c.catGuardUntil || 0) ? 0.6 : 1);
     var dmgMul = 1;
     if (mech === 'rage' && c.enemyHp < maxEnemyHp * 0.5) dmgMul *= 1.35;
     if (mech === 'charge' && (c.bossTurn || 0) % 4 === 0) dmgMul *= 2;
     var dmgTaken = Math.max(1, Math.round(challengeEnemyAtk(c.stage) * dmgMul * taken));
     c.hp = Math.max(0, c.hp - dmgTaken);
     if (stance.regen) c.hp = Math.min(maxHp, c.hp + maxHp * stance.regen);
+    if (challengeBlessingCount('regen')) c.hp = Math.min(maxHp, c.hp + maxHp * 0.01 * challengeBlessingCount('regen'));
     if (c.hp <= 0) {
       c.hp = 0; c.defeated = true; c.active = false; c.enemyHp = challengeMaxHp(c.stage); c.bossTurn = 0;
       if (!quietMode) toast('😵 猫猫累倒了，敌人恢复了状态；提升战力或调整战术后再挑战');
@@ -3851,6 +4018,7 @@
     if (!S || !isUnlocked('challenge')) return;
     var c = S.challenge;
     if (!c) return;
+    if (Array.isArray(c.blessingOffer) && c.blessingOffer.length) { toast('先选择本层祝福再继续挑战'); return; }
     if (c.active) {
       c.active = false; toast('⏸ 已暂停挑战');
     } else {
@@ -3922,6 +4090,10 @@
         '<div class="ch-stat"><span>🏆 最高通过</span><b id="chBest">' + fmtNum(c.best || 0) + ' 层</b></div>' +
         '<div class="ch-stat"><span>💥 累计击败</span><b id="chKills">' + fmtNum(c.kills || 0) + '</b></div>' +
       '</div>' +
+      ((c.blessingOffer && c.blessingOffer.length) ? '<div class="fun-card" style="margin-top:6px"><div class="row-title">🎁 选择挑战祝福<span class="pill">三选一</span></div><div class="mini-note">每 5 层出现一次；祝福会保留到本轮转生结束，最多 12 个。</div><div class="fun-row wrap">' + c.blessingOffer.map(function (bid) {
+        var b = CHALLENGE_BLESSINGS.filter(function (x) { return x.id === bid; })[0];
+        return b ? '<button class="btn primary small" data-blessing="' + b.id + '">' + b.ico + ' ' + b.name + ' · ' + b.desc + '</button>' : '';
+      }).join('') + '</div></div>' : '') +
       '<div class="mini-note" id="chPowerBreak"></div>' +
       '<div class="mini-note">🐾 支援猫（最多 2 只空闲猫）：每只战力与体力 +4%，探险收益 +4%</div>' +
       '<div class="fun-row wrap" id="chSupportRow">' + (S.cats.filter(function (cid) { return cid !== S.activeCat; }).map(function (cid) {
@@ -3929,13 +4101,15 @@
         var on = validSupportCats().indexOf(cid) >= 0;
         return '<button class="btn ' + (on ? 'primary' : 'ghost') + ' small" data-supportcat="' + cid + '">' + cc.emoji + ' ' + cc.name + (on ? ' ✓' : '') + '</button>';
       }).join('') || '<span class="mini-note">暂无其他猫咪可支援</span>') + '</div>' +
+      '<div class="fun-row"><button class="btn ghost small" id="chCatSkill" data-catskill="1">🐾 猫猫主动技能</button></div>' +
       '<div class="mini-note" id="chForecast"></div>' +
       '<div class="ch-times"><span>⏱ 预计击杀 <b id="chTimeKill">-</b></span><span>❤️ 预计存活 <b id="chTimeSurvive">-</b></span></div>' +
       '<div class="ch-advice" id="chAdvice"></div>' +
       '<div class="ch-stance-row">' + ['assault', 'balance', 'guard'].map(function (k) { var st = CHALLENGE_STANCES[k]; return '<button class="ch-stance-btn" data-challenge-stance="' + k + '"><b>' + st.ico + ' ' + st.name + '</b><small>' + st.desc + '</small></button>'; }).join('') + '</div>' +
       '<div class="ch-skill-row">' + ['burst', 'heal', 'focus'].map(function (k) { var sk = CHALLENGE_SKILLS[k]; return '<button class="btn ghost small ch-skill-btn" id="chSkill-' + k + '" data-challenge-skill="' + k + '">' + sk.ico + ' ' + sk.name + '</button>'; }).join('') + '</div>' +
       '<div class="fun-row" style="margin-top:8px"><button class="btn primary" data-challenge="1" id="chToggle">' + (c.active ? '⏸ 暂停挑战' : (c.defeated ? '▶ 重新挑战' : '▶ 开始挑战')) + '</button></div>' +
-      '<div class="mini-note" id="chNote"></div></div>';
+      '<div class="mini-note" id="chNote"></div>' +
+      '<div id="chBoardWrap">' + challengeBoardHtml() + '</div></div>';
     updateChallengeHud();
   }
   function updateChallengeHud() {
@@ -3996,12 +4170,322 @@
       b.classList.toggle('off', dis);
       b.textContent = sk.ico + ' ' + sk.name + (left > 0 ? ' (' + left + 's)' : '');
     });
-    var btn = $('chToggle'); if (btn) btn.textContent = c.active ? '⏸ 暂停挑战' : (c.defeated ? '▶ 重新挑战' : '▶ 开始挑战');
+    var csb = $('chCatSkill');
+    if (csb) {
+      var csInfo = catSkillInfo(), csLeft = catSkillCooldownLeft();
+      var csDis = !c.active || c.defeated || csLeft > 0 || !csInfo.unlocked;
+      csb.disabled = csDis;
+      csb.classList.toggle('off', csDis);
+      csb.textContent = '🐾 ' + (csInfo.prof ? csInfo.prof.activeName : '猫猫主动') + (!csInfo.unlocked ? '（亲密 Lv.2 解锁）' : (csLeft > 0 ? ' (' + csLeft + 's)' : ''));
+    }
+    var btn = $('chToggle'); if (btn) btn.textContent = c.active ? '⏸ 暂停挑战' : (c.defeated ? '▶ 重新挑战' : (c.blessingOffer && c.blessingOffer.length ? '🎁 请先选择祝福' : '▶ 开始挑战'));
     // chNote 已在上面写入（包含首领机制说明）
   }
 
 
 
+
+  function weekKeyNow() {
+    var d = new Date(); d.setHours(0, 0, 0, 0);
+    var off = (d.getDay() + 6) % 7;
+    d.setDate(d.getDate() - off);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function focusBuff(type) {
+    if (!S || !S.dailyFocus || S.dailyFocus.date !== dayKey(0)) return 0;
+    return S.dailyFocus.id === type ? 0.10 : 0;
+  }
+  function weeklyFocusBonus(id) {
+    if (!S || !S.weeklyFocus || S.weeklyFocus.key !== weekKeyNow() || S.weeklyFocus.id !== id) return 0;
+    return id === 'prod' ? 0.06 : (id === 'explore' ? 0.08 : 0.05);
+  }
+  function professionCount(type) {
+    return (S && S.cats) ? S.cats.filter(function (id) { return CAT_PROFESSION[id] === type; }).length : 0;
+  }
+  function professionBond(type) {
+    var n = professionCount(type);
+    return n >= 3 ? 0.10 : (n >= 2 ? 0.05 : 0);
+  }
+  function professionOf(id) {
+    var p = CAT_PROFESSION[id];
+    return p ? CAT_PROFESSIONS[p] : null;
+  }
+  function challengeBlessingCount(id) {
+    var b = S && S.challenge && S.challenge.blessings;
+    return Array.isArray(b) ? b.filter(function (x) { return x === id; }).length : 0;
+  }
+  function catSkillInfo() {
+    var cid = S.activeCat || (S.cats && S.cats[0]);
+    var prof = professionOf(cid);
+    var aff = (S.affinity && S.affinity[cid]) || 0;
+    var lv = affLevel(aff);
+    return { cid: cid, prof: prof, lv: lv, unlocked: !!prof && lv >= 1 };
+  }
+  function catSkillCooldownLeft() {
+    var c = S.challenge || {};
+    var prof = professionOf(S.activeCat) || { cd: 45 };
+    var cd = prof.cd || 45;
+    cd *= 1 - professionBond('scholar');
+    cd *= Math.max(0.4, 1 - 0.15 * challengeBlessingCount('haste'));
+    return Math.max(0, Math.ceil(((c.catSkillAt || 0) + cd * 1000 - Date.now()) / 1000));
+  }
+  function useCatSkill() {
+    if (!S.challenge || !S.challenge.active || S.challenge.defeated) { toast('先开始挑战再使用猫猫主动技能'); return; }
+    var info = catSkillInfo();
+    if (!info.prof) return;
+    if (!info.unlocked) { toast('亲密度达到 Lv.2 后解锁「' + info.prof.activeName + '」'); return; }
+    if (catSkillCooldownLeft() > 0) { toast('技能冷却中'); return; }
+    var c = S.challenge, now = Date.now(), prof = info.prof, lvBoost = Math.min(3, info.lv);
+    var maxHp = challengeCatHp();
+    if (prof.id === 'warrior') {
+      c.enemyHp -= combatPower() * (2.5 + 0.5 * lvBoost);
+      if (c.enemyHp <= 0) { c.catSkillAt = now; challengeWin(c.stage); save(); renderChallenge(); return; }
+    } else if (prof.id === 'healer') {
+      c.hp = Math.min(maxHp, (c.hp > 0 ? c.hp : maxHp) + maxHp * (0.22 + 0.04 * lvBoost));
+    } else if (prof.id === 'explorer') {
+      c.catGuardUntil = now + 8000;
+    } else if (prof.id === 'scholar') {
+      c.catFuryUntil = now + 10000;
+    } else if (prof.id === 'merchant') {
+      c.hp = Math.min(maxHp, (c.hp > 0 ? c.hp : maxHp) + maxHp * 0.15);
+      var gain = Math.floor(priceAnchorRate('coins') * 30);
+      addCoinsRaw(gain);
+      toast('🪙 幸运金币：+' + fmtNum(gain) + ' 金币');
+    }
+    c.catSkillAt = now;
+    toast('✨ ' + prof.activeName + '！');
+    burst('spark', 8);
+    save(); renderChallenge();
+  }
+  function challengeBlessingPool() {
+    var c = S.challenge;
+    var owned = Array.isArray(c.blessings) ? c.blessings : [];
+    var counts = {};
+    owned.forEach(function (id) { counts[id] = (counts[id] || 0) + 1; });
+    var pool = CHALLENGE_BLESSINGS.filter(function (b) { return (counts[b.id] || 0) < 3; });
+    var picked = [];
+    while (picked.length < 3 && pool.length) {
+      var idx = Math.floor(Math.random() * pool.length);
+      picked.push(pool.splice(idx, 1)[0].id);
+    }
+    return picked;
+  }
+  function offerChallengeBlessing() {
+    var c = S.challenge;
+    c.active = false;
+    if ((c.blessings || []).length >= 12) { c.blessingOffer = []; return; }
+    c.blessingOffer = challengeBlessingPool();
+  }
+  function chooseChallengeBlessing(id) {
+    var c = S.challenge;
+    if (!c || !Array.isArray(c.blessingOffer) || c.blessingOffer.indexOf(id) < 0) return;
+    if (!Array.isArray(c.blessings)) c.blessings = [];
+    if (c.blessings.length >= 12) { c.blessingOffer = []; return; }
+    c.blessings.push(id);
+    c.blessingOffer = [];
+    c.active = true;
+    var b = CHALLENGE_BLESSINGS.filter(function (x) { return x.id === id; })[0];
+    toast('🎁 获得祝福：' + (b ? b.name : id));
+    save(); renderChallenge();
+  }
+  function chapterCardHtml() {
+    if (!Array.isArray(S.chaptersClaimed)) S.chaptersClaimed = [];
+    var html = '<div class="fun-card"><div class="row-title">📜 主线章节</div>';
+    CHAPTERS.forEach(function (ch) {
+      var done = ch.steps.every(function (st) { return (st.cur(S) || 0) >= st.target; });
+      var claimed = S.chaptersClaimed.indexOf(ch.id) >= 0;
+      var progress = ch.steps.map(function (st) { return st.label + ' ' + Math.min(st.target, st.cur(S) || 0) + '/' + st.target; }).join(' · ');
+      html += '<div class="task-card' + (done ? ' done' : '') + (claimed ? ' claimed' : '') + '" style="margin-top:6px"><div class="task-ico">' + (claimed ? '✅' : (done ? '📖' : '🔒')) + '</div><div class="task-main"><div class="task-title">' + ch.title + '</div><div class="task-desc">' + ch.story + '</div><div class="task-desc">' + progress + '</div><div class="task-desc">奖励：' + (ch.reward.coins ? '◉' + ch.reward.coins + ' ' : '') + (ch.reward.exp ? '✨' + ch.reward.exp + ' ' : '') + (ch.reward.fish ? '🐟' + ch.reward.fish + ' ' : '') + (ch.reward.dust ? '尘' + ch.reward.dust : '') + '</div></div><div class="row-side">' + (claimed ? '<span class="pill good">已完成</span>' : (done ? '<button class="btn good" data-chapterclaim="' + ch.id + '">领取</button>' : '<span class="pill">进行中</span>')) + '</div></div>';
+    });
+    return html + '</div>';
+  }
+  function claimChapter(id) {
+    var ch = CHAPTERS.filter(function (x) { return x.id === id; })[0];
+    if (!ch) return;
+    if (!Array.isArray(S.chaptersClaimed)) S.chaptersClaimed = [];
+    if (S.chaptersClaimed.indexOf(id) >= 0) { toast('这一章已经完成啦'); return; }
+    if (!ch.steps.every(function (st) { return (st.cur(S) || 0) >= st.target; })) { toast('章节目标还没完成'); return; }
+    S.chaptersClaimed.push(id);
+    addCoinsRaw(ch.reward.coins || 0); addExpRaw(ch.reward.exp || 0);
+    if (ch.reward.fish) S.fish = (S.fish || 0) + ch.reward.fish;
+    if (ch.reward.dust) S.gearDust = (S.gearDust || 0) + ch.reward.dust;
+    trackEvent('chapter_claim', { id: id });
+    toast('📜 主线完成：' + ch.title); burst('spark', 12);
+    save(); refreshCurrent();
+  }
+  function claimCatStory(cid) {
+    var cat = catById(cid);
+    if (!cat || S.cats.indexOf(cid) < 0) return;
+    if (!Array.isArray(S.catStories)) S.catStories = [];
+    if (S.catStories.indexOf(cid) >= 0) { toast('已经听过这个故事啦'); return; }
+    var lvAff = affLevel((S.affinity && S.affinity[cid]) || 0);
+    if (lvAff < 1) { toast('亲密度达到 Lv.2 后解锁故事'); return; }
+    S.catStories.push(cid);
+    var lv = levelInfo(S.exp).lv;
+    addCoinsRaw(200 + lv * 20); addExpRaw(80 + lv * 10);
+    trackEvent('cat_story', { cat: cid });
+    toast('📖 ' + cat.name + ' 的故事已收录'); save(); refreshCurrent();
+  }
+  function addDiary(text) {
+    if (!Array.isArray(S.diary)) S.diary = [];
+    S.diary.push({ t: Date.now(), text: text });
+    if (S.diary.length > 7) S.diary = S.diary.slice(-7);
+  }
+  function maybeAddDiary(awayMs) {
+    if (!(awayMs >= 30 * 60 * 1000)) return;
+    var now = Date.now();
+    if (S.lastDiaryAt && now - S.lastDiaryAt < 3600000) return;
+    S.lastDiaryAt = now;
+    var cat = catById(S.activeCat) || { name: '猫猫' };
+    var prof = professionOf(S.activeCat);
+    var lines = [
+      cat.name + (prof ? '（' + prof.name + '）' : '') + '在窗边睡了一整个下午，醒来后第一件事就是找你。',
+      '你不在的时候，' + cat.name + '把玩具推到了门口，像是在等你回来。',
+      cat.name + '守着小屋转了两圈，把每个角落都检查了一遍。',
+      '今天的小屋很安静，' + cat.name + '在门边等了很久，最后蜷成了一团。'
+    ];
+    var extra = awayMs >= 86400000 ? '（你离开了 ' + Math.floor(awayMs / 86400000) + ' 天）' : '';
+    addDiary(lines[Math.floor(Math.random() * lines.length)] + extra);
+  }
+  function diaryCardHtml() {
+    if (!Array.isArray(S.diary) || !S.diary.length) return '';
+    var list = S.diary.slice(-3).reverse();
+    return '<div class="fun-card"><div class="row-title">📖 猫猫日记</div>' + list.map(function (e) {
+      return '<div class="mini-note">· ' + escapeHtml(e.text) + '</div>';
+    }).join('') + '</div>';
+  }
+  function dailyFocusId() {
+    var date = dayKey(0);
+    if (!S.dailyFocus || S.dailyFocus.date !== date) S.dailyFocus = { date: date, id: '' };
+    return S.dailyFocus.id;
+  }
+  function chooseDailyFocus(id) {
+    if (dailyFocusId()) { toast('今天已经选过专注方向了，明天再来'); return; }
+    if (!DAILY_FOCUS.some(function (x) { return x.id === id; })) return;
+    S.dailyFocus = { date: dayKey(0), id: id };
+    var f = DAILY_FOCUS.filter(function (x) { return x.id === id; })[0];
+    toast('🎯 今日专注：' + f.name);
+    save(); refreshCurrent();
+  }
+  function weeklyFocusId() {
+    var key = weekKeyNow();
+    if (!S.weeklyFocus || S.weeklyFocus.key !== key) S.weeklyFocus = { key: key, id: '' };
+    return S.weeklyFocus.id;
+  }
+  function chooseWeeklyFocus(id) {
+    if (weeklyFocusId()) { toast('本周已经选过专注方向了，下周再换'); return; }
+    if (!WEEKLY_FOCUS.some(function (x) { return x.id === id; })) return;
+    S.weeklyFocus = { key: weekKeyNow(), id: id };
+    var f = WEEKLY_FOCUS.filter(function (x) { return x.id === id; })[0];
+    toast('🗓️ 本周专注：' + f.name);
+    save(); refreshCurrent();
+  }
+  function focusCardsHtml() {
+    var df = dailyFocusId(), wf = weeklyFocusId();
+    var html = '<div class="fun-card"><div class="row-title">🎯 每日灵感<span class="pill">三选一</span></div><div class="mini-note">今天选择一种生产专注（10%），次日 0 点刷新；选择后不可更改。</div><div class="fun-row wrap">';
+    DAILY_FOCUS.forEach(function (f) {
+      var on = df === f.id;
+      html += '<button class="btn ' + (on ? 'primary' : 'ghost') + ' small" data-dailypick="' + f.id + '"' + (df && !on ? ' disabled' : '') + '>' + f.ico + ' ' + f.name + (on ? ' ✓' : '') + '</button>';
+    });
+    html += '</div><div class="mini-note">' + (df ? (DAILY_FOCUS.filter(function (x) { return x.id === df; })[0] || {}).desc : '尚未选择') + '</div>' +
+      '<div class="row-title" style="margin-top:8px">🗓️ 本周专注<span class="pill">三选一</span></div><div class="fun-row wrap">';
+    WEEKLY_FOCUS.forEach(function (f) {
+      var on = wf === f.id;
+      html += '<button class="btn ' + (on ? 'primary' : 'ghost') + ' small" data-weeklypick="' + f.id + '"' + (wf && !on ? ' disabled' : '') + '>' + f.ico + ' ' + f.name + (on ? ' ✓' : '') + '</button>';
+    });
+    html += '</div><div class="mini-note">' + (wf ? (WEEKLY_FOCUS.filter(function (x) { return x.id === wf; })[0] || {}).desc : '尚未选择') + '</div></div>';
+    return html;
+  }
+  function cafeState() {
+    var date = dayKey(0);
+    if (!S.cafe || S.cafe.date !== date) S.cafe = { date: date, done: false, theme: 'warm', rewardText: '' };
+    return S.cafe;
+  }
+  function cafeRewardFor(themeId) {
+    var theme = CAFE_THEMES.filter(function (x) { return x.id === themeId; })[0] || CAFE_THEMES[0];
+    var lv = levelInfo(S.exp).lv;
+    var deco = Math.min(0.5, 0.02 * ((S.deco || []).length));
+    var prof = professionOf(S.activeCat) || { id: '' };
+    var match = theme.match.indexOf(prof.id) >= 0 ? 0.20 : 0;
+    var aff = Math.min(0.3, affLevel((S.affinity && S.affinity[S.activeCat]) || 0) * 0.03);
+    var mult = 1 + deco + match + aff;
+    var base = 180 + lv * 45;
+    return { theme: theme, mult: mult, coins: Math.floor(base * 1.5 * theme.coins * mult), exp: Math.floor(base * theme.exp * mult), fish: Math.floor((0.8 + lv * 0.05) * theme.fish * mult), dust: Math.floor((4 + lv * 0.6) * theme.dust * mult) };
+  }
+  function claimCafe(themeId) {
+    var c = cafeState();
+    if (c.done) { toast('今天的猫咖已经营业结束，明天再来吧'); return; }
+    var rw = cafeRewardFor(themeId);
+    c.done = true; c.theme = rw.theme.id;
+    c.rewardText = '◉' + fmtNum(rw.coins) + ' ✨' + fmtNum(rw.exp) + ' 🐟' + fmtNum(rw.fish) + ' 尘' + fmtNum(rw.dust);
+    addCoinsRaw(rw.coins); addExpRaw(rw.exp);
+    S.fish = (S.fish || 0) + rw.fish; S.gearDust = (S.gearDust || 0) + rw.dust;
+    var cat = catById(S.activeCat) || { name: '猫猫' };
+    addDiary('今天猫咖的主题是「' + rw.theme.name + '」，' + cat.name + '招待了客人，获得了一些小费。');
+    trackEvent('cafe_claim', { theme: rw.theme.id, cats: S.cats.length });
+    toast('☕ 猫咖营业完成：' + rw.theme.name + ' · ' + c.rewardText);
+    burst('spark', 10);
+    save(); refreshCurrent();
+  }
+  function cafeCardHtml() {
+    var c = cafeState();
+    var html = '<div class="fun-card"><div class="row-title">☕ 猫咖营业<span class="pill">每日一次</span></div><div class="mini-note">安排主猫招待客人。主猫职业与主题匹配 +20%，拥有的装饰越多收益越高（最多 +50%）。</div>';
+    if (c.done) {
+      var t = CAFE_THEMES.filter(function (x) { return x.id === c.theme; })[0] || CAFE_THEMES[0];
+      html += '<div class="mini-note">今日已营业：' + t.ico + ' ' + t.name + ' · ' + c.rewardText + '</div>';
+    } else {
+      html += '<div class="fun-row wrap">';
+      CAFE_THEMES.forEach(function (t) {
+        html += '<button class="btn ghost small" data-cafe="' + t.id + '">' + t.ico + ' ' + t.name + ' · ' + t.desc + '</button>';
+      });
+      html += '</div><div class="mini-note">当前主猫：' + (catById(S.activeCat) || {}).name + ' · 装饰 ' + ((S.deco || []).length) + ' 件</div>';
+    }
+    return html + '</div>';
+  }
+  function loadFriendList() {
+    try { var a = JSON.parse(localStorage.getItem('meow_house_friends_v1') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  }
+  function saveFriendList(a) { try { localStorage.setItem('meow_house_friends_v1', JSON.stringify(a.slice(-20))); } catch (e) {} }
+  function encodeShare(obj) {
+    try { return btoa(unescape(encodeURIComponent(JSON.stringify(obj)))); } catch (e) { return ''; }
+  }
+  function decodeShare(str) {
+    try { return JSON.parse(decodeURIComponent(escape(atob(String(str || '').trim())))); } catch (e) { return null; }
+  }
+  function myShareCard() {
+    return { n: S.name || '咪咪', b: (S.challenge && S.challenge.best) || 0, wb: S.challengeWeekBest || 0, c: (S.cats || []).length, d: (S.deco || []).length, v: GAME_VERSION };
+  }
+  function copyMyShareCard() {
+    var code = encodeShare(myShareCard());
+    copyText('【咪咪小屋挑战名片】' + code);
+    toast('📋 已复制挑战名片，发给朋友即可加入本地好友榜');
+  }
+  function addFriendCard() {
+    if (typeof window.prompt !== 'function') return;
+    var raw = window.prompt('粘贴好友的挑战名片码：');
+    if (!raw) return;
+    var code = raw.replace(/^[\s\S]*?【咪咪小屋挑战名片】/, '').trim();
+    var obj = decodeShare(code);
+    if (!obj || !obj.n) { toast('挑战名片无法识别'); return; }
+    var list = loadFriendList();
+    list = list.filter(function (f) { return f.n !== obj.n; });
+    list.push({ n: String(obj.n).slice(0, 12), b: Math.max(0, Math.floor(obj.b || 0)), wb: Math.max(0, Math.floor(obj.wb || 0)), c: Math.max(0, Math.floor(obj.c || 0)), d: Math.max(0, Math.floor(obj.d || 0)), at: Date.now() });
+    saveFriendList(list);
+    toast('🏆 已加入好友榜：' + obj.n);
+    renderChallenge();
+  }
+  function challengeBoardHtml() {
+    var me = myShareCard();
+    var list = loadFriendList().slice();
+    list.push({ n: me.n + '（我）', b: me.b, wb: me.wb, c: me.c, d: me.d, me: true });
+    list.sort(function (a, b) { return (b.wb - a.wb) || (b.b - a.b); });
+    var html = '<div class="fun-card" style="margin-top:8px"><div class="row-title">🏆 挑战周榜<span class="pill">好友榜</span></div><div class="mini-note">本周最佳 / 历史最高 · 本地好友榜，无需登录服务器。</div>';
+    list.forEach(function (f, i) {
+      html += '<div class="task-card" style="margin-top:4px"><div class="task-ico">' + (i === 0 ? '👑' : (i + 1)) + '</div><div class="task-main"><div class="task-title">' + escapeHtml(f.n) + '</div><div class="task-desc">本周 ' + fmtNum(f.wb || 0) + ' 层 · 最高 ' + fmtNum(f.b || 0) + ' 层 · 猫咪 ' + (f.c || 0) + ' 只</div></div></div>';
+    });
+    html += '<div class="fun-row wrap"><button class="btn ghost small" data-sharecard="1">📋 复制挑战名片</button><button class="btn ghost small" data-addfriend="1">➕ 添加好友码</button></div></div>';
+    return html;
+  }
   function ensureSeason() {
     if (!S) return null;
     var key = dayKey(0).slice(0, 7);
@@ -4083,8 +4567,8 @@
         '<div class="task-prog"><i style="width:' + (cur / t.target * 100) + '%"></i></div></div><div class="row-side">' + btn + '</div></div>';
     }).join('');
     var giftHtml = (S.returnGift && !S.returnGift.claimed) ? '<div class="fun-card"><div class="row-title">🎁 回归礼盒<span class="pill">离开 ' + (S.returnGift.days || 7) + ' 天</span></div><div class="mini-note">久等啦！领取 30 分钟工坊产量与装备粉尘 +20。</div><div class="fun-row"><button class="btn primary small" data-claimreturn="1">领取回归礼盒</button></div></div>' : '';
-    dl.innerHTML = seasonCardHtml() + giftHtml + qhtml + '<div class="fun-row"><span class="mini-note">每日 0 点刷新 · 今日已领取 ' + doneCount + '/3</span><button class="btn ghost small" data-claimalltask="1">一键领取每日/周常</button></div>' + dhtml +
-      '<div class="mini-note">🗓️ 本周委托 · 周一 0 点刷新 · 已领取 ' + wkDone + '/' + S.weekly.tasks.length + '</div>' + whtml;
+    dl.innerHTML = focusCardsHtml() + chapterCardHtml() + seasonCardHtml() + giftHtml + qhtml + '<div class="fun-row"><span class="mini-note">每日 0 点刷新 · 今日已领取 ' + doneCount + '/3</span><button class="btn ghost small" data-claimalltask="1">一键领取每日/周常</button></div>' + dhtml +
+      '<div class="mini-note">🗓️ 本周委托 · 周一 0 点刷新 · 已领取 ' + wkDone + '/' + S.weekly.tasks.length + '</div>' + whtml + diaryCardHtml();
 
     var al = $('achList');
     if (!al) return;
@@ -4249,7 +4733,11 @@
     var bp = $('bagPanel');
     if (bp) bp.innerHTML = bagPanelHtml();
     syncCatSeg();
-    cl.innerHTML = dexCardHtml() + CATS.map(function (c) {
+    var bondHtml = '<div class="fun-card"><div class="row-title">🏅 同职业羁绊<span class="pill">2 只成形 · 3 只强化</span></div><div class="mini-note">' + Object.keys(CAT_PROFESSIONS).map(function (k) {
+      var p = CAT_PROFESSIONS[k], n = professionCount(k), b = professionBond(k);
+      return p.ico + ' ' + p.name + ' ' + n + ' 只' + (b > 0 ? '（+' + Math.round(b * 100) + '%）' : '');
+    }).join(' · ') + '</div><div class="mini-note">羁绊：招财 → 全工坊产出；战士 → 挑战伤害；治疗 → 挑战体力；探险 → 探险收益；学者 → 技能冷却。</div></div>';
+    cl.innerHTML = dexCardHtml() + bondHtml + CATS.map(function (c) {
       var has = S.cats.indexOf(c.id) >= 0;
       var active = S.activeCat === c.id;
       var html = '<div class="cat-card' + (has ? ' owned' : ' locked') + (active ? ' active' : '') + '">';
@@ -4257,7 +4745,6 @@
       html += '<div class="cat-name">' + c.name + ' <span style="font-size:9px;color:#f0a24d">' + new Array(c.rarity + 1).join('★') + '</span></div>';
       html += '<div class="cat-bonus">' + c.desc + '</div>';
       if (has) {
-        if (CAT_STORIES[c.id]) html += '<div class="cat-bonus">📖 ' + CAT_STORIES[c.id] + '</div>';
         ensurePersonalities();
         var pdef = personalityById(S.personalities[c.id]) || PERSONALITIES[0];
         var sk = catSkillOf(c.id);
@@ -4270,6 +4757,11 @@
         var pct = lv >= AFF_TIERS.length - 1 ? 100 : ((aff - lo) / (hi - lo) * 100);
         html += '<div class="cat-aff"><i style="width:' + pct.toFixed(1) + '%"></i></div>';
         html += '<div class="cat-bonus">亲密 Lv.' + (lv + 1) + ' · ' + affStageName(aff) + ' (' + aff + ')</div>';
+        var prof = professionOf(c.id);
+        if (prof) html += '<div class="cat-bonus">职业：' + prof.ico + ' ' + prof.name + ' · 主动「' + prof.activeName + '」：' + prof.activeDesc + '（亲密 Lv.2 解锁）</div>';
+        if (Array.isArray(S.catStories) && S.catStories.indexOf(c.id) >= 0 && CAT_STORIES[c.id]) html += '<div class="cat-bonus">📖 ' + CAT_STORIES[c.id] + '</div>';
+        else if (lv >= 1) html += '<button class="btn ghost small" data-catstory="' + c.id + '">📖 听它讲故事</button>';
+        else html += '<div class="cat-bonus">📖 亲密度达到 Lv.2 解锁故事</div>';
         html += '<button class="btn ' + (active ? 'ghost' : 'primary') + ' cat-btn" data-setcat="' + c.id + '">' + (active ? '陪伴中' : '设为陪伴') + '</button>';
       } else if (c.price > 0) {
         html += '<button class="btn primary cat-btn' + (canAfford(c) ? '' : ' off') + '" data-buycat="' + c.id + '"' + (canAfford(c) ? '' : ' disabled') + '>' + (c.cur === 'fish' ? '🐟 ' : '◉ ') + c.price + '</button>';
@@ -4602,6 +5094,7 @@
         '<div class="mini-note">每次固定 ◉2 金币、✨1 经验与少量心情/亲密度，不受收益倍率影响；解锁后升级花费逐级增加，但不随玩家等级或工坊产出涨价，适合前期减负。</div>' +
         '<div class="fun-row"><button class="btn primary' + (S.coins < apCost ? ' off' : '') + '" data-buyup="autopet">◉ ' + fmtNum(apCost) + ' ' + (apLv > 0 ? '升级到 Lv.' + (apLv + 1) : '解锁') + '</button></div></div>';
     }
+    html += cafeCardHtml();
     html += ordersCardHtml();
     PRODUCERS.forEach(function (p) {
       var lv = (S.workshop && S.workshop[p.id]) || 0;
@@ -5728,6 +6221,7 @@
   }
   function showOfflineReport(r) {
     if (!r) return;
+    maybeAddDiary(r.awayMs || 0);
     trackEvent('offline_report_shown', { away_min: Math.round((r.awayMs || 0) / 60000), coins: (r.gain && r.gain.coins) || 0, bank_sec: r.bank ? (r.bank.sec || 0) : 0, has_gift: r.gift ? 1 : 0, auto_events: r.autoEvents || 0 });
     var sheet = ensureOfflineSheet();
     var gain = r.gain || { coins: 0, exp: 0, fish: 0 };
@@ -5894,7 +6388,7 @@
     // 面板按钮（事件委托）
     var views = $('views');
     if (views) views.addEventListener('click', function (e) {
-      var t = e.target.closest('[data-go],[data-expedcat],[data-claimtask],[data-claimach],[data-claimquest],[data-claimweekly],[data-claimrun],[data-buyup],[data-buydeco],[data-buycat],[data-setcat],[data-spin],[data-gacha],[data-buyprod],[data-buytick],[data-rebirth],[data-buyrebirth],[data-trial],[data-abandon],[data-recall],[data-autotoggle],[data-autobu],[data-autobuymode],[data-buystar],[data-picklineage],[data-star],[data-expedchoice],[data-quarry],[data-reforge],[data-equipgear],[data-shattergear],[data-policy],[data-claimalltask],[data-claimallach],[data-claimreturn],[data-seasonclaim],[data-dexclaim],[data-order],[data-supportcat],[data-gearsave],[data-gearapply],[data-gearlock],[data-shatterlow],[data-gearfilter]');
+      var t = e.target.closest('[data-go],[data-expedcat],[data-claimtask],[data-claimach],[data-claimquest],[data-claimweekly],[data-claimrun],[data-buyup],[data-buydeco],[data-buycat],[data-setcat],[data-spin],[data-gacha],[data-buyprod],[data-buytick],[data-rebirth],[data-buyrebirth],[data-trial],[data-abandon],[data-recall],[data-autotoggle],[data-autobu],[data-autobuymode],[data-buystar],[data-picklineage],[data-star],[data-expedchoice],[data-quarry],[data-reforge],[data-equipgear],[data-shattergear],[data-policy],[data-claimalltask],[data-claimallach],[data-claimreturn],[data-seasonclaim],[data-dexclaim],[data-order],[data-supportcat],[data-gearsave],[data-gearapply],[data-gearlock],[data-shatterlow],[data-gearfilter],[data-blessing],[data-catskill],[data-cafe],[data-chapterclaim],[data-catstory],[data-dailypick],[data-weeklypick],[data-expedroute],[data-expedsquad],[data-sharecard],[data-addfriend]');
       if (!t) return;
       if (t.hasAttribute('data-policy')) { setPolicy(t.getAttribute('data-policy')); return; }
       if (t.hasAttribute('data-claimalltask')) { claimAllTasks(); return; }
@@ -5952,6 +6446,17 @@
       else if ((v = t.getAttribute('data-gearlock')) !== null) toggleGearLock(parseInt(v, 10));
       else if (t.hasAttribute('data-shatterlow')) shatterLowGear();
       else if ((v = t.getAttribute('data-gearfilter'))) { gearFilter = v; renderCats(); }
+      else if ((v = t.getAttribute('data-blessing'))) chooseChallengeBlessing(v);
+      else if (t.hasAttribute('data-catskill')) useCatSkill();
+      else if ((v = t.getAttribute('data-cafe'))) claimCafe(v);
+      else if ((v = t.getAttribute('data-chapterclaim'))) claimChapter(v);
+      else if ((v = t.getAttribute('data-catstory'))) claimCatStory(v);
+      else if ((v = t.getAttribute('data-dailypick'))) chooseDailyFocus(v);
+      else if ((v = t.getAttribute('data-weeklypick'))) chooseWeeklyFocus(v);
+      else if ((v = t.getAttribute('data-expedroute'))) setExpedRoute(v);
+      else if ((v = t.getAttribute('data-expedsquad'))) toggleExpedSquad(v);
+      else if (t.hasAttribute('data-sharecard')) copyMyShareCard();
+      else if (t.hasAttribute('data-addfriend')) addFriendCard();
     });
 
     if (views) views.addEventListener('change', function (e) {
@@ -6176,6 +6681,13 @@
       saveGearPreset: saveGearPreset, applyGearPreset: applyGearPreset, toggleGearLock: toggleGearLock, shatterLowGear: shatterLowGear,
       challengeMob: challengeMob, bossMechFor: bossMechFor, challengeRecommendFloor: challengeRecommendFloor, challengeWin: challengeWin,
       nextStepAdvice: nextStepAdvice, cloudAutoTick: cloudAutoTick, cloudConflictCheck: cloudConflictCheck,
+      useCatSkill: useCatSkill, catSkillInfo: catSkillInfo, professionBond: professionBond, professionCount: professionCount,
+      offerChallengeBlessing: offerChallengeBlessing, chooseChallengeBlessing: chooseChallengeBlessing, challengeBlessingCount: challengeBlessingCount,
+      claimChapter: claimChapter, claimCatStory: claimCatStory, focusBuff: focusBuff, weeklyFocusBonus: weeklyFocusBonus,
+      dailyFocusId: dailyFocusId, chooseDailyFocus: chooseDailyFocus, weeklyFocusId: weeklyFocusId, chooseWeeklyFocus: chooseWeeklyFocus,
+      cafeRewardFor: cafeRewardFor, claimCafe: claimCafe, maybeAddDiary: maybeAddDiary, addDiary: addDiary,
+      setExpedRoute: setExpedRoute, toggleExpedSquad: toggleExpedSquad, validExpedSquad: validExpedSquad, expedSquadBonus: expedSquadBonus,
+      encodeShare: encodeShare, decodeShare: decodeShare, myShareCard: myShareCard, challengeBoardHtml: challengeBoardHtml,
       get gearFilter() { return gearFilter; }, get lastCloudStatusText() { return lastCloudStatusText; },
       getTabLockOwner: function () { return tabLockOwner; }, acquireTabLock: acquireTabLock, getTabId: function () { return TAB_ID; }, getSettings: function () { return SET; }
     };

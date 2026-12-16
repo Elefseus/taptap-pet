@@ -80,12 +80,12 @@ const pageTests = `(async function () {
     var setBtn2 = document.getElementById('setBtn'); if (setBtn2) setBtn2.click();
     await sleep(40);
     var vlText = (document.getElementById('setBody') || {}).textContent || '';
-    ok('settings shows version log entry and v1.21', vlText.indexOf('版本更新日志') >= 0 && vlText.indexOf('v1.21') >= 0);
+    ok('settings shows version log entry and v1.22', vlText.indexOf('版本更新日志') >= 0 && vlText.indexOf('v1.22') >= 0);
     var vlBtn = document.getElementById('setVersionLog'); if (vlBtn) vlBtn.click();
     await sleep(50);
     var vsh = document.getElementById('versionSheet');
     var vtxt = vsh ? vsh.textContent : '';
-    ok('version sheet opens with all versions', !!vsh && !vsh.hidden && vsh.querySelectorAll('.fun-card').length >= 10 && vtxt.indexOf('v1.0') >= 0 && vtxt.indexOf('v1.21') >= 0 && vtxt.indexOf('当前') >= 0);
+    ok('version sheet opens with all versions', !!vsh && !vsh.hidden && vsh.querySelectorAll('.fun-card').length >= 10 && vtxt.indexOf('v1.0') >= 0 && vtxt.indexOf('v1.22') >= 0 && vtxt.indexOf('当前') >= 0);
     ok('version log contains history entries', vtxt.indexOf('首次发布') >= 0 && vtxt.indexOf('长线体验大修') >= 0 && vtxt.indexOf('金色小鱼与放置深度') >= 0);
     if (vsh) { var vc = document.getElementById('versionClose'); if (vc) vc.click(); }
     var setClose2 = document.getElementById('setClose'); if (setClose2) setClose2.click();
@@ -633,6 +633,50 @@ const pageTests = `(async function () {
     var dc = D.getState().coins;
     D.claimDexReward('dex3');
     ok('dex reward claims', D.getState().dexClaimed.indexOf('dex3') >= 0 && D.getState().coins > dc);
+
+    st = fresh(function (s) {
+      s.cats = ['orange', 'gold', 'qilin', 'shorthair', 'blue', 'charcoal'];
+      s.activeCat = 'charcoal';
+      s.affinity = { charcoal: 500, orange: 500 };
+      s.coins = 1000; s.fish = 10; s.gearDust = 50;
+      s.pets = 3; s.totalFeeds = 3; s.totalPlays = 3;
+      s.deco = ['plant2', 'lamp'];
+      s.challenge = { stage: 10, best: 10, enemyHp: 999999, active: true, kills: 0, hp: 1000, stance: 'balance', defeated: false, burstAt: 0, healAt: 0, focusAt: 0, focusUntil: 0, blessings: [], blessingOffer: [], catSkillAt: 0, catGuardUntil: 0, catFuryUntil: 0 };
+      s.exped = null; s.expedCat = 'shorthair'; s.expedSquad = ['blue']; s.expedRoute = 'balanced';
+    });
+    ok('profession bonds detect 3 merchant cats', D.professionCount('merchant') === 3 && D.professionBond('merchant') === 0.1, D.professionBond('merchant'));
+    D.chooseDailyFocus('coins');
+    ok('daily focus locks and applies', D.dailyFocusId() === 'coins' && D.focusBuff('coins') === 0.1, D.focusBuff('coins'));
+    D.chooseWeeklyFocus('prod');
+    ok('weekly focus locks and applies', D.weeklyFocusId() === 'prod' && D.weeklyFocusBonus('prod') === 0.06, D.weeklyFocusBonus('prod'));
+    D.offerChallengeBlessing();
+    var offer = D.getState().challenge.blessingOffer;
+    ok('challenge offers three blessings', offer.length === 3, offer.join(','));
+    D.chooseChallengeBlessing(offer[0]);
+    ok('challenge blessing is applied', D.getState().challenge.blessings.length === 1 && D.getState().challenge.blessingOffer.length === 0 && D.getState().challenge.active === true);
+    var ehp0 = D.getState().challenge.enemyHp;
+    D.useCatSkill();
+    ok('cat active skill works and goes on cooldown', D.getState().challenge.enemyHp < ehp0 && D.getState().challenge.catSkillAt > 0, D.getState().challenge.enemyHp + '/' + ehp0);
+    var cafeR = D.cafeRewardFor('warm');
+    var c0 = D.getState().coins;
+    D.claimCafe('warm');
+    ok('cafe business claims once per day', D.getState().cafe.done === true && D.getState().coins > c0 && cafeR.coins > 0);
+    var c1 = D.getState().coins;
+    D.claimCafe('warm');
+    ok('cafe cannot be claimed twice', D.getState().coins === c1);
+    D.claimChapter('ch1');
+    ok('chapter reward claims', D.getState().chaptersClaimed.indexOf('ch1') >= 0);
+    D.claimCatStory('charcoal');
+    ok('cat story unlocks with affinity', D.getState().catStories.indexOf('charcoal') >= 0);
+    D.maybeAddDiary(2 * 3600 * 1000);
+    ok('offline diary records an entry', Array.isArray(D.getState().diary) && D.getState().diary.length >= 1);
+    ok('expedition squad and route apply', D.validExpedSquad().indexOf('blue') >= 0 && D.expedSquadBonus() > 0);
+    D.setExpedRoute('risk');
+    ok('expedition route selection works', D.getState().expedRoute === 'risk');
+    var code = D.encodeShare({ n: '好友猫', b: 33, wb: 12, c: 5, d: 3 });
+    var decoded = D.decodeShare(code);
+    ok('share card code roundtrips', decoded && decoded.n === '好友猫' && decoded.b === 33);
+    ok('challenge board renders', D.challengeBoardHtml().indexOf('挑战周榜') >= 0);
 
     var setBtnP = document.getElementById('setBtn'); if (setBtnP) setBtnP.click();
     await sleep(20);
