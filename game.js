@@ -237,6 +237,7 @@
     { id: 'bell',   name: '幸运铃铛',   ico: '🔔', price: 1400, cur: 'coins', desc: '探险金币收益 +20%' },
     { id: 'magpick', name: '附魔矿镐', ico: '⛏️', price: 600, cur: 'coins', desc: '魔法矿洞最终得分 +25%' },
     { id: 'pack',   name: '探险背包',   ico: '🎒', price: 2200, cur: 'coins', desc: '探险耗时 -15%' },
+    { id: 'autobless', name: '祝福罗盘', ico: '🧭', price: 1800, cur: 'coins', desc: '解锁自动选择祝福：挑战出现祝福时自动挑选当前最合适的一项，可在挑战界面开关（永久解锁，转生保留）' },
     { id: 'tree',   name: '猫爬架',     ico: '🌳', price: 2600, cur: 'coins', desc: '所有经验获取 +15%' },
     { id: 'pond',   name: '迷你鱼塘',   ico: '🐠', price: 35,   cur: 'fish',  desc: '探险小鱼干收益 +30%' },
     { id: 'gacha',  name: '招财猫摆件', ico: '🐈', price: 4000, cur: 'coins', desc: '所有金币收益 +10%' },
@@ -626,8 +627,15 @@
   ];
 
   /* ---------------- 版本更新日志 ---------------- */
-  var GAME_VERSION = 'v1.26';
+  var GAME_VERSION = 'v1.28';
   var VERSION_LOG = [
+    { version: 'v1.28', date: '2026-12-17', title: '冒险体验优化：地点优先与自动选择祝福', changes: [
+      '探险页将「指派猫猫 / 路线 / 小队」收成紧凑的「出发准备」摘要，默认折叠；进入冒险首屏即可看到目的地列表，点「更改」再展开配置。',
+      '挑战祝福选择卡移到挑战页顶部并整行显示；出现祝福时自动滚动到选择卡，不再需要下滑。',
+      '商店新增永久道具「祝福罗盘」（1800 金币起，随稳定产量定价）：购买后解锁自动选择祝福开关，转生后保留。',
+      '开启自动选择后，出现祝福会自动挑选当前最合适的一项（承伤压力高时优先铁壁/强健/回春，压力较低时优先利爪/迅捷），可随时在挑战页关闭。',
+      '未购买时挑战页会显示锁定开关；关闭自动后仍保留 15 秒未选择自动随机选择。'
+    ] },
     { version: 'v1.26', date: '2026-12-17', title: '小屋界面重构：五维圆环、房间热点与底部抽屉', changes: [
       '小屋顶部改为紧凑的等级/亲密度标题行 + 五个圆形状态环，五维数值收进详情抽屉。',
       '房间里新增互动热点：点食盆喂食、点玩具玩耍、点浴缸洗澡、点猫窝睡觉；底部快捷操作栏继续保留。',
@@ -879,6 +887,7 @@
   var eventEl = null;
   var activeFunSeg = 'work';
   var activeAdvSeg = 'explore';
+  var expedPickerOpen = false;
   var activeRebSeg = 'main';
   var autoT = { feed: 0, play: 0, bath: 0, explore: 0 };
   var activeSlot = -1;
@@ -1247,6 +1256,8 @@
       challengeWeekBest: 0,
       challengeWeekKey: '',
       challenge: { stage: 1, best: 0, enemyHp: 0, active: false, kills: 0, hp: 0, stance: 'balance', defeated: false, burstAt: 0, healAt: 0, focusAt: 0, focusUntil: 0, blessings: [], blessingOffer: [], blessingUntil: 0, catSkillAt: 0, catGuardUntil: 0, catFuryUntil: 0 },
+      autoBlessUnlocked: false,
+      autoBless: false,
       masteryXp: {},
       lineage: '',
       nextLineage: '',
@@ -1503,6 +1514,9 @@
       o.challenge.catGuardUntil = Math.max(0, num(o.challenge.catGuardUntil, 0));
       o.challenge.catFuryUntil = Math.max(0, num(o.challenge.catFuryUntil, 0));
     }
+    o.autoBlessUnlocked = !!o.autoBlessUnlocked;
+    if (!o.autoBlessUnlocked) o.autoBless = false;
+    o.autoBless = !!o.autoBless;
     o.legacyLevelCap = Math.max(0, Math.floor(num(o.legacyLevelCap, 0)));
     var lvNow = levelInfo(o.exp || 0).lv;
     for (var ui = 0; ui < UNLOCK_DEFS.length; ui++) {
@@ -3671,6 +3685,20 @@
       save(); refreshCurrent();
       return;
     }
+    if (id === 'autobless') {
+      if (S.autoBlessUnlocked) { toast('已拥有「祝福罗盘」'); return; }
+      var abPrice = upgradePrice(u);
+      if (!canAfford(u, abPrice)) { toast('资源不足～'); return; }
+      if (u.cur === 'fish') S.fish -= abPrice; else S.coins -= abPrice;
+      S.autoBlessUnlocked = true;
+      S.autoBless = true;
+      trackOnce('first_shop', 'first_shop_upgrade', { item: id });
+      trackEvent('shop_upgrade', { item: id });
+      toast('🧭 已购买祝福罗盘：自动选择祝福已开启，可在挑战中关闭');
+      burst('spark', 10);
+      save(); refreshCurrent();
+      return;
+    }
     if (u.repeat) {
       var rp = upgradePrice(u);
       if (!canAfford(u, rp)) { toast('资源不足～'); return; }
@@ -3862,6 +3890,7 @@
     return layers;
   }
   function startExpedRun(zoneId) {
+    expedPickerOpen = false;
     if (!isUnlocked('explore')) { toast('达到 Lv.' + unlockLv('explore') + ' 解锁探险'); return; }
     var z = zoneById(zoneId);
     if (!z) return;
@@ -4097,9 +4126,23 @@
   }
   function expedCatPickerHtml() {
     var pick = expedCatPick();
+    var pickCat = catById(pick);
+    var route = EXPED_ROUTES[S.expedRoute] || EXPED_ROUTES.balanced;
+    var squad = validExpedSquad();
     var owned = S.cats.map(function (id) { return catById(id); }).filter(Boolean);
-    return '<div class="exped-cat-card"><div class="row-title">🐾 指派探险猫猫</div>' +
-      '<div class="mini-note">选择出发的猫咪。陪伴中的猫也可以去；派空闲猫咪出门时，主猫会留在小屋继续互动。</div>' +
+    var head = '<div class="exped-cat-card exped-prep">' +
+      '<div class="exped-prep-head"><div class="row-title">🐾 出发准备</div>' +
+      '<button class="btn ghost small" data-expedprep="1">' + (expedPickerOpen ? '收起' : '更改') + '</button></div>' +
+      '<div class="exped-prep-summary">' +
+        '<span>队长 <b>' + (pickCat ? pickCat.emoji + ' ' + pickCat.name : '未选择') + '</b></span>' +
+        '<span>路线 <b>' + route.ico + ' ' + route.name + '</b></span>' +
+        '<span>小队 <b>' + squad.length + '/2</b></span>' +
+      '</div>';
+    if (!expedPickerOpen) {
+      return head + '<div class="mini-note exped-prep-hint">选好目的地即可开始远征；点「更改」可调整队长、路线和小队。</div></div>';
+    }
+    return head +
+      '<div class="mini-note" style="margin-top:6px">选择出发的猫咪。陪伴中的猫也可以去；派空闲猫咪出门时，主猫会留在小屋继续互动。</div>' +
       '<div class="exped-cat-row">' + owned.map(function (c) {
         var on = c.id === pick;
         return '<button class="exped-cat-btn' + (on ? ' on' : '') + '" data-expedcat="' + c.id + '"><b>' + c.emoji + ' ' + c.name + '</b><small>' + (c.id === S.activeCat ? '陪伴中' : '空闲') + '</small></button>';
@@ -4113,7 +4156,8 @@
       '<div class="fun-row wrap">' + (owned.filter(function (c) { return c.id !== pick && c.id !== S.activeCat; }).map(function (c) {
         var on = validExpedSquad().indexOf(c.id) >= 0;
         return '<button class="btn ' + (on ? 'primary' : 'ghost') + ' small" data-expedsquad="' + c.id + '">' + c.emoji + ' ' + c.name + (on ? ' ✓' : '') + '</button>';
-      }).join('') || '<span class="mini-note">暂无可加入小队的空闲猫猫</span>') + '</div></div>';
+      }).join('') || '<span class="mini-note">暂无可加入小队的空闲猫猫</span>') + '</div>' +
+      '<div class="fun-row" style="margin-top:8px"><button class="btn primary small" data-expedprep="1">✅ 完成配置</button></div></div>';
   }
   function renderAdventureTab() {
     if (activeAdvSeg === 'challenge' && !isUnlocked('challenge')) activeAdvSeg = 'explore';
@@ -4638,6 +4682,7 @@
     if (!(c.enemyHp > 0)) c.enemyHp = challengeMaxHp(c.stage);
     var mob = challengeMob(c.stage);
     box.innerHTML = '<div class="fun-card"><div class="row-title">⚔️ 猫猫挑战<span class="pill">最高 ' + fmtNum(c.best || 0) + ' 层</span></div>' +
+      challengeBlessingCardHtml() +
       '<div class="mini-note">三猫小队会自动战斗：每只猫按速度出手、能量满 100 可释放职业终极；敌人会提前显示意图，首领每 10 层拥有弱点与韧性，破韧后眩晕。可切换自动/手动并保留原有战术与技能。击败 1 层得随机设施精通 XP，每 10 层掉一件装备，每 25 层得星尘。</div>' +
       '<div class="ch-arena">' +
         '<div class="ch-side"><div class="ch-emoji" id="chIco">' + mob.ico + '</div><div class="ch-name" id="chMobName">' + mob.name + '</div><div class="mini-note" id="chStage">第 ' + fmtNum(c.stage) + ' 层' + (mob.boss ? ' · 首领' : '') + '</div></div>' +
@@ -4650,16 +4695,15 @@
       '<div class="task-prog ch-bar" id="chBreakWrap" style="display:none"><i id="chBreakFill" style="width:100%"></i></div>' +
       '<div class="mini-note" id="chBreakText"></div>' +
       '<div class="fun-row wrap" id="chTeamRow" style="align-items:stretch"></div>' +
-      '<div class="fun-row" style="margin-top:6px"><button class="btn ghost small" id="chAutoBtn" data-battle-auto="1">🤖 自动战斗：开</button></div>' +
+      '<div class="ch-auto-row">' +
+        '<button class="btn ghost small" id="chAutoBtn" data-battle-auto="1">🤖 自动战斗：开</button>' +
+        autoBlessToggleHtml() +
+      '</div>' +
       '<div class="ch-stats">' +
         '<div class="ch-stat"><span>⚔️ 战力</span><b id="chPower">' + fmtNum(combatPower()) + '</b></div>' +
         '<div class="ch-stat"><span>🏆 最高通过</span><b id="chBest">' + fmtNum(c.best || 0) + ' 层</b></div>' +
         '<div class="ch-stat"><span>💥 累计击败</span><b id="chKills">' + fmtNum(c.kills || 0) + '</b></div>' +
       '</div>' +
-      ((c.blessingOffer && c.blessingOffer.length) ? '<div class="fun-card" style="margin-top:6px"><div class="row-title">🎁 选择挑战祝福<span class="pill">三选一</span></div><div class="mini-note">每 5 层出现一次；祝福会保留到本轮转生结束，最多 12 个。<span id="chBlessCountdown">15 秒后自动随机选择</span></div><div class="fun-row wrap">' + c.blessingOffer.map(function (bid) {
-        var b = CHALLENGE_BLESSINGS.filter(function (x) { return x.id === bid; })[0];
-        return b ? '<button class="btn primary small" data-blessing="' + b.id + '">' + b.ico + ' ' + b.name + ' · ' + b.desc + '</button>' : '';
-      }).join('') + '</div></div>' : '') +
       '<div class="mini-note" id="chPowerBreak"></div>' +
       '<div class="mini-note">🐾 支援猫（最多 2 只空闲猫）：每只战力与体力 +4%，探险收益 +4%</div>' +
       '<div class="fun-row wrap" id="chSupportRow">' + (S.cats.filter(function (cid) { return cid !== S.activeCat; }).map(function (cid) {
@@ -4836,6 +4880,72 @@
     burst('spark', 8);
     save(); renderChallenge();
   }
+  function autoBlessOn() {
+    return !!(S && S.autoBlessUnlocked && S.autoBless);
+  }
+  function autoBlessToggleHtml() {
+    if (!S.autoBlessUnlocked) {
+      return '<button class="btn ghost small ch-auto-btn" data-autobless="1">🔒 自动选祝福（商店解锁）</button>';
+    }
+    return '<button class="btn ' + (S.autoBless ? 'primary' : 'ghost') + ' small ch-auto-btn" data-autobless="1">🧭 自动选祝福：' + (S.autoBless ? '开' : '关') + '</button>';
+  }
+  function challengeBlessingCardHtml() {
+    var c = S.challenge;
+    if (!c || !Array.isArray(c.blessingOffer) || !c.blessingOffer.length) return '';
+    var auto = autoBlessOn();
+    var note = auto ? '已开启自动选择，正在为你挑选最合适的祝福…' : '每 5 层出现一次；祝福会保留到本轮转生结束，最多 12 个。' + (S.autoBlessUnlocked ? '当前可手动选择，或开启自动选择。' : '在商店购买「祝福罗盘」后可解锁自动选择开关。');
+    return '<div class="fun-card ch-bless-card" id="chBlessingCard">' +
+      '<div class="row-title">🎁 选择挑战祝福<span class="pill">三选一</span></div>' +
+      '<div class="mini-note">' + note + ' <span id="chBlessCountdown">' + (auto ? '正在自动选择…' : '15 秒后自动随机选择') + '</span></div>' +
+      '<div class="fun-row wrap exped-options ch-bless-options">' + c.blessingOffer.map(function (bid) {
+        var b = CHALLENGE_BLESSINGS.filter(function (x) { return x.id === bid; })[0];
+        return b ? '<button class="btn primary small" data-blessing="' + b.id + '">' + b.ico + ' ' + b.name + ' · ' + b.desc + '</button>' : '';
+      }).join('') + '</div>' +
+      '<div class="ch-auto-row">' + autoBlessToggleHtml() + '</div></div>';
+  }
+  function autoBlessingChoice(offer) {
+    if (!Array.isArray(offer) || !offer.length) return '';
+    var c = S.challenge || {};
+    var maxHp = challengeCatHp();
+    var gs = challengeGearScore();
+    var stance = CHALLENGE_STANCES[c.stance] || CHALLENGE_STANCES.balance;
+    var dmgSec = Math.max(1, challengeEnemyAtk(c.stage || 1)) * stance.taken * (1 - gs.def);
+    var pressure = dmgSec / Math.max(1, maxHp);
+    var counts = {};
+    (c.blessings || []).forEach(function (id) { counts[id] = (counts[id] || 0) + 1; });
+    var score = { power: 5, vitality: 5, guard: 5, haste: 4, regen: 4 };
+    if (pressure >= 0.045) { score.guard += 4; score.vitality += 3; score.regen += 3; score.power -= 1; }
+    else if (pressure <= 0.018) { score.power += 3; score.haste += 2; score.regen -= 1; }
+    else { score.power += 1; score.vitality += 1; score.haste += 1; }
+    var best = offer[0], bestScore = -999;
+    offer.forEach(function (bid) {
+      if (!CHALLENGE_BLESSINGS.some(function (x) { return x.id === bid; })) return;
+      var sc = (score[bid] || 3) - ((counts[bid] || 0) >= 1 ? 1 : 0);
+      if (sc > bestScore) { bestScore = sc; best = bid; }
+    });
+    return best;
+  }
+  function scrollToBlessingOffer() {
+    setTimeout(function () {
+      var el = $('chBlessingCard');
+      if (el && el.scrollIntoView) {
+        try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { el.scrollIntoView(false); }
+      }
+    }, 60);
+  }
+  function toggleAutoBless() {
+    if (!S || !S.challenge) return;
+    if (!S.autoBlessUnlocked) { toast('🧭 在「经营 → 商店」购买「祝福罗盘」后解锁自动选择祝福'); return; }
+    S.autoBless = !S.autoBless;
+    toast(S.autoBless ? '🧭 自动选择祝福已开启' : '✋ 自动选择祝福已关闭');
+    save();
+    var c = S.challenge;
+    if (S.autoBless && Array.isArray(c.blessingOffer) && c.blessingOffer.length) {
+      chooseChallengeBlessing(autoBlessingChoice(c.blessingOffer));
+      return;
+    }
+    renderChallenge();
+  }
   function challengeBlessingPool() {
     var c = S.challenge;
     var owned = Array.isArray(c.blessings) ? c.blessings : [];
@@ -4855,6 +4965,11 @@
     if ((c.blessings || []).length >= 12) { c.blessingOffer = []; c.blessingUntil = 0; return; }
     c.blessingOffer = challengeBlessingPool();
     c.blessingUntil = c.blessingOffer.length ? Date.now() + 15000 : 0;
+    if (c.blessingOffer.length && autoBlessOn()) {
+      chooseChallengeBlessing(autoBlessingChoice(c.blessingOffer));
+      return;
+    }
+    if (c.blessingOffer.length) scrollToBlessingOffer();
   }
   function chooseChallengeBlessing(id) {
     var c = S.challenge;
@@ -4875,7 +4990,8 @@
     if (!c.blessingUntil) c.blessingUntil = now + 15000;
     var left = Math.max(0, Math.ceil((c.blessingUntil - now) / 1000));
     var cd = $('chBlessCountdown');
-    if (cd) cd.textContent = left + ' 秒后自动随机选择';
+    if (cd) cd.textContent = autoBlessOn() ? '正在自动选择…' : left + ' 秒后自动随机选择';
+    if (autoBlessOn()) { chooseChallengeBlessing(autoBlessingChoice(c.blessingOffer)); return; }
     if (now < c.blessingUntil) return;
     var pick = c.blessingOffer[Math.floor(Math.random() * c.blessingOffer.length)];
     chooseChallengeBlessing(pick);
@@ -5196,13 +5312,13 @@
     var ul = $('shopList');
     if (!ul) return;
     ul.innerHTML = '<div class="mini-note">💡 永久道具与装饰按当前稳定产量定价，回本时间已缩短；每日/每周专注、招财羁绊和健康波动不会推高价格。转生后价格会随当前产量回落。「可重复购买」的补给保持固定价格。</div>' + UPGRADES.filter(function (u) { return u.id !== 'autopet'; }).map(function (u) {
-      var owned = !!S.upgrades[u.id] && !u.repeat;
+      var owned = u.id === 'autobless' ? !!S.autoBlessUnlocked : (!!S.upgrades[u.id] && !u.repeat);
       var price = upgradePrice(u);
       var can = canAfford(u, price);
       var btn = owned ? '<span class="pill good">已拥有</span>' :
         '<button class="btn primary' + (can ? '' : ' off') + '" data-buyup="' + u.id + '"' + (can ? '' : ' disabled') + '>' + (u.cur === 'fish' ? '🐟 ' : '◉ ') + fmtNum(price) + '</button>';
       return '<div class="row-card"><div class="row-ico">' + u.ico + '</div><div class="row-main">' +
-        '<div class="row-title">' + u.name + (owned ? '<span class="pill good">已升级</span>' : '') + '</div>' +
+        '<div class="row-title">' + u.name + (owned ? '<span class="pill good">' + (u.id === 'autobless' ? '已解锁' : '已升级') + '</span>' : '') + '</div>' +
         '<div class="row-desc">' + u.desc + '</div></div><div class="row-side">' + btn + '</div></div>';
     }).join('');
 
@@ -6212,6 +6328,7 @@
     var need = TAB_UNLOCK[name];
     if (need && !isUnlocked(need)) { toast('🔒 达到 Lv.' + unlockLv(need) + ' 解锁「' + unlockDef(need).name + '」'); if (name === 'explore') activeAdvSeg = 'explore'; if (name === 'fun') activeFunSeg = 'work'; return; }
     if (name === 'explore' && activeAdvSeg === 'challenge' && !isUnlocked('challenge')) activeAdvSeg = 'explore';
+    if (name === 'explore') expedPickerOpen = false;
     if (name !== 'home') closeHomeSheet();
     currentTab = name;
     document.querySelectorAll('.tab').forEach(function (b) {
@@ -7171,8 +7288,10 @@
     // 面板按钮（事件委托）
     var views = $('views');
     if (views) views.addEventListener('click', function (e) {
-      var t = e.target.closest('[data-go],[data-expedcat],[data-claimtask],[data-claimach],[data-claimquest],[data-claimweekly],[data-claimrun],[data-buyup],[data-buydeco],[data-buycat],[data-setcat],[data-spin],[data-gacha],[data-buyprod],[data-buytick],[data-rebirth],[data-buyrebirth],[data-trial],[data-abandon],[data-recall],[data-autotoggle],[data-autobu],[data-autobuymode],[data-buystar],[data-picklineage],[data-star],[data-expedchoice],[data-quarry],[data-reforge],[data-equipgear],[data-shattergear],[data-policy],[data-claimalltask],[data-claimallach],[data-claimreturn],[data-seasonclaim],[data-dexclaim],[data-order],[data-supportcat],[data-gearsave],[data-gearapply],[data-gearlock],[data-shatterlow],[data-gearfilter],[data-jumpclaim],[data-blessing],[data-catskill],[data-cafe],[data-chapterclaim],[data-catstory],[data-dailypick],[data-weeklypick],[data-expedroute],[data-expedsquad],[data-startrun],[data-exped-node],[data-exped-bless],[data-exped-event],[data-exped-camp],[data-abandonrun],[data-sharecard],[data-addfriend]');
+      var t = e.target.closest('[data-go],[data-expedcat],[data-claimtask],[data-claimach],[data-claimquest],[data-claimweekly],[data-claimrun],[data-buyup],[data-buydeco],[data-buycat],[data-setcat],[data-spin],[data-gacha],[data-buyprod],[data-buytick],[data-rebirth],[data-buyrebirth],[data-trial],[data-abandon],[data-recall],[data-autotoggle],[data-autobless],[data-expedprep],[data-autobu],[data-autobuymode],[data-buystar],[data-picklineage],[data-star],[data-expedchoice],[data-quarry],[data-reforge],[data-equipgear],[data-shattergear],[data-policy],[data-claimalltask],[data-claimallach],[data-claimreturn],[data-seasonclaim],[data-dexclaim],[data-order],[data-supportcat],[data-gearsave],[data-gearapply],[data-gearlock],[data-shatterlow],[data-gearfilter],[data-jumpclaim],[data-blessing],[data-catskill],[data-cafe],[data-chapterclaim],[data-catstory],[data-dailypick],[data-weeklypick],[data-expedroute],[data-expedsquad],[data-startrun],[data-exped-node],[data-exped-bless],[data-exped-event],[data-exped-camp],[data-abandonrun],[data-sharecard],[data-addfriend]');
       if (!t) return;
+      if (t.hasAttribute('data-expedprep')) { expedPickerOpen = !expedPickerOpen; renderExplore(); return; }
+      if (t.hasAttribute('data-autobless')) { toggleAutoBless(); return; }
       if (t.hasAttribute('data-policy')) { setPolicy(t.getAttribute('data-policy')); return; }
       if (t.hasAttribute('data-claimalltask')) { claimAllTasks(); return; }
       if (t.hasAttribute('data-claimallach')) { claimAllAch(); return; }
@@ -7484,7 +7603,7 @@
       challengeMob: challengeMob, bossMechFor: bossMechFor, challengeRecommendFloor: challengeRecommendFloor, challengeWin: challengeWin,
       nextStepAdvice: nextStepAdvice, cloudAutoTick: cloudAutoTick, cloudConflictCheck: cloudConflictCheck,
       useCatSkill: useCatSkill, catSkillInfo: catSkillInfo, professionBond: professionBond, professionCount: professionCount,
-      offerChallengeBlessing: offerChallengeBlessing, chooseChallengeBlessing: chooseChallengeBlessing, challengeBlessingCount: challengeBlessingCount, challengeBlessingTick: challengeBlessingTick,
+      offerChallengeBlessing: offerChallengeBlessing, chooseChallengeBlessing: chooseChallengeBlessing, challengeBlessingCount: challengeBlessingCount, challengeBlessingTick: challengeBlessingTick, autoBlessToggle: toggleAutoBless, autoBlessingChoice: autoBlessingChoice, autoBlessOn: autoBlessOn,
       updateWorkAffordability: updateWorkAffordability, jumpToClaimable: jumpToClaimable,
       claimChapter: claimChapter, claimCatStory: claimCatStory, focusBuff: focusBuff, weeklyFocusBonus: weeklyFocusBonus,
       dailyFocusId: dailyFocusId, chooseDailyFocus: chooseDailyFocus, weeklyFocusId: weeklyFocusId, chooseWeeklyFocus: chooseWeeklyFocus,

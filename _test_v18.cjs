@@ -83,12 +83,12 @@ const pageTests = `(async function () {
     var setBtn2 = document.getElementById('setBtn'); if (setBtn2) setBtn2.click();
     await sleep(40);
     var vlText = (document.getElementById('setBody') || {}).textContent || '';
-    ok('settings shows version log entry and v1.26', vlText.indexOf('版本更新日志') >= 0 && vlText.indexOf('v1.26') >= 0);
+    ok('settings shows version log entry and v1.28', vlText.indexOf('版本更新日志') >= 0 && vlText.indexOf('v1.28') >= 0);
     var vlBtn = document.getElementById('setVersionLog'); if (vlBtn) vlBtn.click();
     await sleep(50);
     var vsh = document.getElementById('versionSheet');
     var vtxt = vsh ? vsh.textContent : '';
-    ok('version sheet opens with all versions', !!vsh && !vsh.hidden && vsh.querySelectorAll('.fun-card').length >= 10 && vtxt.indexOf('v1.0') >= 0 && vtxt.indexOf('v1.26') >= 0 && vtxt.indexOf('当前') >= 0);
+    ok('version sheet opens with all versions', !!vsh && !vsh.hidden && vsh.querySelectorAll('.fun-card').length >= 10 && vtxt.indexOf('v1.0') >= 0 && vtxt.indexOf('v1.28') >= 0 && vtxt.indexOf('当前') >= 0);
     ok('version log contains history entries', vtxt.indexOf('首次发布') >= 0 && vtxt.indexOf('长线体验大修') >= 0 && vtxt.indexOf('金色小鱼与放置深度') >= 0);
     if (vsh) { var vc = document.getElementById('versionClose'); if (vc) vc.click(); }
     var setClose2 = document.getElementById('setClose'); if (setClose2) setClose2.click();
@@ -411,10 +411,20 @@ const pageTests = `(async function () {
     st = fresh(function (s) { s.cats = ['orange', 'shorthair']; s.affinity = { orange: 0, shorthair: 0 }; s.expedCat = ''; s.exp = D.newExpForLevel(5); });
     var expTab = document.querySelector('.tab[data-tab="explore"]'); if (expTab) expTab.click();
     await sleep(20);
+    var prepCollapsed = !!document.querySelector('#expedBox [data-expedprep]') && document.querySelectorAll('#expedBox [data-expedcat]').length === 0;
+    var firstZoneCard = document.querySelector('#zoneList .zone-card');
+    ok('explore starts with a compact departure summary', prepCollapsed && /出发准备/.test(document.getElementById('expedBox').textContent));
+    ok('explore destination cards are visible above the fold', !!firstZoneCard && firstZoneCard.getBoundingClientRect().top < window.innerHeight, firstZoneCard && firstZoneCard.getBoundingClientRect().top);
+    var prepBtn = document.querySelector('#expedBox [data-expedprep]'); if (prepBtn) prepBtn.click();
+    await sleep(20);
     var pickBtns = document.querySelectorAll('#expedBox [data-expedcat]');
-    ok('explore shows cat picker', pickBtns.length === 2 && !!document.querySelector('#expedBox [data-expedcat="shorthair"]'));
+    ok('explore shows cat picker when editing departure', pickBtns.length === 2 && !!document.querySelector('#expedBox [data-expedcat="shorthair"]'));
     var idleBtn = document.querySelector('#expedBox [data-expedcat="shorthair"]'); if (idleBtn) idleBtn.click();
+    await sleep(20);
     ok('idle cat can be selected for expedition', D.getState().expedCat === 'shorthair');
+    var prepDone = document.querySelector('#expedBox [data-expedprep="1"]'); if (prepDone) prepDone.click();
+    await sleep(20);
+    ok('explore departure summary can be collapsed again', !document.querySelector('#expedBox [data-expedcat]'));
     D.dispatch('yard');
     var ex = D.getState().exped;
     ok('idle cat dispatched and active cat stays home', !!ex && ex.cat === 'shorthair' && D.activeAway() === false, ex && ex.cat);
@@ -702,6 +712,62 @@ const pageTests = `(async function () {
     D.getState().challenge.blessingUntil = Date.now() - 1;
     D.challengeBlessingTick(Date.now());
     ok('expired blessing auto-picks randomly', D.getState().challenge.blessings.length === 1 && D.getState().challenge.blessingOffer.length === 0);
+
+    st = fresh(function (s) {
+      s.exp = D.newExpForLevel(20);
+      s.unlocked = { explore: true, mini: true, shop: true, cats: true, fun: true, games: true, challenge: true };
+      s.coins = 1000000;
+      s.challenge = { stage: 10, best: 9, enemyHp: 999999, active: true, kills: 0, hp: 0, stance: 'balance', defeated: false, burstAt: 0, healAt: 0, focusAt: 0, focusUntil: 0, blessings: [], blessingOffer: [], blessingUntil: 0, catSkillAt: 0, catGuardUntil: 0, catFuryUntil: 0 };
+    });
+    var abUp = D.upgradeById('autobless');
+    ok('shop lists auto blessing compass upgrade', !!abUp && abUp.name === '祝福罗盘' && D.upgradePrice(abUp) > 0);
+    var funTabB = document.querySelector('.tab[data-tab="fun"]'); if (funTabB) funTabB.click();
+    await sleep(40);
+    var shopSegB = document.querySelector('[data-funseg="shop"]'); if (shopSegB) shopSegB.click();
+    await sleep(40);
+    ok('shop renders auto blessing compass', /祝福罗盘/.test(document.getElementById('shopList').textContent) && !!document.querySelector('#shopList [data-buyup="autobless"]'));
+    D.buyUpgrade('autobless');
+    ok('buying compass unlocks and enables auto blessing', st.autoBlessUnlocked === true && st.autoBless === true);
+    D.doRebirth(null, true);
+    ok('auto blessing unlock survives rebirth', D.getState().autoBlessUnlocked === true && D.getState().autoBless === true);
+
+    st = fresh(function (s) {
+      s.autoBlessUnlocked = true; s.autoBless = true;
+      s.challenge = { stage: 10, best: 9, enemyHp: 999999, active: true, kills: 0, hp: 0, stance: 'balance', defeated: false, burstAt: 0, healAt: 0, focusAt: 0, focusUntil: 0, blessings: [], blessingOffer: [], blessingUntil: 0, catSkillAt: 0, catGuardUntil: 0, catFuryUntil: 0 };
+    });
+    D.offerChallengeBlessing();
+    ok('auto blessing selects immediately when enabled', st.challenge.blessings.length === 1 && st.challenge.blessingOffer.length === 0 && st.challenge.active === true, st.challenge.blessings.join(','));
+
+    st = fresh(function (s) {
+      s.autoBlessUnlocked = true; s.autoBless = false;
+      s.challenge = { stage: 10, best: 9, enemyHp: 999999, active: true, kills: 0, hp: 0, stance: 'balance', defeated: false, burstAt: 0, healAt: 0, focusAt: 0, focusUntil: 0, blessings: [], blessingOffer: [], blessingUntil: 0, catSkillAt: 0, catGuardUntil: 0, catFuryUntil: 0 };
+    });
+    D.offerChallengeBlessing();
+    ok('auto blessing off still offers manual choices', st.challenge.blessingOffer.length === 3);
+    D.autoBlessToggle();
+    ok('turning auto blessing on picks current offer', st.autoBless === true && st.challenge.blessings.length === 1 && st.challenge.blessingOffer.length === 0);
+    D.autoBlessToggle();
+    ok('auto blessing can be turned off again', st.autoBless === false);
+
+    st = fresh(function (s) {
+      s.exp = D.newExpForLevel(20);
+      s.unlocked = { explore: true, mini: true, shop: true, cats: true, fun: true, games: true, challenge: true };
+      s.coins = 1000000;
+      s.autoBlessUnlocked = true; s.autoBless = false;
+      s.cats = ['orange', 'shorthair']; s.activeCat = 'orange';
+      s.challenge = { stage: 10, best: 9, enemyHp: 999999, active: true, kills: 0, hp: 0, stance: 'balance', defeated: false, burstAt: 0, healAt: 0, focusAt: 0, focusUntil: 0, blessings: [], blessingOffer: [], blessingUntil: 0, catSkillAt: 0, catGuardUntil: 0, catFuryUntil: 0 };
+    });
+    var exTabB = document.querySelector('.tab[data-tab="explore"]'); if (exTabB) exTabB.click();
+    await sleep(30);
+    var chSegB = document.querySelector('#advSeg [data-advseg="challenge"]'); if (chSegB) chSegB.click();
+    await sleep(30);
+    D.offerChallengeBlessing();
+    D.renderChallenge();
+    await sleep(30);
+    var bcard = document.getElementById('chBlessingCard');
+    var teamRow = document.getElementById('chTeamRow');
+    ok('blessing choices are placed above battle controls', !!bcard && !!teamRow && bcard.getBoundingClientRect().top < teamRow.getBoundingClientRect().top, bcard && (bcard.getBoundingClientRect().top + '/' + (teamRow && teamRow.getBoundingClientRect().top)));
+    ok('blessing card exposes auto-select toggle after purchase', !!document.querySelector('#challengeBox [data-autobless]'));
 
     st = fresh(function (s) { s.coins = 0; s.workshop = {}; s.exp = D.newExpForLevel(10); s.unlocked = { explore: true, mini: true, shop: true, cats: true, fun: true, games: true }; });
     var funTab = document.querySelector('.tab[data-tab="fun"]'); if (funTab) funTab.click();
