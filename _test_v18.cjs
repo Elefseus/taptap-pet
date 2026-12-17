@@ -83,12 +83,12 @@ const pageTests = `(async function () {
     var setBtn2 = document.getElementById('setBtn'); if (setBtn2) setBtn2.click();
     await sleep(40);
     var vlText = (document.getElementById('setBody') || {}).textContent || '';
-    ok('settings shows version log entry and v1.25', vlText.indexOf('版本更新日志') >= 0 && vlText.indexOf('v1.25') >= 0);
+    ok('settings shows version log entry and v1.25.1', vlText.indexOf('版本更新日志') >= 0 && vlText.indexOf('v1.25.1') >= 0);
     var vlBtn = document.getElementById('setVersionLog'); if (vlBtn) vlBtn.click();
     await sleep(50);
     var vsh = document.getElementById('versionSheet');
     var vtxt = vsh ? vsh.textContent : '';
-    ok('version sheet opens with all versions', !!vsh && !vsh.hidden && vsh.querySelectorAll('.fun-card').length >= 10 && vtxt.indexOf('v1.0') >= 0 && vtxt.indexOf('v1.25') >= 0 && vtxt.indexOf('当前') >= 0);
+    ok('version sheet opens with all versions', !!vsh && !vsh.hidden && vsh.querySelectorAll('.fun-card').length >= 10 && vtxt.indexOf('v1.0') >= 0 && vtxt.indexOf('v1.25.1') >= 0 && vtxt.indexOf('当前') >= 0);
     ok('version log contains history entries', vtxt.indexOf('首次发布') >= 0 && vtxt.indexOf('长线体验大修') >= 0 && vtxt.indexOf('金色小鱼与放置深度') >= 0);
     if (vsh) { var vc = document.getElementById('versionClose'); if (vc) vc.click(); }
     var setClose2 = document.getElementById('setClose'); if (setClose2) setClose2.click();
@@ -703,7 +703,7 @@ const pageTests = `(async function () {
     D.challengeBlessingTick(Date.now());
     ok('expired blessing auto-picks randomly', D.getState().challenge.blessings.length === 1 && D.getState().challenge.blessingOffer.length === 0);
 
-    st = fresh(function (s) { s.coins = 0; s.workshop = {}; s.exp = D.newExpForLevel(5); s.unlocked = { explore: true, mini: true, shop: true, cats: true, fun: true, games: true }; });
+    st = fresh(function (s) { s.coins = 0; s.workshop = {}; s.exp = D.newExpForLevel(10); s.unlocked = { explore: true, mini: true, shop: true, cats: true, fun: true, games: true }; });
     var funTab = document.querySelector('.tab[data-tab="fun"]'); if (funTab) funTab.click();
     await sleep(40);
     var workSeg = document.querySelector('[data-funseg="work"]'); if (workSeg) workSeg.click();
@@ -795,6 +795,18 @@ const pageTests = `(async function () {
     D.challengeTick();
     var after = D.getState().challenge;
     ok('three-cat round deals damage and enemy responds', after.stage > 10 || after.enemyHp < enemyB || after.hp < D.challengeCatHp(), JSON.stringify({ stage: after.stage, enemyHp: after.enemyHp, hp: after.hp }));
+
+    st = fresh(function (s) { s.exp = D.newExpForLevel(5); s.unlocked = { explore: false, mini: false, shop: true, cats: false, fun: false, games: false }; });
+    ok('workshop facilities stay locked before workshop unlock', D.producerUnlocked(D.producerById('scratch')) === false && D.producerUnlocked(D.producerById('fishshop')) === false);
+    var funTab3 = document.querySelector('.tab[data-tab="fun"]'); if (funTab3) funTab3.click();
+    await sleep(60);
+    var workList3 = document.getElementById('workList');
+    var shopPane3 = document.getElementById('shopPane');
+    var wBtn3 = document.querySelector('#funSeg [data-funseg="work"]'); if (wBtn3) wBtn3.click();
+    await sleep(40);
+    ok('workshop sub-tab stays locked before Lv.8', !!workList3 && workList3.hidden && !!shopPane3 && !shopPane3.hidden);
+    st = fresh(function (s) { s.exp = D.newExpForLevel(10); });
+    ok('facilities unlock only after workshop unlock', D.producerUnlocked(D.producerById('scratch')) === true && D.producerUnlocked(D.producerById('fishshop')) === true);
 
     var setBtnP = document.getElementById('setBtn'); if (setBtnP) setBtnP.click();
     await sleep(20);

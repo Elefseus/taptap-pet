@@ -429,8 +429,8 @@
 
   /* ---------------- 放置玩法数据 ---------------- */
   var PRODUCERS = [
-    { id: 'scratch',  name: '抓抓乐贩卖机', ico: '🐾', minLv: 2,  cost: 50,    growth: 1.15, out: 'coins', rate: 1,   desc: '自动卖出猫爪玩具，躺赚第一桶金' },
-    { id: 'fishshop', name: '小鱼干工坊',   ico: '🐟', minLv: 5,  cost: 150,   growth: 1.25, out: 'fish',  rate: 0.015, desc: '晾晒香喷喷的小鱼干，离线也有收成' },
+    { id: 'scratch',  name: '抓抓乐贩卖机', ico: '🐾', minLv: 8,  cost: 50,    growth: 1.15, out: 'coins', rate: 1,   desc: '自动卖出猫爪玩具，躺赚第一桶金' },
+    { id: 'fishshop', name: '小鱼干工坊',   ico: '🐟', minLv: 10, cost: 150,   growth: 1.25, out: 'fish',  rate: 0.015, desc: '晾晒香喷喷的小鱼干，离线也有收成' },
     { id: 'cafe',     name: '猫猫咖啡屋',   ico: '☕', minLv: 8,  cost: 400,   growth: 1.15, out: 'coins', rate: 8,   desc: '客人来撸猫，顺便点一杯猫布奇诺' },
     { id: 'garden',   name: '猫薄荷园',     ico: '🌿', minLv: 12, cost: 700,   growth: 1.16, out: 'exp',   rate: 1.5, desc: '猫薄荷的香气让猫猫飞快成长' },
     { id: 'orb',      name: '招财水晶球',   ico: '🔮', minLv: 18, cost: 3500,  growth: 1.16, out: 'coins', rate: 45,  desc: '咕噜咕噜，预测今天的财运' },
@@ -626,8 +626,13 @@
   ];
 
   /* ---------------- 版本更新日志 ---------------- */
-  var GAME_VERSION = 'v1.25';
+  var GAME_VERSION = 'v1.25.1';
   var VERSION_LOG = [
+    { version: 'v1.25.1', date: '2026-12-17', title: '工坊解锁修复：设施不再提前解锁', changes: [
+      '工坊设施现在必须先解锁「喵喵工坊」（Lv.8）才会解锁；工坊子页在解锁前保持锁定。',
+      '抓抓乐贩卖机调整为 Lv.8 解锁，小鱼干工坊调整为 Lv.10 解锁，避免工坊刚解锁时设施已经提前可用。',
+      '购买工坊设施的接口增加工坊解锁校验，不再只检查玩家等级。'
+    ] },
     { version: 'v1.25', date: '2026-12-17', title: '战斗重构：三猫小队、能量终极与首领破韧', changes: [
       '猫猫挑战改为三猫小队（主猫 + 最多 2 只支援猫，不足 3 只时自动补位）；猫猫按速度依次行动，分为前排/中排/后排。',
       '每只猫拥有能量条，能量满 100 后可释放职业终极：战士高额伤害、治疗恢复体力、探险减伤、学者增伤、招财回复并得金币。',
@@ -2261,9 +2266,14 @@
     if (wf > 0) got.fish = gainFish(wf);
     return got;
   }
+  function producerUnlocked(p) {
+    if (!p || !isUnlocked('fun')) return false;
+    return levelInfo(S.exp).lv >= p.minLv;
+  }
   function buyProducer(id, mode) {
     var p = producerById(id);
     if (!p) return;
+    if (!isUnlocked('fun')) { toast('达到 Lv.' + unlockLv('fun') + ' 解锁「喵喵工坊」'); return; }
     if (levelInfo(S.exp).lv < p.minLv) { toast('达到 Lv.' + p.minLv + ' 解锁'); return; }
     if (!S.workshop || typeof S.workshop !== 'object') S.workshop = {};
     var lv = S.workshop[p.id] || 0;
@@ -5733,7 +5743,7 @@
     html += ordersCardHtml();
     PRODUCERS.forEach(function (p) {
       var lv = (S.workshop && S.workshop[p.id]) || 0;
-      var unlocked = li >= p.minLv;
+      var unlocked = producerUnlocked(p);
       var c1 = producerCost(p, lv), c10 = 0, tmp = lv;
       for (var k = 0; k < 10; k++) { c10 += producerCost(p, tmp); tmp++; }
       var outUnit = p.out === 'coins' ? '金币' : p.out === 'exp' ? '经验' : '小鱼干';
@@ -5743,7 +5753,7 @@
         '<div class="row-title">' + p.ico + ' ' + p.name + ' <span class="pill">Lv.' + lv + '</span></div>' +
         '<div class="mini-note">' + p.desc + '</div>';
       if (!unlocked) {
-        html += '<div class="mini-note">🔒 达到 Lv.' + p.minLv + ' 解锁</div></div>';
+        html += '<div class="mini-note">🔒 ' + (!isUnlocked('fun') ? '达到 Lv.' + unlockLv('fun') + ' 解锁「喵喵工坊」' : '达到 Lv.' + p.minLv + ' 解锁') + '</div></div>';
         return;
       }
       var mxp = (S.masteryXp && S.masteryXp[p.id]) || 0;
@@ -7373,7 +7383,7 @@
       levelNeed: levelNeed, levelInfo: levelInfo, newExpForLevel: newExpForLevel,
       normalizeSave: normalizeSave, slotSummary: slotSummary, readSlot: readSlot,
       claimTask: claimTask, claimWeekly: claimWeekly, claimRunGoal: claimRunGoal, claimOnline: claimOnline, claimAch: claimAch,
-      grantCoins: grantCoins, grantExp: grantExp, grantFish: grantFish, producerRate: producerRate,
+      grantCoins: grantCoins, grantExp: grantExp, grantFish: grantFish, producerRate: producerRate, producerUnlocked: producerUnlocked, buyProducer: buyProducer, producerById: producerById,
       priceAnchorRate: priceAnchorRate, updatePricePeaks: updatePricePeaks, upgradePrice: upgradePrice, decoPrice: decoPrice,
       upgradeById: upgradeById, decoById: decoById, buyUpgrade: buyUpgrade, buyDeco: buyDeco,
       combatPower: combatPower, challengeTick: challengeTick, toggleChallenge: toggleChallenge, renderChallenge: renderChallenge,
