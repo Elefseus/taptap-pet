@@ -74,15 +74,21 @@
           <svg id="pet" class="pet" viewBox="0 0 200 200" data-mood="normal" aria-label="宠物">
             <g class="tail-group">
               <path class="tail" d="M148 150 C182 148 186 112 168 100" />
+            <circle class="tail-tip" cx="168" cy="100" r="9" />
             </g>
 
             <ellipse class="body" cx="100" cy="143" rx="54" ry="43" />
+            <ellipse class="body-shade" cx="100" cy="166" rx="42" ry="18" />
             <ellipse class="belly" cx="100" cy="152" rx="34" ry="28" />
+            <path class="chest-fluff" d="M80 119 q20 17 40 0 q-4 22 -20 27 q-16 -5 -20 -27z" />
 
             <g class="paws">
               <ellipse class="paw paw-l" cx="72" cy="180" rx="16" ry="10" />
               <ellipse class="paw paw-r" cx="128" cy="180" rx="16" ry="10" />
+              <path class="toe" d="M65 177 v7 M72 178 v7 M79 177 v7" />
+              <path class="toe" d="M121 177 v7 M128 178 v7 M135 177 v7" />
             </g>
+            <g class="scratch-paw"><ellipse cx="138" cy="128" rx="14" ry="9" /></g>
 
             <g class="ear-group">
               <path class="ear ear-l" d="M62 66 L52 24 L92 48 Z" />
@@ -92,6 +98,13 @@
             </g>
 
             <circle class="head" cx="100" cy="86" r="45" />
+            <g class="tabby">
+              <path class="stripe" d="M92 44 q4 8 2 14" />
+              <path class="stripe" d="M100 40 q0 8 0 16" />
+              <path class="stripe" d="M108 44 q-4 8 -2 14" />
+              <path class="cheek-fluff" d="M58 89 q-11 5 -18 7 q10 5 20 2" />
+              <path class="cheek-fluff" d="M142 89 q11 5 18 7 q-10 5 -20 2" />
+            </g>
 
             <g class="face">
               <path class="brow" d="M74 68 q8 -6 16 -2" />
@@ -112,6 +125,8 @@
               <path class="nose" d="M100 96 l-5 -4 h10 z" />
               <path class="mouth mouth-1" d="M100 97 q-7 8 -13 3" />
               <path class="mouth mouth-2" d="M100 97 q7 8 13 3" />
+              <ellipse class="yawn-mouth" cx="100" cy="103" rx="7" ry="9" />
+              <path class="tongue" d="M100 102 q-5 10 1 14 q6 -5 1 -14z" />
 
               <g class="whiskers">
                 <path d="M56 92 h-20" /><path d="M56 100 h-20" />

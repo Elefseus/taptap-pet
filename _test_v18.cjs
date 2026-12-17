@@ -83,12 +83,12 @@ const pageTests = `(async function () {
     var setBtn2 = document.getElementById('setBtn'); if (setBtn2) setBtn2.click();
     await sleep(40);
     var vlText = (document.getElementById('setBody') || {}).textContent || '';
-    ok('settings shows version log entry and v1.26', vlText.indexOf('版本更新日志') >= 0 && vlText.indexOf('v1.26') >= 0);
+    ok('settings shows version log entry and v1.27', vlText.indexOf('版本更新日志') >= 0 && vlText.indexOf('v1.27') >= 0);
     var vlBtn = document.getElementById('setVersionLog'); if (vlBtn) vlBtn.click();
     await sleep(50);
     var vsh = document.getElementById('versionSheet');
     var vtxt = vsh ? vsh.textContent : '';
-    ok('version sheet opens with all versions', !!vsh && !vsh.hidden && vsh.querySelectorAll('.fun-card').length >= 10 && vtxt.indexOf('v1.0') >= 0 && vtxt.indexOf('v1.26') >= 0 && vtxt.indexOf('当前') >= 0);
+    ok('version sheet opens with all versions', !!vsh && !vsh.hidden && vsh.querySelectorAll('.fun-card').length >= 10 && vtxt.indexOf('v1.0') >= 0 && vtxt.indexOf('v1.27') >= 0 && vtxt.indexOf('当前') >= 0);
     ok('version log contains history entries', vtxt.indexOf('首次发布') >= 0 && vtxt.indexOf('长线体验大修') >= 0 && vtxt.indexOf('金色小鱼与放置深度') >= 0);
     if (vsh) { var vc = document.getElementById('versionClose'); if (vc) vc.click(); }
     var setClose2 = document.getElementById('setClose'); if (setClose2) setClose2.click();
@@ -830,6 +830,18 @@ const pageTests = `(async function () {
     var roomFeed = document.querySelector('.room-act[data-act="feed"]'); if (roomFeed) roomFeed.click();
     await sleep(30);
     ok('room hotspot feeds the cat', D.getState().sat > 40, 'sat=' + D.getState().sat);
+
+    st = fresh(function (s) { s.exp = D.newExpForLevel(10); s.asleep = false; });
+    ok('cat has realistic fur and face details', document.querySelectorAll('#pet .stripe').length >= 3 && !!document.querySelector('#pet .chest-fluff') && !!document.querySelector('#pet .body-shade') && !!document.querySelector('#pet .tail-tip') && document.querySelectorAll('#pet .toe').length >= 2 && !!document.querySelector('#pet .tongue') && !!document.querySelector('#pet .yawn-mouth') && !!document.querySelector('#pet .scratch-paw'));
+    var petEl = document.getElementById('pet');
+    D.playCatIdle('stretch');
+    ok('cat plays stretch idle animation', !!petEl && petEl.classList.contains('idle-stretch'));
+    D.playCatIdle('groom');
+    ok('cat switches to groom idle animation', !!petEl && petEl.classList.contains('idle-groom') && !petEl.classList.contains('idle-stretch'));
+    var idlePick = D.pickCatIdle();
+    ok('cat idle action pool is valid', ['', 'stretch', 'groom', 'look', 'yawn', 'scratch', 'purr'].indexOf(idlePick) >= 0, idlePick);
+    D.getState().asleep = true;
+    ok('sleeping cat does not pick idle actions', D.pickCatIdle() === '');
 
     var setBtnP = document.getElementById('setBtn'); if (setBtnP) setBtnP.click();
     await sleep(20);

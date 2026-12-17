@@ -626,8 +626,14 @@
   ];
 
   /* ---------------- 版本更新日志 ---------------- */
-  var GAME_VERSION = 'v1.26';
+  var GAME_VERSION = 'v1.27';
   var VERSION_LOG = [
+    { version: 'v1.27', date: '2026-12-17', title: '小屋猫咪更写实与自主小动作', changes: [
+      '猫咪造型增加额头虎斑、脸颊与胸口绒毛、尾巴尖、身体阴影、脚趾线与胡须细节，毛发层次更自然。',
+      '新增自主小动作：伸懒腰、舔毛、打哈欠、东张西望、挠痒和呼噜；每 5–12 秒根据清洁、精力、心情与饱食状态随机选择。',
+      '睡觉时不会播放清醒动作；玩家抚摸时会立即中断小动作，避免与互动反馈冲突。',
+      '小动作与呼吸、眨眼、甩尾和耳朵抖动叠加，组成更自然的待机表现。'
+    ] },
     { version: 'v1.26', date: '2026-12-17', title: '小屋界面重构：五维圆环、房间热点与底部抽屉', changes: [
       '小屋顶部改为紧凑的等级/亲密度标题行 + 五个圆形状态环，五维数值收进详情抽屉。',
       '房间里新增互动热点：点食盆喂食、点玩具玩耍、点浴缸洗澡、点猫窝睡觉；底部快捷操作栏继续保留。',
@@ -859,6 +865,8 @@
   var gearFilter = 'all';
   var petCombo = 0;
   var petReactTimer = 0;
+  var CAT_IDLE_CLASSES = ['idle-stretch', 'idle-groom', 'idle-yawn', 'idle-look', 'idle-scratch', 'idle-purr'];
+  var catIdleTimer = 0, catIdleClearTimer = 0;
   var bubbleTimer = 0;
   var currentTab = 'home';
   var decoKey = '';
@@ -2864,6 +2872,39 @@
     }
   };
 
+  function playCatIdle(action) {
+    if (!el.pet) return '';
+    CAT_IDLE_CLASSES.forEach(function (c) { el.pet.classList.remove(c); });
+    void el.pet.offsetWidth;
+    var cls = 'idle-' + action;
+    el.pet.classList.add(cls);
+    clearTimeout(catIdleClearTimer);
+    catIdleClearTimer = setTimeout(function () { el.pet.classList.remove(cls); }, 3200);
+    return cls;
+  }
+  function pickCatIdle() {
+    if (!S || S.asleep) return '';
+    if (activeAway()) return '';
+    var pool = ['stretch', 'groom', 'look', 'yawn'];
+    if (S.clean < 60) pool.push('groom', 'groom', 'scratch');
+    if (S.energy < 45 || S.mood < 38) pool.push('yawn');
+    if (S.mood > 65) pool.push('purr', 'look');
+    if (S.sat < 35) pool.push('look');
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+  function scheduleCatIdle() {
+    clearTimeout(catIdleTimer);
+    catIdleTimer = setTimeout(function () {
+      if (S && currentTab === 'home' && !activeAway() && !S.asleep && !document.hidden) {
+        var sheet = $('homeSheet');
+        if (!sheet || sheet.hidden) {
+          var action = pickCatIdle();
+          if (action) playCatIdle(action);
+        }
+      }
+      scheduleCatIdle();
+    }, 5000 + Math.random() * 7000);
+  }
   function petReact() {
     var p = activePersonality();
     var pool = [
@@ -2877,6 +2918,8 @@
     if (p.id === 'curious') pool = pool.concat([{ cls: 'react-float', fx: '🔍', lines: ['你的手在动什么呀？', '这是什么新玩具？', '我看看你的手！'] }]);
     if (p.id === 'lazy') pool = pool.concat([{ cls: 'react-wiggle', fx: '😴', lines: ['再躺一会儿…', '摸得我都困了…', '呼噜呼噜…'] }]);
     var r = pick(pool);
+    CAT_IDLE_CLASSES.forEach(function (c) { el.pet.classList.remove(c); });
+    clearTimeout(catIdleClearTimer);
     el.pet.classList.remove('react-jump', 'react-wiggle', 'react-float');
     void el.pet.offsetWidth;
     el.pet.classList.add(r.cls);
@@ -7012,6 +7055,7 @@
     // 事件绑定
     el.pet.addEventListener('click', pet);
     el.petWrap.addEventListener('click', function (e) { if (e.target === el.petWrap) pet(); });
+    scheduleCatIdle();
     if (el.decoLayer) {
       el.decoLayer.addEventListener('click', function (e) {
         if (Date.now() < suppressDecoClickUntil) { e.preventDefault(); e.stopPropagation(); return; }
@@ -7483,6 +7527,7 @@
       saveGearPreset: saveGearPreset, applyGearPreset: applyGearPreset, toggleGearLock: toggleGearLock, shatterLowGear: shatterLowGear,
       challengeMob: challengeMob, bossMechFor: bossMechFor, challengeRecommendFloor: challengeRecommendFloor, challengeWin: challengeWin,
       nextStepAdvice: nextStepAdvice, cloudAutoTick: cloudAutoTick, cloudConflictCheck: cloudConflictCheck,
+      playCatIdle: playCatIdle, pickCatIdle: pickCatIdle, scheduleCatIdle: scheduleCatIdle,
       useCatSkill: useCatSkill, catSkillInfo: catSkillInfo, professionBond: professionBond, professionCount: professionCount,
       offerChallengeBlessing: offerChallengeBlessing, chooseChallengeBlessing: chooseChallengeBlessing, challengeBlessingCount: challengeBlessingCount, challengeBlessingTick: challengeBlessingTick,
       updateWorkAffordability: updateWorkAffordability, jumpToClaimable: jumpToClaimable,
