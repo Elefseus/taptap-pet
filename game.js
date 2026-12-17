@@ -626,8 +626,15 @@
   ];
 
   /* ---------------- 版本更新日志 ---------------- */
-  var GAME_VERSION = 'v1.25.2';
+  var GAME_VERSION = 'v1.26';
   var VERSION_LOG = [
+    { version: 'v1.26', date: '2026-12-17', title: '小屋界面重构：五维圆环、房间热点与底部抽屉', changes: [
+      '小屋顶部改为紧凑的等级/亲密度标题行 + 五个圆形状态环，五维数值收进详情抽屉。',
+      '房间里新增互动热点：点食盆喂食、点玩具玩耍、点浴缸洗澡、点猫窝睡觉；底部快捷操作栏继续保留。',
+      '新增「小屋详情」底部抽屉，包含照料、状态、日记、布置、今日五个子页；签到、在线礼盒、接小鱼收进「今日」。',
+      '下一步建议和完整状态条移入「照料」页，抽屉收起后不占用首屏空间。',
+      '布置页列出已拥有装饰和拖动说明，装饰仍可长按拖动。'
+    ] },
     { version: 'v1.25.2', date: '2026-12-17', title: '冒险 UI 修复：远征卡片收起与选项换行', changes: [
       '远征完成、撤离或失败后，不再保留占位的大卡片，立即恢复下方地点选择空间。',
       '远征路线、祝福、事件、营地和路线选择按钮改为整行自适应高度，长文字自动换行，不再重叠或溢出。'
@@ -2721,7 +2728,7 @@
      'decoLayer', 'satNum', 'satBar', 'moodNum', 'moodBar', 'cleanNum', 'cleanBar', 'energyNum', 'energyBar',
      'onlineBtn', 'comboBadge', 'comboNum', 'sleepBox', 'sleepPct', 'sleepFill', 'sleepEta', 'healthNum', 'healthBar']
       .forEach(function (k) { el[k] = $(k); });
-    el.actBtns = document.querySelectorAll('.act');
+    el.actBtns = document.querySelectorAll('.act, .room-act');
     el.tabBtns = document.querySelectorAll('.tab');
   }
 
@@ -5379,6 +5386,50 @@
     if (S.gearBag && S.gearBag.length) return { ico: '🎒', text: '背包里有新装备，去看看是否更强', target: 'cats' };
     return { ico: '🎯', text: '积累金币、探索和挑战，让小屋变得更好', target: 'work' };
   }
+
+  var homeSheetTab = 'care';
+  function refreshHomeSheetDynamic() {
+    var statusEl = $('homeStatusDetail');
+    if (statusEl) {
+      var cat = catById(S.activeCat) || { name: '咪咪', emoji: '🐱' };
+      var prof = professionOf(S.activeCat) || { name: '猫猫', ico: '🐾', activeName: '猫猫主动' };
+      var aff = (S.affinity && S.affinity[S.activeCat]) || 0;
+      var li = levelInfo(S.exp), stg = stageOf(li.lv);
+      var sk = catSkillInfo() || {};
+      statusEl.innerHTML = '<div class="fun-card"><div class="row-title">' + escapeHtml(cat.emoji + ' ' + cat.name) + '<span class="pill">' + escapeHtml((prof.ico || '') + ' ' + (prof.name || '猫猫')) + '</span></div>' +
+        '<div class="mini-note">等级 Lv.' + li.lv + ' · ' + escapeHtml(stg.name) + ' · 亲密 Lv.' + affLevel(aff) + '（' + Math.floor(aff) + '）</div>' +
+        '<div class="mini-note">主动技能：' + escapeHtml(prof.activeName || '猫猫主动') + (sk.unlocked ? '（已解锁）' : '（亲密度 Lv.2 解锁）') + '</div>' +
+        '<div class="mini-note">当前状态：' + (S.asleep ? '🌙 睡觉中' : '☀️ 清醒') + ' · 饱食 ' + Math.round(S.sat) + '% · 心情 ' + Math.round(S.mood) + '% · 清洁 ' + Math.round(S.clean) + '% · 精力 ' + Math.round(S.energy) + '% · 健康 ' + Math.round(S.health) + '%</div>' +
+        '<div class="mini-note">💡 多陪它玩耍、抚摸和探险，亲密度会慢慢提高；亲密度越高，主动技能越强。</div></div>';
+    }
+    var diaryEl = $('homeDiary');
+    if (diaryEl) diaryEl.innerHTML = diaryCardHtml() || '<div class="mini-note">暂时还没有日记；离线回来或完成事件后，会记录在这里。</div>';
+    var decorEl = $('homeDecorInfo');
+    if (decorEl) {
+      var list = (S.deco || []).map(function (id) { var d = decoById(id); return d ? '<span class="pill">' + escapeHtml((d.ico || '') + ' ' + d.name) + '</span>' : ''; }).join('');
+      decorEl.innerHTML = '<div class="fun-card"><div class="row-title">🖼️ 我的布置<span class="pill">' + ((S.deco && S.deco.length) || 0) + ' 件</span></div>' +
+        (list ? '<div class="fun-row wrap">' + list + '</div>' : '<div class="mini-note">还没有装饰，去商店挑一件吧。</div>') +
+        '<div class="mini-note">收起抽屉后，在房间里长按装饰约 0.3 秒即可拖动位置；短按仍会互动。</div>' +
+        '<div class="fun-row"><button class="btn ghost small" type="button" data-closehome="1">收起并布置</button></div></div>';
+    }
+  }
+  function openHomeSheet(pane) {
+    var sh = $('homeSheet');
+    if (!sh) return;
+    homeSheetTab = pane || 'care';
+    sh.hidden = false;
+    document.querySelectorAll('#homeSheetTabs [data-homesheet]').forEach(function (b) {
+      b.classList.toggle('active', b.getAttribute('data-homesheet') === homeSheetTab);
+    });
+    document.querySelectorAll('#homeSheet [data-homepane]').forEach(function (p) {
+      p.hidden = p.getAttribute('data-homepane') !== homeSheetTab;
+    });
+    refreshHomeSheetDynamic();
+  }
+  function closeHomeSheet() {
+    var sh = $('homeSheet');
+    if (sh) sh.hidden = true;
+  }
   function paint() {
     if (!S) return;
     var li = levelInfo(S.exp);
@@ -5414,6 +5465,15 @@
       var card = bar.closest('.stat');
       if (card) card.classList.toggle('alert', v < 22);
     });
+    var hc = $('homeCatName'); if (hc) { var ac = catById(S.activeCat); hc.textContent = ac ? (ac.emoji + ' ' + ac.name) : '🐱 咪咪'; }
+    var hst = $('homeStageTag'); if (hst) hst.textContent = st.name;
+    var hlv = $('homeLvText'); if (hlv) hlv.textContent = li.lv;
+    var haff = $('homeAffLv'); if (haff) haff.textContent = affLevel((S.affinity && S.affinity[S.activeCat]) || 0);
+    [['sat', 'homeRingSat', 'homeMiniSat'], ['mood', 'homeRingMood', 'homeMiniMood'], ['clean', 'homeRingClean', 'homeMiniClean'], ['energy', 'homeRingEnergy', 'homeMiniEnergy'], ['health', 'homeRingHealth', 'homeMiniHealth']].forEach(function (m) {
+      var ring = $(m[1]); if (ring) ring.style.setProperty('--v', clamp(S[m[0]], 0, 100).toFixed(1));
+      var txt = $(m[2]); if (txt) txt.textContent = Math.round(S[m[0]]) + '%';
+    });
+    var hsEl = $('homeSheet'); if (hsEl && !hsEl.hidden) refreshHomeSheetDynamic();
 
     // 装饰
     var dk = S.deco.join(',');
@@ -5438,7 +5498,7 @@
     el.stage.classList.toggle('exped', away);
 
     // 按钮可用性
-    (el.actBtns || document.querySelectorAll('.act')).forEach(function (b) {
+    (el.actBtns || document.querySelectorAll('.act, .room-act')).forEach(function (b) {
       var a = b.getAttribute('data-act');
       var off = away;
       if (!off) {
@@ -5448,7 +5508,7 @@
       }
       b.classList.toggle('off', off);
       b.classList.toggle('sleeping', a === 'sleep' && S.asleep);
-      if (a === 'sleep') b.querySelector('.act-t').textContent = S.asleep ? '叫醒' : '睡觉';
+      var actLabel = b.querySelector('.act-t'); if (a === 'sleep' && actLabel) actLabel.textContent = S.asleep ? '叫醒' : '睡觉';
     });
 
     // 睡眠恢复进度
@@ -6152,6 +6212,7 @@
     var need = TAB_UNLOCK[name];
     if (need && !isUnlocked(need)) { toast('🔒 达到 Lv.' + unlockLv(need) + ' 解锁「' + unlockDef(need).name + '」'); if (name === 'explore') activeAdvSeg = 'explore'; if (name === 'fun') activeFunSeg = 'work'; return; }
     if (name === 'explore' && activeAdvSeg === 'challenge' && !isUnlocked('challenge')) activeAdvSeg = 'explore';
+    if (name !== 'home') closeHomeSheet();
     currentTab = name;
     document.querySelectorAll('.tab').forEach(function (b) {
       b.classList.toggle('active', b.getAttribute('data-tab') === name);
@@ -7015,11 +7076,22 @@
     el.signBtn.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSignSheet(); } });
     el.miniBtn.addEventListener('click', mgOpen);
     el.onlineBtn.addEventListener('click', claimOnline);
-    document.querySelectorAll('.act').forEach(function (b) {
+    document.querySelectorAll('.act, .room-act').forEach(function (b) {
       b.addEventListener('click', function () {
         var a = b.getAttribute('data-act');
         if (ACTIONS[a]) { ACTIONS[a](); save(); refreshCurrent(); }
       });
+    });
+    document.querySelectorAll('#homeHud [data-homesheet], #homeDrawerBtn[data-homesheet]').forEach(function (b) {
+      b.addEventListener('click', function (e) { e.preventDefault(); openHomeSheet(b.getAttribute('data-homesheet')); });
+    });
+    var homeSheetEl = $('homeSheet');
+    if (homeSheetEl) homeSheetEl.addEventListener('click', function (e) {
+      if (!e.target.closest) return;
+      var closeBtn = e.target.closest('[data-closehome]');
+      if (closeBtn) { closeHomeSheet(); return; }
+      var tabBtn = e.target.closest('#homeSheetTabs [data-homesheet]');
+      if (tabBtn) openHomeSheet(tabBtn.getAttribute('data-homesheet'));
     });
 
     // 标签页
@@ -7033,6 +7105,7 @@
     var nsBtn = $('nextStep');
     if (nsBtn) nsBtn.addEventListener('click', function () {
       var ns = nextStepAdvice();
+      closeHomeSheet();
       if (ns.target === 'rebirth') { activeFunSeg = 'rebirth'; switchTab('fun'); }
       else if (ns.target === 'work') { activeFunSeg = 'work'; switchTab('fun'); }
       else if (ns.target === 'challenge') { switchTab('challenge'); }

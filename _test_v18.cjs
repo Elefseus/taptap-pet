@@ -83,12 +83,12 @@ const pageTests = `(async function () {
     var setBtn2 = document.getElementById('setBtn'); if (setBtn2) setBtn2.click();
     await sleep(40);
     var vlText = (document.getElementById('setBody') || {}).textContent || '';
-    ok('settings shows version log entry and v1.25.2', vlText.indexOf('版本更新日志') >= 0 && vlText.indexOf('v1.25.2') >= 0);
+    ok('settings shows version log entry and v1.26', vlText.indexOf('版本更新日志') >= 0 && vlText.indexOf('v1.26') >= 0);
     var vlBtn = document.getElementById('setVersionLog'); if (vlBtn) vlBtn.click();
     await sleep(50);
     var vsh = document.getElementById('versionSheet');
     var vtxt = vsh ? vsh.textContent : '';
-    ok('version sheet opens with all versions', !!vsh && !vsh.hidden && vsh.querySelectorAll('.fun-card').length >= 10 && vtxt.indexOf('v1.0') >= 0 && vtxt.indexOf('v1.25.2') >= 0 && vtxt.indexOf('当前') >= 0);
+    ok('version sheet opens with all versions', !!vsh && !vsh.hidden && vsh.querySelectorAll('.fun-card').length >= 10 && vtxt.indexOf('v1.0') >= 0 && vtxt.indexOf('v1.26') >= 0 && vtxt.indexOf('当前') >= 0);
     ok('version log contains history entries', vtxt.indexOf('首次发布') >= 0 && vtxt.indexOf('长线体验大修') >= 0 && vtxt.indexOf('金色小鱼与放置深度') >= 0);
     if (vsh) { var vc = document.getElementById('versionClose'); if (vc) vc.click(); }
     var setClose2 = document.getElementById('setClose'); if (setClose2) setClose2.click();
@@ -808,6 +808,28 @@ const pageTests = `(async function () {
     ok('workshop sub-tab stays locked before Lv.8', !!workList3 && workList3.hidden && !!shopPane3 && !shopPane3.hidden);
     st = fresh(function (s) { s.exp = D.newExpForLevel(10); });
     ok('facilities unlock only after workshop unlock', D.producerUnlocked(D.producerById('scratch')) === true && D.producerUnlocked(D.producerById('fishshop')) === true);
+
+    st = fresh(function (s) { s.exp = D.newExpForLevel(10); s.sat = 40; s.coins = 100; s.asleep = false; });
+    ok('home HUD, rings, hotspots and drawer are present', !!document.getElementById('homeHud') && document.querySelectorAll('#homeRings .hud-ring').length === 5 && document.querySelectorAll('.room-act').length === 4 && document.getElementById('homeSheet').hidden === true);
+    var hudBtn = document.querySelector('#homeHud [data-homesheet="status"]'); if (hudBtn) hudBtn.click();
+    await sleep(30);
+    var hsEl = document.getElementById('homeSheet');
+    ok('home drawer opens on status pane', !!hsEl && !hsEl.hidden && document.querySelector('#homeSheet [data-homepane="status"]').hidden === false && /亲密/.test((document.getElementById('homeStatusDetail') || {}).textContent || ''));
+    var diaryTab = document.querySelector('#homeSheetTabs [data-homesheet="diary"]'); if (diaryTab) diaryTab.click();
+    await sleep(20);
+    ok('home drawer tabs switch panes', document.querySelector('#homeSheet [data-homepane="diary"]').hidden === false && document.querySelector('#homeSheet [data-homepane="status"]').hidden === true);
+    var decorTab = document.querySelector('#homeSheetTabs [data-homesheet="decor"]'); if (decorTab) decorTab.click();
+    await sleep(20);
+    ok('home decor pane renders owned decorations', /我的布置/.test((document.getElementById('homeDecorInfo') || {}).textContent || ''));
+    var todayTab = document.querySelector('#homeSheetTabs [data-homesheet="today"]'); if (todayTab) todayTab.click();
+    await sleep(20);
+    ok('home today pane holds sign-in, gift and mini-game', document.querySelector('#homeSheet [data-homepane="today"]').hidden === false && !!document.getElementById('onlineBtn') && !!document.getElementById('signBtn') && !!document.getElementById('miniBtn'));
+    var closeHomeBtn = document.querySelector('#homeSheet [data-closehome]'); if (closeHomeBtn) closeHomeBtn.click();
+    await sleep(20);
+    ok('home drawer closes', hsEl.hidden === true);
+    var roomFeed = document.querySelector('.room-act[data-act="feed"]'); if (roomFeed) roomFeed.click();
+    await sleep(30);
+    ok('room hotspot feeds the cat', D.getState().sat > 40, 'sat=' + D.getState().sat);
 
     var setBtnP = document.getElementById('setBtn'); if (setBtnP) setBtnP.click();
     await sleep(20);

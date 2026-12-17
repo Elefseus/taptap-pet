@@ -37,6 +37,16 @@
 
     <!-- 小屋 -->
     <section class="view active" id="view-home">
+      <div class="home-hud" id="homeHud">
+        <div class="hud-topline"><span class="hud-title">🐾 猫猫状态</span><span class="hud-sub">亲密 Lv.<span id="homeAffLv">0</span> · Lv.<span id="homeLvText">1</span></span><button class="hud-detail" type="button" data-homesheet="status">详情 ›</button></div>
+        <div class="hud-rings" id="homeRings">
+          <button type="button" class="hud-ring" data-k="sat" data-homesheet="status"><i id="homeRingSat"></i><span>🍚</span><em id="homeMiniSat">0%</em></button>
+          <button type="button" class="hud-ring" data-k="mood" data-homesheet="status"><i id="homeRingMood"></i><span>💛</span><em id="homeMiniMood">0%</em></button>
+          <button type="button" class="hud-ring" data-k="clean" data-homesheet="status"><i id="homeRingClean"></i><span>🧼</span><em id="homeMiniClean">0%</em></button>
+          <button type="button" class="hud-ring" data-k="energy" data-homesheet="status"><i id="homeRingEnergy"></i><span>⚡</span><em id="homeMiniEnergy">0%</em></button>
+          <button type="button" class="hud-ring" data-k="health" data-homesheet="status"><i id="homeRingHealth"></i><span>❤️</span><em id="homeMiniHealth">0%</em></button>
+        </div>
+      </div>
       <main class="stage" id="stage">
         <div class="wall-deco wall-deco-a"></div>
         <div class="wall-deco wall-deco-b"></div>
@@ -138,16 +148,27 @@
           <div class="sleep-eta" id="sleepEta"></div>
         </div>
 
-        <div class="online-badge" id="onlineBtn" role="button" tabindex="0">🎁 03:00</div>
-
-        <div class="sign-badge play-badge" id="miniBtn" role="button" tabindex="0">
-          🎮 接小鱼
-        </div>
-        <div class="sign-badge" id="signBtn" role="button" tabindex="0">
-          <span class="dot"></span>每日签到
-        </div>
+        <button class="room-act room-feed" type="button" data-act="feed" title="点食盆喂食（花费 5 金币）">🍖<small>喂食</small></button>
+        <button class="room-act room-play" type="button" data-act="play" title="点玩具玩耍（获得 3 金币）">🎾<small>玩耍</small></button>
+        <button class="room-act room-bath" type="button" data-act="bath" title="点浴缸洗澡（花费 2 金币）">🛁<small>洗澡</small></button>
+        <button class="room-act room-sleep" type="button" data-act="sleep" title="点猫窝睡觉">🌙<small>睡觉</small></button>
       </main>
 
+      <button class="home-drawer-btn" id="homeDrawerBtn" type="button" data-homesheet="care" aria-label="打开小屋详情"><span>⌃ 小屋详情</span><small>照料 · 状态 · 日记 · 布置</small></button>
+
+      <div class="home-sheet" id="homeSheet" hidden>
+        <div class="home-sheet-mask" data-closehome="1"></div>
+        <div class="home-sheet-panel">
+          <div class="home-sheet-head"><b>🏠 小屋</b><button class="btn ghost small" type="button" data-closehome="1">收起</button></div>
+          <div class="home-sheet-tabs" id="homeSheetTabs">
+            <button type="button" class="seg-btn active" data-homesheet="care">照料</button>
+            <button type="button" class="seg-btn" data-homesheet="status">状态</button>
+            <button type="button" class="seg-btn" data-homesheet="diary">日记</button>
+            <button type="button" class="seg-btn" data-homesheet="decor">布置</button>
+            <button type="button" class="seg-btn" data-homesheet="today">今日</button>
+          </div>
+          <div class="home-sheet-body">
+            <div class="home-pane" data-homepane="care">
       <section class="stats" id="stats">
         <div class="stat" data-k="sat">
           <div class="stat-ico">🍚</div>
@@ -170,6 +191,24 @@
           <div class="stat-body"><div class="stat-top"><b>健康</b><span id="healthNum">0%</span></div><div class="bar"><i id="healthBar"></i></div></div>
         </div>
       </section>
+              <button class="next-step" id="nextStep" type="button" title="下一步建议"><span id="nextStepIco">🎯</span><span id="nextStepText">正在想下一步…</span><span class="next-step-arrow">›</span></button>
+              <p class="hint" id="hint">点一点猫咪，它会更黏你</p>
+              <div class="mini-note">💡 也可以直接点房间里的食盆、玩具、浴缸和猫窝来照料猫猫。</div>
+            </div>
+            <div class="home-pane" data-homepane="status" hidden><div id="homeStatusDetail"></div></div>
+            <div class="home-pane" data-homepane="diary" hidden><div id="homeDiary"></div></div>
+            <div class="home-pane" data-homepane="decor" hidden><div id="homeDecorInfo"></div></div>
+            <div class="home-pane" data-homepane="today" hidden>
+              <div class="home-today-list">
+                <button class="home-today-btn" id="onlineBtn" type="button">🎁 03:00</button>
+                <button class="home-today-btn" id="signBtn" type="button"><span class="dot"></span>每日签到</button>
+                <button class="home-today-btn" id="miniBtn" type="button">🎮 接小鱼</button>
+              </div>
+              <div class="mini-note" style="margin-top:8px">签到、在线礼盒和小游戏都收在这里；每日 0 点刷新。</div>
+            </div>
+          </div>
+        </div>
+      </div>
 
       <nav class="actions">
         <button class="act" data-act="feed" title="花费 5 金币，恢复饱食度"><span class="act-ico">🍖</span><span class="act-t">喂食</span><span class="act-c">◉−5</span></button>
@@ -177,10 +216,6 @@
         <button class="act" data-act="bath" title="花费 2 金币，恢复清洁度"><span class="act-ico">🛁</span><span class="act-t">洗澡</span><span class="act-c">◉−2</span></button>
         <button class="act" data-act="sleep" title="睡觉恢复精力"><span class="act-ico">🌙</span><span class="act-t">睡觉</span><span class="act-c">—</span></button>
       </nav>
-
-      <button class="next-step" id="nextStep" type="button" title="下一步建议"><span id="nextStepIco">🎯</span><span id="nextStepText">正在想下一步…</span><span class="next-step-arrow">›</span></button>
-
-      <p class="hint" id="hint">点一点猫咪，它会更黏你</p>
     </section>
 
     <!-- 工坊 / 转生 / 乐园 -->
