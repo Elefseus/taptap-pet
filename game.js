@@ -626,8 +626,15 @@
   ];
 
   /* ---------------- 版本更新日志 ---------------- */
-  var GAME_VERSION = 'v1.23';
+  var GAME_VERSION = 'v1.24';
   var VERSION_LOG = [
+    { version: 'v1.24', date: '2026-12-17', title: '冒险重构：远征路线图与局内祝福', changes: [
+      '探险页新增「远征」肉鸽路线玩法：每局 6 层（5 次路线选择 + 最终首领），路线节点包含战斗、精英、事件、营地和宝箱。',
+      '每支远征队由队长 + 最多 2 只支援猫组成（共 3 只），职业会影响事件判定、体力、战力和奖励；装备、转生与工坊战力继续生效。',
+      '战斗节点复用猫猫挑战的公式自动结算；击败精英/首领会掉落装备；获胜后有概率三选一获得局内祝福（利爪/强健/铁壁/迅捷/回春）。',
+      '远征失败或提前撤离会保留 50% 资源；成功通关会记录区域通关次数并写入猫猫日记。',
+      '原有限时探险保留为「一键派遣」放置模式，支持离线计时；远征进行中不能同时一键派遣。'
+    ] },
     { version: 'v1.23', date: '2026-12-16', title: '体验修复：祝福自动选择、装饰拖动与工坊按钮刷新', changes: [
       '挑战祝福 15 秒未选择会自动随机选择，并显示倒计时。',
       '房间装饰支持长按拖动调整位置，位置随存档保存。',
@@ -1161,6 +1168,8 @@
       daily: { date: '', counters: {}, tasks: [] },
       achievements: {},
       exped: null,
+      expedRun: null,
+      zoneClears: {},
       expedCat: '',
       bestGame: 0,
       log: [],
@@ -1333,6 +1342,8 @@
     if (!o.autoToggles || typeof o.autoToggles !== 'object') o.autoToggles = {};
     if (!o.trials || typeof o.trials !== 'object') o.trials = {};
     if (!o.prodAcc || typeof o.prodAcc !== 'object') o.prodAcc = { coins: 0, exp: 0, fish: 0 };
+    if (!o.zoneClears || typeof o.zoneClears !== 'object') o.zoneClears = {};
+    if (o.expedRun && (typeof o.expedRun !== 'object' || !Array.isArray(o.expedRun.map) || !Array.isArray(o.expedRun.squad))) o.expedRun = null;
     if (o.exped && typeof o.exped === 'object') {
       if (!Array.isArray(o.exped.eventTimes)) o.exped.eventTimes = [];
       if (typeof o.exped.eventIdx !== 'number') o.exped.eventIdx = 0;
@@ -2923,6 +2934,7 @@
   function dispatch(zoneId) {
     var z = zoneById(zoneId);
     if (!z) return;
+    if (S.expedRun && !S.expedRun.done) { toast('远征进行中，先完成或撤离当前远征'); return; }
     var err = canDispatch(z);
     if (err) { toast(err); say(err); return; }
     var cid = expedCatPick();
@@ -3753,6 +3765,308 @@
     arr.forEach(function (id) { if (CAT_PROFESSION[id] && CAT_PROFESSION[id] === CAT_PROFESSION[leader]) bonus += 0.05; });
     return Math.min(0.20, bonus);
   }
+
+  var EXPED_NODE_META = {
+    battle: { name: '战斗', ico: '⚔️', desc: '普通战斗，获得资源' },
+    elite: { name: '精英', ico: '💀', desc: '强敌，奖励更高并掉落装备' },
+    event: { name: '事件', ico: '❓', desc: '一次选择，可能获得奖励或损失体力' },
+    camp: { name: '营地', ico: '⛺', desc: '休整恢复体力，或整备获得祝福' },
+    chest: { name: '宝箱', ico: '🎁', desc: '打开获得额外奖励' },
+    boss: { name: '首领', ico: '👑', desc: '区域首领，击败后完成远征' }
+  };
+  var EXPED_RUN_EVENTS = [
+    { id: 'wanderer', ico: '🐾', title: '受伤的流浪猫', text: '路边有一只小猫蜷缩着。队伍停下来看着你，等你决定。', options: [
+      { text: '分它一点食物（恢复 15% 体力）', run: function (run) { run.hp = Math.min(expedRunMaxHp(run), run.hp + Math.round(expedRunMaxHp(run) * 0.15)); return '小猫蹭了蹭你，猫猫队伍恢复了一些体力。'; } },
+      { text: '请探险/学者猫寻找线索', run: function (run) { if (expedSquadHasProfession('explorer') || expedSquadHasProfession('scholar')) { run.rewards.dust += 12 + run.layer * 4; run.rewards.exp += 20 + run.layer * 10; return '队伍在旧箱子旁找到了一些装备粉尘和经验。'; } run.hp = Math.max(1, run.hp - Math.round(expedRunMaxHp(run) * 0.10)); return '线索断了，还消耗了一些体力。'; } }
+    ] },
+    { id: 'ruins', ico: '🏚️', title: '废弃小屋', text: '一座半塌的小屋里似乎还留着些东西，但也可能藏着麻烦。', options: [
+      { text: '进去搜刮（探险猫更容易成功）', run: function (run) { if (expedSquadHasProfession('explorer')) { run.rewards.coins += 80 + run.layer * 30; return '探险猫轻巧地翻出了几枚金币。'; } run.hp = Math.max(1, run.hp - Math.round(expedRunMaxHp(run) * 0.12)); return '地板突然塌了，队伍狼狈地退了出来。'; } },
+      { text: '谨慎离开（恢复 8% 体力）', run: function (run) { run.hp = Math.min(expedRunMaxHp(run), run.hp + Math.round(expedRunMaxHp(run) * 0.08)); return '你们在屋外歇了一会儿，体力稍有恢复。'; } }
+    ] },
+    { id: 'peddler', ico: '🧳', title: '旅行商人', text: '一位背着大包小包的旅行商人想和你们交换些东西。', options: [
+      { text: '用体力换一份旅途补给（少量粉尘）', run: function (run) { run.hp = Math.max(1, run.hp - Math.round(expedRunMaxHp(run) * 0.08)); run.rewards.dust += 10 + run.layer * 3; return '商人塞给你们一小袋装备粉尘。'; } },
+      { text: '听他讲旅途见闻（获得少量金币）', run: function (run) { run.rewards.coins += 60 + run.layer * 25; return '故事很长，但商人临走时留下了一点金币。'; } }
+    ] }
+  ];
+  function expedSquadHasProfession(prof) {
+    var run = S.expedRun;
+    if (!run || !Array.isArray(run.squad)) return false;
+    return run.squad.some(function (id) { return CAT_PROFESSION[id] === prof; });
+  }
+  function expedRunBuffCount(run, id) {
+    return run && Array.isArray(run.buffs) ? run.buffs.filter(function (x) { return x === id; }).length : 0;
+  }
+  function expedRunMaxHp(run) {
+    var base = run && run.baseHp ? run.baseHp : 100;
+    return Math.max(50, Math.round(base * (1 + 0.15 * expedRunBuffCount(run, 'vitality'))));
+  }
+  function expedRunPower(run) {
+    var squadBonus = 1 + 0.05 * Math.max(0, ((run && run.squad) ? run.squad.length : 1) - 1);
+    return Math.round(combatPower() * (1 + 0.10 * expedRunBuffCount(run, 'power')) * squadBonus * (1 + weeklyFocusBonus('challenge') * 0.5));
+  }
+  function expedZoneIndex(zoneId) {
+    for (var i = 0; i < ZONES.length; i++) if (ZONES[i].id === zoneId) return i;
+    return 0;
+  }
+  function expedBattleStage(run, node) {
+    var stage = Math.floor(levelInfo(S.exp).lv * 0.8) + expedZoneIndex(run.zone) * 5 + (run.layer || 0) * 3 + 2;
+    if (node && node.type === 'boss') stage += 4;
+    if (node && node.type === 'elite') stage += 2;
+    return Math.max(1, stage);
+  }
+  function generateExpedMap(zoneId) {
+    var layers = [];
+    for (var i = 0; i < 6; i++) {
+      if (i === 5) { layers.push([{ type: 'boss', id: zoneId + '-boss' }]); break; }
+      var pool = ['battle', 'event', 'camp', 'chest'];
+      if (i >= 2) pool.push('elite');
+      var count = i === 0 ? 2 : (Math.random() < 0.45 ? 3 : 2);
+      var opts = [];
+      if (i === 0) opts.push('battle');
+      while (opts.length < count) {
+        var t = pool[Math.floor(Math.random() * pool.length)];
+        if (opts.indexOf(t) >= 0) continue;
+        opts.push(t);
+      }
+      if (i === 4 && opts.indexOf('camp') < 0 && opts.indexOf('chest') < 0) opts[0] = Math.random() < 0.5 ? 'camp' : 'chest';
+      layers.push(opts.map(function (type, idx) { return { type: type, id: zoneId + '-' + i + '-' + idx }; }));
+    }
+    return layers;
+  }
+  function startExpedRun(zoneId) {
+    if (!isUnlocked('explore')) { toast('达到 Lv.' + unlockLv('explore') + ' 解锁探险'); return; }
+    var z = zoneById(zoneId);
+    if (!z) return;
+    if (levelInfo(S.exp).lv < z.minLv) { toast('达到 Lv.' + z.minLv + ' 解锁'); return; }
+    if (S.exped) { toast('当前有一键派遣正在进行，先等待或召回后再开始远征'); return; }
+    if (S.expedRun && !S.expedRun.done) { toast('当前远征还没结束'); return; }
+    var leader = expedCatPick();
+    var squad = [leader].concat(validExpedSquad()).filter(function (id, idx, arr) { return arr.indexOf(id) === idx; }).slice(0, 3);
+    var healerCount = squad.filter(function (id) { return CAT_PROFESSION[id] === 'healer'; }).length;
+    var baseHp = Math.round(challengeCatHp() * (1 + 0.08 * Math.max(0, squad.length - 1)) * (1 + 0.04 * healerCount));
+    S.expedRun = {
+      zone: z.id, squad: squad, layer: 0, map: generateExpedMap(z.id),
+      hp: baseHp, baseHp: baseHp, buffs: [], rewards: { coins: 0, exp: 0, fish: 0, dust: 0, gear: 0 },
+      log: [], pending: null, done: false, success: false, startedAt: Date.now()
+    };
+    trackEvent('exped_run_start', { zone: z.id, squad: squad.length });
+    toast('🗺️ 远征开始：' + z.name + ' · ' + squad.length + ' 只猫');
+    save(); renderExplore();
+  }
+  function expedNodeRewards(run, node) {
+    var z = zoneById(run.zone) || { coins: [8, 16], exp: [5, 9], fish: 0.2 };
+    function avg(v) { return Array.isArray(v) ? (v[0] + v[1]) / 2 : (Number(v) || 0); }
+    var mult = node.type === 'boss' ? 2.4 : (node.type === 'elite' ? 1.5 : (node.type === 'chest' ? 0.7 : 0.8));
+    var squadBonus = 1 + 0.05 * Math.max(0, run.squad.length - 1);
+    return {
+      coins: Math.max(1, Math.round(avg(z.coins) * mult * squadBonus)),
+      exp: Math.max(1, Math.round(avg(z.exp) * mult * squadBonus)),
+      fish: z.fish ? Math.max(0, Math.round(Number(z.fish) * (node.type === 'boss' ? 3 : 1) * (1 + (run.layer || 0) * 0.25))) : 0,
+      dust: (node.type === 'boss' ? 10 : (node.type === 'elite' ? 6 : (node.type === 'chest' ? 4 : 2))) + (run.layer || 0),
+      gear: node.type === 'boss' ? 1 : (node.type === 'elite' ? 1 : 0)
+    };
+  }
+  function grantExpedNodeRewards(run, node) {
+    if (!run.rewards) run.rewards = { coins: 0, exp: 0, fish: 0, dust: 0, gear: 0 };
+    var rw = expedNodeRewards(run, node);
+    run.rewards.coins += rw.coins; run.rewards.exp += rw.exp; run.rewards.fish += rw.fish; run.rewards.dust += rw.dust; run.rewards.gear += rw.gear;
+    return rw;
+  }
+  function expedBlessingPool(run) {
+    var counts = {};
+    (run.buffs || []).forEach(function (id) { counts[id] = (counts[id] || 0) + 1; });
+    var pool = CHALLENGE_BLESSINGS.filter(function (b) { return (counts[b.id] || 0) < 3; });
+    var picked = [];
+    while (picked.length < 3 && pool.length) {
+      var idx = Math.floor(Math.random() * pool.length);
+      picked.push(pool.splice(idx, 1)[0].id);
+    }
+    return picked;
+  }
+  function offerExpedBlessing(run) {
+    if (!run || run.done) return;
+    var pool = expedBlessingPool(run);
+    if (!pool.length) { run.pending = null; return; }
+    run.pending = { type: 'blessing', choices: pool };
+  }
+  function advanceExpedRun(run, offer) {
+    run.layer++;
+    if (run.layer >= run.map.length) { settleExpedRun(run, true); return; }
+    if (offer) offerExpedBlessing(run);
+    save(); renderExplore();
+  }
+  function resolveExpedBattle(node) {
+    var run = S.expedRun;
+    if (!run || run.done) return;
+    var stage = expedBattleStage(run, node);
+    var isBoss = node.type === 'boss';
+    var isElite = node.type === 'elite';
+    var maxHp = expedRunMaxHp(run);
+    var power = expedRunPower(run);
+    var gs = challengeGearScore();
+    var enemyHp = Math.round(challengeMaxHp(stage) * (isBoss ? 2.0 : (isElite ? 1.45 : 1)));
+    var enemyAtk = Math.round(challengeEnemyAtk(stage) * (isBoss ? 1.7 : (isElite ? 1.2 : 1)));
+    var taken = Math.max(1, enemyAtk * (1 - gs.def) * (1 - Math.min(0.4, 0.08 * expedRunBuffCount(run, 'guard'))));
+    var regen = maxHp * 0.01 * expedRunBuffCount(run, 'regen');
+    var hp = run.hp > 0 ? Math.min(run.hp, maxHp) : maxHp;
+    var rounds = 0;
+    while (enemyHp > 0 && hp > 0 && rounds < 20) {
+      enemyHp -= power;
+      rounds++;
+      if (enemyHp <= 0) break;
+      hp = Math.max(0, hp - taken);
+      if (regen && hp > 0) hp = Math.min(maxHp, hp + regen);
+    }
+    var meta = EXPED_NODE_META[node.type] || EXPED_NODE_META.battle;
+    if (enemyHp <= 0) {
+      run.hp = Math.max(1, Math.round(hp));
+      var rw = grantExpedNodeRewards(run, node);
+      run.log.push('第 ' + (run.layer + 1) + ' 层 · ' + meta.name + '：胜利，获得金币 +' + rw.coins + '、经验 +' + rw.exp + (rw.gear ? '、装备 +' + rw.gear : ''));
+      if (isBoss) { settleExpedRun(run, true); return; }
+      var offer = isElite || (run.layer + 1) % 2 === 0;
+      advanceExpedRun(run, offer);
+    } else {
+      run.hp = 0;
+      run.log.push('第 ' + (run.layer + 1) + ' 层 · ' + meta.name + '：队伍倒下了，只能带着部分收获撤离。');
+      settleExpedRun(run, false);
+    }
+  }
+  function pickExpedNode(idx) {
+    var run = S.expedRun;
+    if (!run || run.done || run.pending) return;
+    var layerNodes = run.map[run.layer] || [];
+    var node = layerNodes[idx];
+    if (!node) return;
+    if (node.type === 'battle' || node.type === 'elite' || node.type === 'boss') { resolveExpedBattle(node); return; }
+    if (node.type === 'chest') {
+      grantExpedNodeRewards(run, node);
+      if (Math.random() < 0.35) run.rewards.gear = (run.rewards.gear || 0) + 1;
+      run.log.push('第 ' + (run.layer + 1) + ' 层 · 宝箱：找到了一些补给' + (run.rewards.gear ? '和装备' : ''));
+      advanceExpedRun(run, true);
+      return;
+    }
+    if (node.type === 'camp') { run.pending = { type: 'camp' }; save(); renderExplore(); return; }
+    if (node.type === 'event') {
+      var ev = EXPED_RUN_EVENTS[Math.floor(Math.random() * EXPED_RUN_EVENTS.length)];
+      run.pending = { type: 'event', event: ev };
+      save(); renderExplore();
+    }
+  }
+  function resolveExpedEvent(optIdx) {
+    var run = S.expedRun;
+    if (!run || !run.pending || run.pending.type !== 'event') return;
+    var ev = run.pending.event;
+    var opt = ev && ev.options ? ev.options[optIdx] : null;
+    if (!opt) return;
+    var msg = opt.run(run);
+    run.log.push('第 ' + (run.layer + 1) + ' 层 · 事件「' + ev.title + '」：' + msg);
+    run.pending = null;
+    advanceExpedRun(run, false);
+  }
+  function resolveExpedCamp(choice) {
+    var run = S.expedRun;
+    if (!run || !run.pending || run.pending.type !== 'camp') return;
+    run.pending = null;
+    if (choice === 'bless') {
+      run.log.push('第 ' + (run.layer + 1) + ' 层 · 营地：队伍整备完毕，获得一次祝福选择。');
+      advanceExpedRun(run, true);
+    } else {
+      run.hp = Math.min(expedRunMaxHp(run), run.hp + Math.round(expedRunMaxHp(run) * 0.25));
+      run.log.push('第 ' + (run.layer + 1) + ' 层 · 营地：好好休息了一会儿，体力恢复 25%。');
+      advanceExpedRun(run, false);
+    }
+  }
+  function pickExpedBlessing(id) {
+    var run = S.expedRun;
+    if (!run || !run.pending || run.pending.type !== 'blessing') return;
+    if (run.pending.choices.indexOf(id) < 0) return;
+    run.buffs.push(id);
+    run.pending = null;
+    var b = CHALLENGE_BLESSINGS.filter(function (x) { return x.id === id; })[0];
+    run.log.push('获得祝福：' + (b ? b.name : id));
+    save(); renderExplore();
+  }
+  function settleExpedRun(run, success) {
+    if (!run || run.done) return;
+    run.done = true; run.success = !!success;
+    var factor = success ? 1 : 0.5;
+    var coins = Math.floor((run.rewards.coins || 0) * factor);
+    var exp = Math.floor((run.rewards.exp || 0) * factor);
+    var fish = Math.floor((run.rewards.fish || 0) * factor);
+    var dust = Math.floor((run.rewards.dust || 0) * factor);
+    var gearCount = success ? (run.rewards.gear || 0) : 0;
+    if (coins > 0) gainCoins(coins);
+    if (exp > 0) addExp(exp);
+    if (fish > 0) gainFish(fish);
+    if (dust > 0) S.gearDust = (S.gearDust || 0) + dust;
+    var gearMsgs = [];
+    for (var i = 0; i < gearCount; i++) {
+      try { gearMsgs.push(acquireGear(makeGear(0.05 + expedZoneIndex(run.zone) * 0.04))); } catch (e) {}
+    }
+    if (success) {
+      if (!S.zoneClears || typeof S.zoneClears !== 'object') S.zoneClears = {};
+      S.zoneClears[run.zone] = (S.zoneClears[run.zone] || 0) + 1;
+    }
+    run.rewardText = '◉' + fmtNum(coins) + ' · ✨' + fmtNum(exp) + (fish ? ' · 🐟' + fmtNum(fish) : '') + ' · 尘' + fmtNum(dust) + (gearCount ? ' · 装备 ' + gearCount + ' 件' : '');
+    run.gearText = gearMsgs.join('；');
+    var z = zoneById(run.zone) || { name: '区域' };
+    addDiary((success ? '远征「' + z.name + '」成功了，' : '远征「' + z.name + '」提前撤离，') + (success ? '猫猫们带回了不少东西。' : '猫猫们只带回了一部分收获。'));
+    trackEvent('exped_run_end', { zone: run.zone, success: success ? 1 : 0, layer: run.layer, coins: coins, gear: gearCount });
+    toast((success ? '🏆 远征完成：' : '🏳️ 远征撤离：') + run.rewardText);
+    if (success) burst('spark', 14);
+    save(); renderExplore();
+  }
+  function abandonExpedRun() {
+    var run = S.expedRun;
+    if (!run || run.done) return;
+    run.log.push('你决定提前撤离，保留一半收获。');
+    settleExpedRun(run, false);
+  }
+  function expedRunHtml() {
+    var run = S.expedRun;
+    if (!run) return '';
+    var z = zoneById(run.zone) || { name: '未知区域', ico: '🗺️' };
+    var maxHp = expedRunMaxHp(run);
+    var pct = clamp((run.hp || 0) / maxHp * 100, 0, 100).toFixed(1);
+    var squadNames = (run.squad || []).map(function (id) { var c = catById(id); return c ? c.emoji + c.name : id; }).join('、');
+    var buffs = (run.buffs || []).map(function (id) { var b = CHALLENGE_BLESSINGS.filter(function (x) { return x.id === id; })[0]; return b ? b.ico + b.name : id; }).join(' · ') || '无';
+    var html = '<div class="exped-card"><div class="row-title">' + (z.ico || '🗺️') + ' ' + z.name + ' · 远征' + (run.done ? (run.success ? ' · 完成' : ' · 撤离') : ' · 第 ' + Math.min(run.map.length, (run.layer || 0) + 1) + '/' + run.map.length + ' 层') + '</div>';
+    if (run.done) {
+      html += '<div class="exped-desc">' + (run.success ? '🏆 区域首领被击败，远征成功！' : '🏳️ 队伍提前撤离，保留了部分收获。') + '</div>' +
+        '<div class="mini-note">带回：' + run.rewardText + '</div>' + (run.gearText ? '<div class="mini-note">' + run.gearText + '</div>' : '') +
+        '<div class="mini-note">已通关该区域：' + ((S.zoneClears && S.zoneClears[run.zone]) || 0) + ' 次 · 选择下方区域可再次出发</div>' +
+        '<div class="mini-note">' + (run.log || []).slice(-4).map(function (l) { return '· ' + l; }).join('<br>') + '</div></div>';
+      return html;
+    }
+    html += '<div class="exped-desc">队伍：' + squadNames + ' · 战力 ' + fmtNum(expedRunPower(run)) + '</div>' +
+      '<div class="mini-note">体力 ' + fmtNum(run.hp || 0) + ' / ' + fmtNum(maxHp) + '</div>' +
+      '<div class="task-prog"><i style="width:' + pct + '%"></i></div>' +
+      '<div class="mini-note">祝福：' + buffs + ' · 已获得：' + (run.rewards ? ('◉' + fmtNum(run.rewards.coins || 0) + ' ✨' + fmtNum(run.rewards.exp || 0)) : '') + '</div>';
+    if (run.pending) {
+      if (run.pending.type === 'blessing') {
+        html += '<div class="mini-note" style="margin-top:6px;font-weight:800">🎁 选择一个祝福（本轮远征有效）</div><div class="fun-row wrap">' + run.pending.choices.map(function (bid) {
+          var b = CHALLENGE_BLESSINGS.filter(function (x) { return x.id === bid; })[0];
+          return b ? '<button class="btn primary small" data-exped-bless="' + b.id + '">' + b.ico + ' ' + b.name + ' · ' + b.desc + '</button>' : '';
+        }).join('') + '</div>';
+      } else if (run.pending.type === 'camp') {
+        html += '<div class="mini-note" style="margin-top:6px;font-weight:800">⛺ 营地：选择休整方式</div><div class="fun-row wrap"><button class="btn primary small" data-exped-camp="rest">🛌 休整（恢复 25% 体力）</button><button class="btn ghost small" data-exped-camp="bless">🎁 整备（获得祝福）</button></div>';
+      } else if (run.pending.type === 'event') {
+        var ev = run.pending.event;
+        html += '<div class="exped-event" style="margin-top:6px"><div class="row-title">' + ev.ico + ' ' + ev.title + '</div><div class="exped-desc">' + ev.text + '</div><div class="fun-row wrap">' + ev.options.map(function (o, idx) {
+          return '<button class="btn ghost small" data-exped-event="' + idx + '">' + o.text + '</button>';
+        }).join('') + '</div></div>';
+      }
+    } else {
+      var nodes = run.map[run.layer] || [];
+      html += '<div class="mini-note" style="margin-top:6px;font-weight:800">选择下一段路线：</div><div class="fun-row wrap">' + nodes.map(function (node, idx) {
+        var meta = EXPED_NODE_META[node.type] || EXPED_NODE_META.battle;
+        return '<button class="btn ' + (node.type === 'boss' ? 'primary' : 'ghost') + ' small" data-exped-node="' + idx + '">' + meta.ico + ' ' + meta.name + ' · ' + meta.desc + '</button>';
+      }).join('') + '</div>';
+    }
+    html += '<div class="mini-note" style="margin-top:6px">' + (run.log || []).slice(-4).map(function (l) { return '· ' + l; }).join('<br>') + '</div>' +
+      '<div class="fun-row"><button class="btn ghost small" data-abandonrun="1">🏳️ 提前撤离（保留一半奖励）</button></div></div>';
+    return html;
+  }
   function expedCatPickerHtml() {
     var pick = expedCatPick();
     var owned = S.cats.map(function (id) { return catById(id); }).filter(Boolean);
@@ -3819,8 +4133,10 @@
         '<div class="exped-desc" style="margin-top:4px">也可以提前召回：奖励按已过时间比例结算，但不会遇到新猫咪。' + (z.dungeon ? '地牢完成时有机会掉落装备。' : '') + '</div>' +
         evHtml +
         '<div class="fun-row" style="margin-top:8px"><button class="btn ghost small" data-recall="1">⚡ 提前召回</button></div></div>';
+    } else if (S.expedRun && !S.expedRun.done) {
+      box.innerHTML = expedRunHtml();
     } else {
-      box.innerHTML = expedCatPickerHtml();
+      box.innerHTML = (S.expedRun && S.expedRun.done ? expedRunHtml() : '') + expedCatPickerHtml();
     }
     var li = levelInfo(S.exp).lv;
     var html = ZONES.map(function (z) {
@@ -3828,8 +4144,8 @@
       var going = S.exped && S.exped.zone === z.id;
       var btn;
       if (locked) btn = '<span class="pill gray">Lv.' + z.minLv + ' 解锁</span>';
-      else if (S.exped) btn = '<button class="btn ghost off" disabled>探险中</button>';
-      else btn = '<button class="btn primary" data-go="' + z.id + '">出发</button>';
+      else if (S.exped || (S.expedRun && !S.expedRun.done)) btn = '<span class="pill gray">' + (S.exped ? '派遣中' : '远征中') + '</span>';
+      else btn = '<div style="display:flex;flex-direction:column;gap:4px"><button class="btn primary small" data-startrun="' + z.id + '">🗺️ 开始远征</button><button class="btn ghost small" data-go="' + z.id + '">⚡ 一键派遣</button></div>';
       var catTxt = (z.cats && z.cats.length ? ' · 可能遇见：' + z.cats.map(function (id) { return catById(id).name; }).join('、') : '') + (z.dungeon ? ' · 🏰 地牢 · 掉落装备' : '');
       return '<div class="zone-card' + (locked ? ' locked' : '') + '"><div class="zone-ico">' + z.ico + '</div>' +
         '<div class="row-main"><div class="zone-name">' + z.name + '<span class="pill">' + fmtMins(z.mins) + '</span>' + (going ? '<span class="pill good">进行中</span>' : '') + '</div>' +
@@ -6556,7 +6872,7 @@
     // 面板按钮（事件委托）
     var views = $('views');
     if (views) views.addEventListener('click', function (e) {
-      var t = e.target.closest('[data-go],[data-expedcat],[data-claimtask],[data-claimach],[data-claimquest],[data-claimweekly],[data-claimrun],[data-buyup],[data-buydeco],[data-buycat],[data-setcat],[data-spin],[data-gacha],[data-buyprod],[data-buytick],[data-rebirth],[data-buyrebirth],[data-trial],[data-abandon],[data-recall],[data-autotoggle],[data-autobu],[data-autobuymode],[data-buystar],[data-picklineage],[data-star],[data-expedchoice],[data-quarry],[data-reforge],[data-equipgear],[data-shattergear],[data-policy],[data-claimalltask],[data-claimallach],[data-claimreturn],[data-seasonclaim],[data-dexclaim],[data-order],[data-supportcat],[data-gearsave],[data-gearapply],[data-gearlock],[data-shatterlow],[data-gearfilter],[data-jumpclaim],[data-blessing],[data-catskill],[data-cafe],[data-chapterclaim],[data-catstory],[data-dailypick],[data-weeklypick],[data-expedroute],[data-expedsquad],[data-sharecard],[data-addfriend]');
+      var t = e.target.closest('[data-go],[data-expedcat],[data-claimtask],[data-claimach],[data-claimquest],[data-claimweekly],[data-claimrun],[data-buyup],[data-buydeco],[data-buycat],[data-setcat],[data-spin],[data-gacha],[data-buyprod],[data-buytick],[data-rebirth],[data-buyrebirth],[data-trial],[data-abandon],[data-recall],[data-autotoggle],[data-autobu],[data-autobuymode],[data-buystar],[data-picklineage],[data-star],[data-expedchoice],[data-quarry],[data-reforge],[data-equipgear],[data-shattergear],[data-policy],[data-claimalltask],[data-claimallach],[data-claimreturn],[data-seasonclaim],[data-dexclaim],[data-order],[data-supportcat],[data-gearsave],[data-gearapply],[data-gearlock],[data-shatterlow],[data-gearfilter],[data-jumpclaim],[data-blessing],[data-catskill],[data-cafe],[data-chapterclaim],[data-catstory],[data-dailypick],[data-weeklypick],[data-expedroute],[data-expedsquad],[data-startrun],[data-exped-node],[data-exped-bless],[data-exped-event],[data-exped-camp],[data-abandonrun],[data-sharecard],[data-addfriend]');
       if (!t) return;
       if (t.hasAttribute('data-policy')) { setPolicy(t.getAttribute('data-policy')); return; }
       if (t.hasAttribute('data-claimalltask')) { claimAllTasks(); return; }
@@ -6624,6 +6940,12 @@
       else if ((v = t.getAttribute('data-weeklypick'))) chooseWeeklyFocus(v);
       else if ((v = t.getAttribute('data-expedroute'))) setExpedRoute(v);
       else if ((v = t.getAttribute('data-expedsquad'))) toggleExpedSquad(v);
+      else if ((v = t.getAttribute('data-startrun'))) startExpedRun(v);
+      else if ((v = t.getAttribute('data-exped-node')) !== null) pickExpedNode(parseInt(v, 10));
+      else if ((v = t.getAttribute('data-exped-bless'))) pickExpedBlessing(v);
+      else if ((v = t.getAttribute('data-exped-event')) !== null) resolveExpedEvent(parseInt(v, 10));
+      else if ((v = t.getAttribute('data-exped-camp'))) resolveExpedCamp(v);
+      else if (t.hasAttribute('data-abandonrun')) abandonExpedRun();
       else if (t.hasAttribute('data-sharecard')) copyMyShareCard();
       else if (t.hasAttribute('data-addfriend')) addFriendCard();
     });
@@ -6864,6 +7186,7 @@
       dailyFocusId: dailyFocusId, chooseDailyFocus: chooseDailyFocus, weeklyFocusId: weeklyFocusId, chooseWeeklyFocus: chooseWeeklyFocus,
       cafeRewardFor: cafeRewardFor, claimCafe: claimCafe, maybeAddDiary: maybeAddDiary, addDiary: addDiary,
       setExpedRoute: setExpedRoute, toggleExpedSquad: toggleExpedSquad, validExpedSquad: validExpedSquad, expedSquadBonus: expedSquadBonus,
+      startExpedRun: startExpedRun, pickExpedNode: pickExpedNode, resolveExpedBattle: resolveExpedBattle, pickExpedBlessing: pickExpedBlessing, resolveExpedEvent: resolveExpedEvent, resolveExpedCamp: resolveExpedCamp, abandonExpedRun: abandonExpedRun, offerExpedBlessing: offerExpedBlessing, expedRunHtml: expedRunHtml, generateExpedMap: generateExpedMap,
       encodeShare: encodeShare, decodeShare: decodeShare, myShareCard: myShareCard, challengeBoardHtml: challengeBoardHtml,
       get gearFilter() { return gearFilter; }, get lastCloudStatusText() { return lastCloudStatusText; },
       getTabLockOwner: function () { return tabLockOwner; }, acquireTabLock: acquireTabLock, getTabId: function () { return TAB_ID; }, getSettings: function () { return SET; }

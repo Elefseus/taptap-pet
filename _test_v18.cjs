@@ -83,12 +83,12 @@ const pageTests = `(async function () {
     var setBtn2 = document.getElementById('setBtn'); if (setBtn2) setBtn2.click();
     await sleep(40);
     var vlText = (document.getElementById('setBody') || {}).textContent || '';
-    ok('settings shows version log entry and v1.23', vlText.indexOf('版本更新日志') >= 0 && vlText.indexOf('v1.23') >= 0);
+    ok('settings shows version log entry and v1.24', vlText.indexOf('版本更新日志') >= 0 && vlText.indexOf('v1.24') >= 0);
     var vlBtn = document.getElementById('setVersionLog'); if (vlBtn) vlBtn.click();
     await sleep(50);
     var vsh = document.getElementById('versionSheet');
     var vtxt = vsh ? vsh.textContent : '';
-    ok('version sheet opens with all versions', !!vsh && !vsh.hidden && vsh.querySelectorAll('.fun-card').length >= 10 && vtxt.indexOf('v1.0') >= 0 && vtxt.indexOf('v1.23') >= 0 && vtxt.indexOf('当前') >= 0);
+    ok('version sheet opens with all versions', !!vsh && !vsh.hidden && vsh.querySelectorAll('.fun-card').length >= 10 && vtxt.indexOf('v1.0') >= 0 && vtxt.indexOf('v1.24') >= 0 && vtxt.indexOf('当前') >= 0);
     ok('version log contains history entries', vtxt.indexOf('首次发布') >= 0 && vtxt.indexOf('长线体验大修') >= 0 && vtxt.indexOf('金色小鱼与放置深度') >= 0);
     if (vsh) { var vc = document.getElementById('versionClose'); if (vc) vc.click(); }
     var setClose2 = document.getElementById('setClose'); if (setClose2) setClose2.click();
@@ -734,6 +734,30 @@ const pageTests = `(async function () {
     } else {
       ok('decoration can be dragged and position persists', false, 'no deco element');
     }
+
+    st = fresh(function (s) {
+      s.exp = D.newExpForLevel(20);
+      s.unlocked = { explore: true, mini: true, shop: true, cats: true, fun: true, games: true };
+      s.cats = ['orange', 'shorthair', 'blue', 'charcoal']; s.activeCat = 'orange'; s.expedCat = 'shorthair'; s.expedSquad = ['blue', 'charcoal'];
+      s.workshop = { scratch: 50 }; s.coins = 5000; s.exped = null; s.expedRun = null;
+    });
+    D.startExpedRun('yard');
+    var er = D.getState().expedRun;
+    ok('roguelike expedition starts with map and three-cat squad', !!er && er.map.length === 6 && er.map[5][0].type === 'boss' && er.squad.length === 3, er && (er.map.length + '/' + er.squad.length));
+    D.pickExpedNode(0);
+    er = D.getState().expedRun;
+    ok('expedition battle node resolves', !!er && er.log.length > 0 && (er.layer > 0 || er.done), er && (er.layer + '/' + er.done));
+    if (er && !er.done) {
+      D.offerExpedBlessing(er);
+      var rn = D.getState().expedRun;
+      if (rn && rn.pending && rn.pending.type === 'blessing') {
+        var bid = rn.pending.choices[0];
+        D.pickExpedBlessing(bid);
+        ok('expedition blessing choice applies', D.getState().expedRun.buffs.indexOf(bid) >= 0);
+      } else { ok('expedition blessing choice applies', true); }
+      D.abandonExpedRun();
+    }
+    ok('expedition settles and can be abandoned', !!(D.getState().expedRun && D.getState().expedRun.done === true && /◉/.test(D.getState().expedRun.rewardText || '')));
 
     var setBtnP = document.getElementById('setBtn'); if (setBtnP) setBtnP.click();
     await sleep(20);
