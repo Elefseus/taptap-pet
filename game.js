@@ -626,8 +626,12 @@
   ];
 
   /* ---------------- 版本更新日志 ---------------- */
-  var GAME_VERSION = 'v1.25.1';
+  var GAME_VERSION = 'v1.25.2';
   var VERSION_LOG = [
+    { version: 'v1.25.2', date: '2026-12-17', title: '冒险 UI 修复：远征卡片收起与选项换行', changes: [
+      '远征完成、撤离或失败后，不再保留占位的大卡片，立即恢复下方地点选择空间。',
+      '远征路线、祝福、事件、营地和路线选择按钮改为整行自适应高度，长文字自动换行，不再重叠或溢出。'
+    ] },
     { version: 'v1.25.1', date: '2026-12-17', title: '工坊解锁修复：设施不再提前解锁', changes: [
       '工坊设施现在必须先解锁「喵喵工坊」（Lv.8）才会解锁；工坊子页在解锁前保持锁定。',
       '抓抓乐贩卖机调整为 Lv.8 解锁，小鱼干工坊调整为 Lv.10 解锁，避免工坊刚解锁时设施已经提前可用。',
@@ -4061,21 +4065,21 @@
       '<div class="mini-note">祝福：' + buffs + ' · 已获得：' + (run.rewards ? ('◉' + fmtNum(run.rewards.coins || 0) + ' ✨' + fmtNum(run.rewards.exp || 0)) : '') + '</div>';
     if (run.pending) {
       if (run.pending.type === 'blessing') {
-        html += '<div class="mini-note" style="margin-top:6px;font-weight:800">🎁 选择一个祝福（本轮远征有效）</div><div class="fun-row wrap">' + run.pending.choices.map(function (bid) {
+        html += '<div class="mini-note" style="margin-top:6px;font-weight:800">🎁 选择一个祝福（本轮远征有效）</div><div class="fun-row wrap exped-options">' + run.pending.choices.map(function (bid) {
           var b = CHALLENGE_BLESSINGS.filter(function (x) { return x.id === bid; })[0];
           return b ? '<button class="btn primary small" data-exped-bless="' + b.id + '">' + b.ico + ' ' + b.name + ' · ' + b.desc + '</button>' : '';
         }).join('') + '</div>';
       } else if (run.pending.type === 'camp') {
-        html += '<div class="mini-note" style="margin-top:6px;font-weight:800">⛺ 营地：选择休整方式</div><div class="fun-row wrap"><button class="btn primary small" data-exped-camp="rest">🛌 休整（恢复 25% 体力）</button><button class="btn ghost small" data-exped-camp="bless">🎁 整备（获得祝福）</button></div>';
+        html += '<div class="mini-note" style="margin-top:6px;font-weight:800">⛺ 营地：选择休整方式</div><div class="fun-row wrap exped-options"><button class="btn primary small" data-exped-camp="rest">🛌 休整（恢复 25% 体力）</button><button class="btn ghost small" data-exped-camp="bless">🎁 整备（获得祝福）</button></div>';
       } else if (run.pending.type === 'event') {
         var ev = run.pending.event;
-        html += '<div class="exped-event" style="margin-top:6px"><div class="row-title">' + ev.ico + ' ' + ev.title + '</div><div class="exped-desc">' + ev.text + '</div><div class="fun-row wrap">' + ev.options.map(function (o, idx) {
+        html += '<div class="exped-event" style="margin-top:6px"><div class="row-title">' + ev.ico + ' ' + ev.title + '</div><div class="exped-desc">' + ev.text + '</div><div class="fun-row wrap exped-options">' + ev.options.map(function (o, idx) {
           return '<button class="btn ghost small" data-exped-event="' + idx + '">' + o.text + '</button>';
         }).join('') + '</div></div>';
       }
     } else {
       var nodes = run.map[run.layer] || [];
-      html += '<div class="mini-note" style="margin-top:6px;font-weight:800">选择下一段路线：</div><div class="fun-row wrap">' + nodes.map(function (node, idx) {
+      html += '<div class="mini-note" style="margin-top:6px;font-weight:800">选择下一段路线：</div><div class="fun-row wrap exped-options">' + nodes.map(function (node, idx) {
         var meta = EXPED_NODE_META[node.type] || EXPED_NODE_META.battle;
         return '<button class="btn ' + (node.type === 'boss' ? 'primary' : 'ghost') + ' small" data-exped-node="' + idx + '">' + meta.ico + ' ' + meta.name + ' · ' + meta.desc + '</button>';
       }).join('') + '</div>';
@@ -4094,7 +4098,7 @@
         return '<button class="exped-cat-btn' + (on ? ' on' : '') + '" data-expedcat="' + c.id + '"><b>' + c.emoji + ' ' + c.name + '</b><small>' + (c.id === S.activeCat ? '陪伴中' : '空闲') + '</small></button>';
       }).join('') + '</div>' +
       '<div class="mini-note" style="margin-top:6px">🧭 路线选择：稳妥更省时但收益略低，冒险路线更慢但收益更高。</div>' +
-      '<div class="fun-row wrap">' + Object.keys(EXPED_ROUTES).map(function (k) {
+      '<div class="fun-row wrap exped-options">' + Object.keys(EXPED_ROUTES).map(function (k) {
         var r = EXPED_ROUTES[k];
         return '<button class="btn ' + (S.expedRoute === k ? 'primary' : 'ghost') + ' small" data-expedroute="' + k + '">' + r.ico + ' ' + r.name + ' · ' + r.desc + '</button>';
       }).join('') + '</div>' +
@@ -4153,7 +4157,7 @@
     } else if (S.expedRun && !S.expedRun.done) {
       box.innerHTML = expedRunHtml();
     } else {
-      box.innerHTML = (S.expedRun && S.expedRun.done ? expedRunHtml() : '') + expedCatPickerHtml();
+      box.innerHTML = expedCatPickerHtml();
     }
     var li = levelInfo(S.exp).lv;
     var html = ZONES.map(function (z) {

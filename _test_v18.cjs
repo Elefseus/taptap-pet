@@ -83,12 +83,12 @@ const pageTests = `(async function () {
     var setBtn2 = document.getElementById('setBtn'); if (setBtn2) setBtn2.click();
     await sleep(40);
     var vlText = (document.getElementById('setBody') || {}).textContent || '';
-    ok('settings shows version log entry and v1.25.1', vlText.indexOf('版本更新日志') >= 0 && vlText.indexOf('v1.25.1') >= 0);
+    ok('settings shows version log entry and v1.25.2', vlText.indexOf('版本更新日志') >= 0 && vlText.indexOf('v1.25.2') >= 0);
     var vlBtn = document.getElementById('setVersionLog'); if (vlBtn) vlBtn.click();
     await sleep(50);
     var vsh = document.getElementById('versionSheet');
     var vtxt = vsh ? vsh.textContent : '';
-    ok('version sheet opens with all versions', !!vsh && !vsh.hidden && vsh.querySelectorAll('.fun-card').length >= 10 && vtxt.indexOf('v1.0') >= 0 && vtxt.indexOf('v1.25.1') >= 0 && vtxt.indexOf('当前') >= 0);
+    ok('version sheet opens with all versions', !!vsh && !vsh.hidden && vsh.querySelectorAll('.fun-card').length >= 10 && vtxt.indexOf('v1.0') >= 0 && vtxt.indexOf('v1.25.2') >= 0 && vtxt.indexOf('当前') >= 0);
     ok('version log contains history entries', vtxt.indexOf('首次发布') >= 0 && vtxt.indexOf('长线体验大修') >= 0 && vtxt.indexOf('金色小鱼与放置深度') >= 0);
     if (vsh) { var vc = document.getElementById('versionClose'); if (vc) vc.click(); }
     var setClose2 = document.getElementById('setClose'); if (setClose2) setClose2.click();
@@ -758,6 +758,7 @@ const pageTests = `(async function () {
       D.abandonExpedRun();
     }
     ok('expedition settles and can be abandoned', !!(D.getState().expedRun && D.getState().expedRun.done === true && /◉/.test(D.getState().expedRun.rewardText || '')));
+    ok('completed expedition card is cleared from explore box', !document.querySelector('#expedBox .exped-card'));
 
     st = fresh(function (s) {
       s.exp = D.newExpForLevel(20);
