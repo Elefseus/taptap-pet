@@ -626,8 +626,15 @@
   ];
 
   /* ---------------- 版本更新日志 ---------------- */
-  var GAME_VERSION = 'v1.24';
+  var GAME_VERSION = 'v1.25';
   var VERSION_LOG = [
+    { version: 'v1.25', date: '2026-12-17', title: '战斗重构：三猫小队、能量终极与首领破韧', changes: [
+      '猫猫挑战改为三猫小队（主猫 + 最多 2 只支援猫，不足 3 只时自动补位）；猫猫按速度依次行动，分为前排/中排/后排。',
+      '每只猫拥有能量条，能量满 100 后可释放职业终极：战士高额伤害、治疗恢复体力、探险减伤、学者增伤、招财回复并得金币。',
+      '默认自动战斗，满能量自动释放终极；可一键切换为手动战斗，在关键时刻点击队员的「释放终极」。',
+      '敌人会提前显示下一步意图；每 10 层首领拥有弱点和韧性条，用对应职业攻击可更快破韧，破韧后眩晕 2 回合。',
+      '原强攻/均衡/坚守战术、三种通用技能、猫猫主动技能、挑战祝福、支援猫加成和首领机制全部保留。'
+    ] },
     { version: 'v1.24', date: '2026-12-17', title: '冒险重构：远征路线图与局内祝福', changes: [
       '探险页新增「远征」肉鸽路线玩法：每局 6 层（5 次路线选择 + 最终首领），路线节点包含战斗、精英、事件、营地和宝箱。',
       '每支远征队由队长 + 最多 2 只支援猫组成（共 3 只），职业会影响事件判定、体力、战力和奖励；装备、转生与工坊战力继续生效。',
@@ -4276,6 +4283,12 @@
     if (stage % 10 === 0) trackEvent('challenge_milestone', { stage: stage, best: c.best });
     c.stage = stage + 1;
     c.enemyHp = challengeMaxHp(c.stage);
+    if (c.battle) {
+      c.battle.stage = c.stage; c.battle.intent = null; c.battle.broken = 0;
+      c.battle.weak = battleWeakProfession(c.stage);
+      c.battle.breakMax = c.stage % 10 === 0 ? 120 + c.stage * 8 : 0;
+      c.battle.breakHp = c.battle.breakMax;
+    }
     var maxHp = challengeCatHp();
     if (c.hp > 0) c.hp = Math.min(maxHp, c.hp + Math.round(maxHp * 0.10));
     addMasteryXpRandom(2 + Math.floor(stage / 5));
@@ -4325,6 +4338,182 @@
     var cd = sk.cd * (1 - professionBond('scholar')) * Math.max(0.4, 1 - 0.15 * challengeBlessingCount('haste'));
     return Math.max(0, Math.ceil(((last + cd * 1000) - Date.now()) / 1000));
   }
+
+  function battleTeamIds() {
+    if (!S || !S.cats) return [];
+    var ids = [];
+    if (S.activeCat && S.cats.indexOf(S.activeCat) >= 0) ids.push(S.activeCat);
+    validSupportCats().forEach(function (id) { if (ids.indexOf(id) < 0) ids.push(id); });
+    if (ids.length < 3) {
+      S.cats.slice().sort(function (a, b) { return ((S.affinity && S.affinity[b]) || 0) - ((S.affinity && S.affinity[a]) || 0); }).forEach(function (id) {
+        if (ids.length < 3 && ids.indexOf(id) < 0) ids.push(id);
+      });
+    }
+    return ids.slice(0, 3);
+  }
+  function battleTeamInfo() {
+    var ids = battleTeamIds();
+    var arr = ids.map(function (id) {
+      var prof = professionOf(id) || { id: '', name: '猫猫', ico: '🐾', activeName: '猫猫终极' };
+      var cat = catById(id) || { id: id, name: id, emoji: '🐾' };
+      return { id: id, cat: cat, prof: prof, speed: 30 + (prof.id === 'explorer' ? 8 : (prof.id === 'warrior' ? 4 : (prof.id === 'scholar' ? 2 : 0))) };
+    });
+    var order = ['warrior', 'explorer', 'healer', 'scholar', 'merchant'];
+    arr.sort(function (a, b) {
+      var ai = order.indexOf(a.prof.id), bi = order.indexOf(b.prof.id);
+      if (ai < 0) ai = 9; if (bi < 0) bi = 9;
+      return ai - bi || ids.indexOf(a.id) - ids.indexOf(b.id);
+    });
+    var posLabels = ['前', '中', '后'];
+    arr.forEach(function (m, idx) { m.pos = posLabels[Math.min(idx, 2)]; });
+    return arr;
+  }
+  function battleWeakProfession(stage) {
+    var list = ['warrior', 'explorer', 'healer', 'scholar', 'merchant'];
+    return list[Math.floor((Math.max(1, stage) - 1) / 10) % list.length];
+  }
+  function rollBattleIntent(stage) {
+    var boss = stage % 10 === 0;
+    var list = boss ? [
+      { type: 'front', name: '撕咬前排', ico: '🦷', desc: '对前排造成伤害', mult: 1.05 },
+      { type: 'back', name: '扑击后排', ico: '🐾', desc: '对后排造成更高伤害', mult: 1.25 },
+      { type: 'all', name: '横扫', ico: '💥', desc: '对全队造成伤害', mult: 0.7 },
+      { type: 'heavy', name: '蓄力重击', ico: '⚡', desc: '对全队造成高额伤害', mult: 1.45 }
+    ] : [
+      { type: 'front', name: '攻击前排', ico: '🦷', desc: '对前排造成伤害', mult: 1.0 },
+      { type: 'back', name: '偷袭后排', ico: '🐾', desc: '对后排造成更高伤害', mult: 1.2 },
+      { type: 'all', name: '范围攻击', ico: '💥', desc: '对全队造成伤害', mult: 0.7 }
+    ];
+    return list[Math.floor(Math.random() * list.length)];
+  }
+  function ensureBattleState(c, reset) {
+    if (!c.battle || typeof c.battle !== 'object') c.battle = {};
+    var b = c.battle;
+    if (!b.energy || typeof b.energy !== 'object') b.energy = {};
+    if (typeof b.auto !== 'boolean') b.auto = true;
+    if (reset) { b.intent = null; b.broken = 0; b.round = 0; }
+    if (!b.stage || b.stage !== c.stage) {
+      b.stage = c.stage;
+      b.intent = null;
+      b.broken = 0;
+      b.weak = battleWeakProfession(c.stage);
+      b.breakMax = c.stage % 10 === 0 ? 120 + c.stage * 8 : 0;
+      b.breakHp = b.breakMax;
+    }
+    if (c.stage % 10 !== 0) { b.breakMax = 0; b.breakHp = 0; }
+    var ids = battleTeamInfo().map(function (m) { return m.id; });
+    ids.forEach(function (id) {
+      if (typeof b.energy[id] !== 'number' || !isFinite(b.energy[id])) b.energy[id] = 0;
+      b.energy[id] = clamp(b.energy[id], 0, 100);
+    });
+    if (!b.intent) b.intent = rollBattleIntent(c.stage);
+    c.battle = b;
+    return b;
+  }
+  function battleCatDamage(c, member, now) {
+    var team = battleTeamInfo(), n = Math.max(1, team.length);
+    var stance = CHALLENGE_STANCES[c.stance] || CHALLENGE_STANCES.balance;
+    var focus = now < (c.focusUntil || 0);
+    var weak = c.battle && c.battle.weak === member.prof.id;
+    var dmg = combatPower() * stance.dmg * (focus ? 1.5 : 1) * ((1 + 0.08 * (n - 1)) / n) * (weak ? 1.25 : 1) * (1 + 0.10 * challengeBlessingCount('power')) * (now < (c.catFuryUntil || 0) ? 1.5 : 1);
+    var mob = challengeMob(c.stage), mech = mob.mech ? mob.mech.id : '';
+    if (mech === 'shield') dmg *= 0.75;
+    return dmg;
+  }
+  function battleApplyBreak(c, member) {
+    var b = c.battle;
+    if (!b || !b.breakMax || b.broken > 0) return;
+    b.breakHp -= (b.weak === member.prof.id ? 20 : 4);
+    if (b.breakHp <= 0) {
+      b.broken = 2;
+      b.breakHp = b.breakMax;
+      if (!quietMode) toast('💢 弱点命中！首领被破韧，将眩晕 2 回合');
+    }
+  }
+  function battleDealDamage(c, amount, now) {
+    c.enemyHp -= Math.max(1, amount);
+    if (c.enemyHp <= 0) { challengeWin(c.stage); return true; }
+    return false;
+  }
+  function battleUltimate(c, member, now) {
+    var prof = member.prof, maxHp = challengeCatHp();
+    if (prof.id === 'warrior') {
+      if (battleDealDamage(c, combatPower() * 2.0, now)) return true;
+      battleApplyBreak(c, member);
+    } else if (prof.id === 'healer') {
+      c.hp = Math.min(maxHp, (c.hp > 0 ? c.hp : maxHp) + Math.round(maxHp * 0.22));
+    } else if (prof.id === 'explorer') {
+      c.catGuardUntil = now + 8000;
+    } else if (prof.id === 'scholar') {
+      c.catFuryUntil = now + 10000;
+    } else if (prof.id === 'merchant') {
+      c.hp = Math.min(maxHp, (c.hp > 0 ? c.hp : maxHp) + Math.round(maxHp * 0.15));
+      var gain = Math.floor(priceAnchorRate('coins') * 20);
+      addCoinsRaw(gain);
+    }
+    return false;
+  }
+  function battleEnemyAct(c, now) {
+    var b = ensureBattleState(c, false);
+    if (b.broken > 0) { b.broken--; b.intent = rollBattleIntent(c.stage); return; }
+    var stance = CHALLENGE_STANCES[c.stance] || CHALLENGE_STANCES.balance;
+    var maxHp = challengeCatHp();
+    var gs = challengeGearScore();
+    var focus = now < (c.focusUntil || 0);
+    var mob = challengeMob(c.stage);
+    var mech = mob.mech ? mob.mech.id : '';
+    var maxEnemyHp = challengeMaxHp(c.stage);
+    if (mech === 'charge') c.bossTurn = (c.bossTurn || 0) + 1;
+    var intent = b.intent || rollBattleIntent(c.stage);
+    var mult = intent.mult || 1;
+    if (mech === 'rage' && c.enemyHp < maxEnemyHp * 0.5) mult *= 1.35;
+    if (mech === 'charge' && (c.bossTurn || 0) % 4 === 0) mult *= 2;
+    var taken = stance.taken * (1 - gs.def) * (focus ? 0.8 : 1) * (1 - Math.min(0.40, 0.08 * challengeBlessingCount('guard'))) * (now < (c.catGuardUntil || 0) ? 0.6 : 1);
+    var dmgTaken = Math.max(1, Math.round(challengeEnemyAtk(c.stage) * mult * taken));
+    c.hp = Math.max(0, c.hp - dmgTaken);
+    if (stance.regen) c.hp = Math.min(maxHp, c.hp + maxHp * stance.regen);
+    if (challengeBlessingCount('regen')) c.hp = Math.min(maxHp, c.hp + maxHp * 0.01 * challengeBlessingCount('regen'));
+    if (c.hp <= 0) {
+      c.hp = 0; c.defeated = true; c.active = false; c.enemyHp = challengeMaxHp(c.stage); c.bossTurn = 0;
+      if (!quietMode) toast('😵 猫猫队伍累倒了，敌人恢复了状态；提升战力或调整战术后再挑战');
+    }
+    b.intent = rollBattleIntent(c.stage);
+  }
+  function toggleBattleAuto() {
+    if (!S || !S.challenge) return;
+    var b = ensureBattleState(S.challenge, false);
+    b.auto = !b.auto;
+    toast(b.auto ? '🤖 自动战斗已开启，能量满时自动释放终极技能' : '✋ 已切换为手动战斗，点击队员的终极按钮释放技能');
+    save();
+    if (currentTab === 'explore' && activeAdvSeg === 'challenge') updateChallengeHud();
+  }
+  function battleUltimateFor(cid) {
+    if (!S || !S.challenge) return;
+    var c = S.challenge;
+    if (!c.active || c.defeated) { toast('先开始挑战再释放终极技能'); return; }
+    var b = ensureBattleState(c, false);
+    var member = battleTeamInfo().filter(function (m) { return m.id === cid; })[0];
+    if (!member) return;
+    if ((b.energy[cid] || 0) < 100) { toast(member.cat.name + ' 的能量还没满'); return; }
+    b.energy[cid] = 0;
+    var now = Date.now();
+    var won = battleUltimate(c, member, now);
+    if (!won) toast('✨ ' + member.cat.name + ' 释放了「' + member.prof.activeName + '」');
+    save(); updateChallengeHud();
+  }
+  function battleTeamHtml() {
+    var c = S.challenge;
+    if (!c) return '';
+    var b = ensureBattleState(c, false);
+    return battleTeamInfo().map(function (m) {
+      var en = Math.round(b.energy[m.id] || 0);
+      var can = en >= 100 && c.active && !c.defeated;
+      return '<div class="fun-card" style="flex:1 1 30%;min-width:92px;padding:8px;margin:0"><div class="row-title" style="font-size:12px">' + m.cat.emoji + ' ' + m.cat.name + ' <span class="pill">' + m.pos + '排·' + m.prof.ico + m.prof.name + '</span></div>' +
+        '<div class="task-prog"><i style="width:' + en + '%"></i></div>' +
+        '<div class="mini-note">能量 ' + en + '/100 · ' + m.prof.activeName + '</div>' +
+        '<button class="btn ' + (can ? 'primary' : 'ghost') + ' small" data-battle-ult="' + m.id + '"' + (can ? '' : ' disabled') + '>释放终极</button></div>';
+    }).join('');
+  }
   function challengeTick() {
     if (!S || !isUnlocked('challenge')) return;
     var c = S.challenge;
@@ -4332,32 +4521,35 @@
     if (Array.isArray(c.blessingOffer) && c.blessingOffer.length) return;
     if (activeAway() || S.asleep) return;
     var now = Date.now();
-    var stance = CHALLENGE_STANCES[c.stance] || CHALLENGE_STANCES.balance;
+    var b = ensureBattleState(c, false);
     var maxHp = challengeCatHp();
     if (!(c.hp > 0)) c.hp = maxHp;
     if (!(c.enemyHp > 0)) c.enemyHp = challengeMaxHp(c.stage);
-    var focus = now < (c.focusUntil || 0);
-    var mob = challengeMob(c.stage);
-    var mech = mob.mech ? mob.mech.id : '';
-    var maxEnemyHp = challengeMaxHp(c.stage);
-    if (mech === 'charge') c.bossTurn = (c.bossTurn || 0) + 1;
-    var dealt = combatPower() * stance.dmg * (focus ? 1.5 : 1) * (mech === 'shield' ? 0.75 : 1) * (1 + 0.10 * challengeBlessingCount('power')) * (now < (c.catFuryUntil || 0) ? 1.5 : 1);
-    c.enemyHp -= dealt;
-    if (c.enemyHp <= 0) { challengeWin(c.stage); dirty = true; return; }
-    if (mech === 'regen') c.enemyHp = Math.min(maxEnemyHp, c.enemyHp + maxEnemyHp * 0.015);
-    var gs = challengeGearScore();
-    var taken = stance.taken * (1 - gs.def) * (focus ? 0.8 : 1) * (1 - Math.min(0.40, 0.08 * challengeBlessingCount('guard'))) * (now < (c.catGuardUntil || 0) ? 0.6 : 1);
-    var dmgMul = 1;
-    if (mech === 'rage' && c.enemyHp < maxEnemyHp * 0.5) dmgMul *= 1.35;
-    if (mech === 'charge' && (c.bossTurn || 0) % 4 === 0) dmgMul *= 2;
-    var dmgTaken = Math.max(1, Math.round(challengeEnemyAtk(c.stage) * dmgMul * taken));
-    c.hp = Math.max(0, c.hp - dmgTaken);
-    if (stance.regen) c.hp = Math.min(maxHp, c.hp + maxHp * stance.regen);
-    if (challengeBlessingCount('regen')) c.hp = Math.min(maxHp, c.hp + maxHp * 0.01 * challengeBlessingCount('regen'));
-    if (c.hp <= 0) {
-      c.hp = 0; c.defeated = true; c.active = false; c.enemyHp = challengeMaxHp(c.stage); c.bossTurn = 0;
-      if (!quietMode) toast('😵 猫猫累倒了，敌人恢复了状态；提升战力或调整战术后再挑战');
+    var team = battleTeamInfo().slice().sort(function (a, b2) { return b2.speed - a.speed; });
+    var won = false;
+    for (var i = 0; i < team.length; i++) {
+      if (c.enemyHp <= 0) break;
+      var m = team[i];
+      var en = Math.min(100, (b.energy[m.id] || 0) + 25);
+      b.energy[m.id] = en;
+      if (b.auto && en >= 100) {
+        b.energy[m.id] = 0;
+        if (battleUltimate(c, m, now)) { won = true; break; }
+      } else {
+        var dmg = battleCatDamage(c, m, now);
+        if (battleDealDamage(c, dmg, now)) { won = true; break; }
+        battleApplyBreak(c, m);
+      }
+      if (c.enemyHp <= 0) { won = true; break; }
     }
+    if (!won && c.enemyHp > 0) {
+      battleEnemyAct(c, now);
+      if (!c.defeated) {
+        var mob = challengeMob(c.stage), mech = mob.mech ? mob.mech.id : '';
+        if (c.enemyHp > 0 && mech === 'regen') c.enemyHp = Math.min(challengeMaxHp(c.stage), c.enemyHp + challengeMaxHp(c.stage) * 0.015);
+      }
+    }
+    b.round = (b.round || 0) + 1;
     dirty = true;
   }
   function toggleChallenge() {
@@ -4369,7 +4561,9 @@
       c.active = false; toast('⏸ 已暂停挑战');
     } else {
       if (activeAway()) { toast('猫猫正在探险，归来后再挑战吧'); return; }
+      var restartBattle = !!c.defeated;
       if (c.defeated) { c.defeated = false; c.enemyHp = challengeMaxHp(c.stage); }
+      ensureBattleState(c, restartBattle);
       if (!(c.hp > 0)) c.hp = challengeCatHp();
       if (!(c.enemyHp > 0)) c.enemyHp = challengeMaxHp(c.stage);
       c.active = true; toast('⚔️ 开始自动挑战');
@@ -4423,7 +4617,7 @@
     if (!(c.enemyHp > 0)) c.enemyHp = challengeMaxHp(c.stage);
     var mob = challengeMob(c.stage);
     box.innerHTML = '<div class="fun-card"><div class="row-title">⚔️ 猫猫挑战<span class="pill">最高 ' + fmtNum(c.best || 0) + ' 层</span></div>' +
-      '<div class="mini-note">猫猫会自动战斗；切换战术并手动释放技能。击败 1 层得随机设施精通 XP，每 10 层掉一件装备，每 25 层得星尘。怪物成长在 50 层后放缓，高等级怪物仍可能击倒等级不足的猫猫。</div>' +
+      '<div class="mini-note">三猫小队会自动战斗：每只猫按速度出手、能量满 100 可释放职业终极；敌人会提前显示意图，首领每 10 层拥有弱点与韧性，破韧后眩晕。可切换自动/手动并保留原有战术与技能。击败 1 层得随机设施精通 XP，每 10 层掉一件装备，每 25 层得星尘。</div>' +
       '<div class="ch-arena">' +
         '<div class="ch-side"><div class="ch-emoji" id="chIco">' + mob.ico + '</div><div class="ch-name" id="chMobName">' + mob.name + '</div><div class="mini-note" id="chStage">第 ' + fmtNum(c.stage) + ' 层' + (mob.boss ? ' · 首领' : '') + '</div></div>' +
         '<div class="ch-vs">VS</div>' +
@@ -4431,6 +4625,11 @@
       '</div>' +
       '<div class="task-prog ch-bar ch-enemy-bar"><i id="chHpFill" style="width:100%"></i></div>' +
       '<div class="mini-note" id="chHpText"></div>' +
+      '<div class="mini-note" id="chIntent"></div>' +
+      '<div class="task-prog ch-bar" id="chBreakWrap" style="display:none"><i id="chBreakFill" style="width:100%"></i></div>' +
+      '<div class="mini-note" id="chBreakText"></div>' +
+      '<div class="fun-row wrap" id="chTeamRow" style="align-items:stretch"></div>' +
+      '<div class="fun-row" style="margin-top:6px"><button class="btn ghost small" id="chAutoBtn" data-battle-auto="1">🤖 自动战斗：开</button></div>' +
       '<div class="ch-stats">' +
         '<div class="ch-stat"><span>⚔️ 战力</span><b id="chPower">' + fmtNum(combatPower()) + '</b></div>' +
         '<div class="ch-stat"><span>🏆 最高通过</span><b id="chBest">' + fmtNum(c.best || 0) + ' 层</b></div>' +
@@ -4478,6 +4677,19 @@
     el = $('chHpFill'); if (el) el.style.width = clamp(enemyHp / maxEnemyHp * 100, 0, 100).toFixed(1) + '%';
     var enemyAtk = challengeEnemyAtk(c.stage);
     el = $('chHpText'); if (el) el.textContent = '怪物 HP ' + fmtNum(Math.max(0, Math.ceil(enemyHp))) + ' / ' + fmtNum(maxEnemyHp) + ' · 攻击力 ' + fmtNum(enemyAtk) + '/秒';
+    var b = ensureBattleState(c, false);
+    el = $('chIntent'); if (el) el.textContent = '👁 敌方意图：' + (b.broken > 0 ? '破韧眩晕中（剩余 ' + b.broken + ' 回合）' : (b.intent ? b.intent.ico + ' ' + b.intent.name + ' — ' + b.intent.desc : '观察中'));
+    var bw = $('chBreakWrap'), bf = $('chBreakFill'), bt = $('chBreakText');
+    if (bw && bf && bt) {
+      if (b.breakMax) {
+        bw.style.display = '';
+        bf.style.width = clamp((b.breakHp || 0) / b.breakMax * 100, 0, 100).toFixed(1) + '%';
+        var wp = CAT_PROFESSIONS[b.weak] || { name: b.weak, ico: '🐾' };
+        bt.textContent = '弱点：' + wp.ico + ' ' + wp.name + ' · 破韧 ' + Math.max(0, Math.ceil(b.breakHp || 0)) + ' / ' + b.breakMax + (b.broken > 0 ? ' · 已破韧' : '');
+      } else { bw.style.display = 'none'; bt.textContent = '首领每 10 层拥有韧性条；用对应职业的猫猫攻击可更快破韧。'; }
+    }
+    var tr = $('chTeamRow'); if (tr) tr.innerHTML = battleTeamHtml();
+    var ab = $('chAutoBtn'); if (ab) ab.textContent = b.auto ? '🤖 自动战斗：开' : '✋ 手动战斗：关（点击终极）';
     var catFill = $('chCatHpFill'); if (catFill) catFill.style.width = clamp(hp / maxHp * 100, 0, 100).toFixed(1) + '%';
     var taken = stance.taken * (1 - gs.def) * (focus ? 0.8 : 1);
     var dmgSec = Math.max(1, Math.round(enemyAtk * taken));
@@ -6970,7 +7182,11 @@
       var sb = e.target.closest('[data-challenge-stance]');
       if (sb) { setChallengeStance(sb.getAttribute('data-challenge-stance')); return; }
       var kb = e.target.closest('[data-challenge-skill]');
-      if (kb) useChallengeSkill(kb.getAttribute('data-challenge-skill'));
+      if (kb) { useChallengeSkill(kb.getAttribute('data-challenge-skill')); return; }
+      var ab = e.target.closest('[data-battle-auto]');
+      if (ab) { toggleBattleAuto(); return; }
+      var ub = e.target.closest('[data-battle-ult]');
+      if (ub) { battleUltimateFor(ub.getAttribute('data-battle-ult')); return; }
     });
     var quarryStartBtn = $('quarryStart');
     if (quarryStartBtn) quarryStartBtn.addEventListener('click', startQuarry);
@@ -7163,6 +7379,7 @@
       combatPower: combatPower, challengeTick: challengeTick, toggleChallenge: toggleChallenge, renderChallenge: renderChallenge,
       dispatch: dispatch, finishExped: finishExped, expedCatPick: expedCatPick, activeAway: activeAway, autoEnabled: autoEnabled, autoTick: autoTick, autoPetTick: autoPetTick, applyAutoPets: applyAutoPets, autoPetLevel: autoPetLevel, autoPetInterval: autoPetInterval, autoPetCost: autoPetCost,
       challengeCatHp: challengeCatHp, challengeGearScore: challengeGearScore, challengeEnemyAtk: challengeEnemyAtk, useChallengeSkill: useChallengeSkill, setChallengeStance: setChallengeStance,
+      battleTeamIds: battleTeamIds, battleTeamInfo: battleTeamInfo, ensureBattleState: ensureBattleState, battleUltimateFor: battleUltimateFor, toggleBattleAuto: toggleBattleAuto, rollBattleIntent: rollBattleIntent, battleWeakProfession: battleWeakProfession,
       levelCapNow: levelCapNow, levelInfo: levelInfo, addExp: addExp, challengeCooldownLeft: challengeCooldownLeft,
       signIn: signIn, openSignSheet: openSignSheet, renderTasks: renderTasks, renderRebirth: renderRebirth,
       renderCats: renderCats, gearPanelHtml: gearPanelHtml, showOfflineReport: showOfflineReport,

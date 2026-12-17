@@ -83,12 +83,12 @@ const pageTests = `(async function () {
     var setBtn2 = document.getElementById('setBtn'); if (setBtn2) setBtn2.click();
     await sleep(40);
     var vlText = (document.getElementById('setBody') || {}).textContent || '';
-    ok('settings shows version log entry and v1.24', vlText.indexOf('版本更新日志') >= 0 && vlText.indexOf('v1.24') >= 0);
+    ok('settings shows version log entry and v1.25', vlText.indexOf('版本更新日志') >= 0 && vlText.indexOf('v1.25') >= 0);
     var vlBtn = document.getElementById('setVersionLog'); if (vlBtn) vlBtn.click();
     await sleep(50);
     var vsh = document.getElementById('versionSheet');
     var vtxt = vsh ? vsh.textContent : '';
-    ok('version sheet opens with all versions', !!vsh && !vsh.hidden && vsh.querySelectorAll('.fun-card').length >= 10 && vtxt.indexOf('v1.0') >= 0 && vtxt.indexOf('v1.24') >= 0 && vtxt.indexOf('当前') >= 0);
+    ok('version sheet opens with all versions', !!vsh && !vsh.hidden && vsh.querySelectorAll('.fun-card').length >= 10 && vtxt.indexOf('v1.0') >= 0 && vtxt.indexOf('v1.25') >= 0 && vtxt.indexOf('当前') >= 0);
     ok('version log contains history entries', vtxt.indexOf('首次发布') >= 0 && vtxt.indexOf('长线体验大修') >= 0 && vtxt.indexOf('金色小鱼与放置深度') >= 0);
     if (vsh) { var vc = document.getElementById('versionClose'); if (vc) vc.click(); }
     var setClose2 = document.getElementById('setClose'); if (setClose2) setClose2.click();
@@ -758,6 +758,43 @@ const pageTests = `(async function () {
       D.abandonExpedRun();
     }
     ok('expedition settles and can be abandoned', !!(D.getState().expedRun && D.getState().expedRun.done === true && /◉/.test(D.getState().expedRun.rewardText || '')));
+
+    st = fresh(function (s) {
+      s.exp = D.newExpForLevel(20);
+      s.unlocked = { explore: true, mini: true, shop: true, cats: true, fun: true, games: true, challenge: true };
+      s.cats = ['orange', 'shorthair', 'blue', 'charcoal']; s.activeCat = 'orange'; s.supportCats = ['shorthair', 'blue'];
+      s.challenge = { stage: 10, best: 9, enemyHp: 0, active: false, kills: 0, hp: 0, stance: 'balance', defeated: false, burstAt: 0, healAt: 0, focusAt: 0, focusUntil: 0, blessings: [], blessingOffer: [], blessingUntil: 0, catSkillAt: 0, catGuardUntil: 0, catFuryUntil: 0 };
+    });
+    var exTab2 = document.querySelector('.tab[data-tab="explore"]'); if (exTab2) exTab2.click();
+    await sleep(30);
+    var chSeg2 = document.querySelector('#advSeg [data-advseg="challenge"]'); if (chSeg2) chSeg2.click();
+    await sleep(40);
+    var chBox2 = document.getElementById('challengeBox');
+    ok('battle renders intent, team energy and auto toggle', !!chBox2 && /敌方意图/.test(chBox2.textContent) && !!document.getElementById('chAutoBtn') && document.querySelectorAll('#chTeamRow [data-battle-ult]').length === 3);
+    var btl = D.getState().challenge;
+    ok('battle team fills three cats with positions and weakness', D.battleTeamIds().length === 3 && D.battleTeamInfo().length === 3 && D.battleTeamInfo()[0].pos === '前' && !!D.ensureBattleState(btl, false).weak);
+    var bs = D.ensureBattleState(btl, false);
+    ok('boss has a toughness break gauge', bs.breakMax > 0 && bs.breakHp === bs.breakMax, JSON.stringify({ max: bs.breakMax, hp: bs.breakHp }));
+    D.toggleChallenge();
+    bs = D.ensureBattleState(btl, false);
+    var autoWas = bs.auto;
+    D.toggleBattleAuto();
+    ok('manual/auto battle can be toggled', D.ensureBattleState(D.getState().challenge, false).auto === !autoWas);
+    D.toggleBattleAuto();
+    var leaderId = D.battleTeamIds()[0];
+    var enBefore = D.ensureBattleState(D.getState().challenge, false).energy[leaderId];
+    D.getState().challenge.battle.energy[leaderId] = 100;
+    D.battleUltimateFor(leaderId);
+    ok('manual ultimate consumes energy', D.getState().challenge.battle.energy[leaderId] === 0 && enBefore >= 0);
+    var enemyB = D.getState().challenge.enemyHp > 0 ? D.getState().challenge.enemyHp : D.challengeMaxHp(D.getState().challenge.stage);
+    D.getState().challenge.enemyHp = enemyB;
+    D.getState().challenge.hp = D.challengeCatHp();
+    D.getState().challenge.stage = 10;
+    D.getState().challenge.battle = null;
+    D.ensureBattleState(D.getState().challenge, false);
+    D.challengeTick();
+    var after = D.getState().challenge;
+    ok('three-cat round deals damage and enemy responds', after.stage > 10 || after.enemyHp < enemyB || after.hp < D.challengeCatHp(), JSON.stringify({ stage: after.stage, enemyHp: after.enemyHp, hp: after.hp }));
 
     var setBtnP = document.getElementById('setBtn'); if (setBtnP) setBtnP.click();
     await sleep(20);
